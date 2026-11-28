@@ -28,6 +28,12 @@ export default defineConfig({
         'src/interface-adapters/**/*.js',
         'src/frameworks/**/*.js',
       ],
+      thresholds: {
+        statements: 70,
+        branches: 60,
+        functions: 75,
+        lines: 70,
+      },
     },
   },
 })

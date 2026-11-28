@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
+    "test:coverage": "vitest run --coverage",
     "test:e2e": "npm run build && playwright test",
     "pack": "npm run build && electron-builder --dir",
     "dist": "npm run build && electron-builder",

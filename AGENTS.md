@@ -15,6 +15,7 @@ This file is the portable contract. `.opencode/instructions.md` holds the archit
 | All Vitest projects | `npm test` |
 | Unit tests | `npm run test:unit` |
 | Integration tests | `npm run test:integration` |
+| Coverage with gates | `npm run test:coverage` |
 | End-to-end tests | `npm run test:e2e` (builds first, then Playwright) |
 | Package unpacked | `npm run pack` |
 | Build installers | `npm run dist` |
@@ -113,6 +114,7 @@ Language and typing:
 - `node --check` passes for every touched JavaScript file.
 - `npm run typecheck` passes.
 - The applicable `npm run test:*` projects and `npm run check:*` scripts pass.
+- `npm run test:coverage` passes its thresholds for the clean layers.
 - `npm run build` produces `out/main`, `out/preload` and `out/renderer`; `npm run pack` produces a runnable app.
 - `npm start` opens the window; settings accept base URL and token, "Probar conexion" succeeds, and the mention list renders.
 - No secret, absolute local path, or `node_modules`/`dist`/`out` content in the diff.

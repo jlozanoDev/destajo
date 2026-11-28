@@ -101,6 +101,7 @@ El atajo es configurable: en **Configuracion → Captura rapida** pulsas la comb
 | `npm test` | Ejecuta toda la suite de Vitest (unitarias y de integración) |
 | `npm run test:unit` | Solo las pruebas unitarias (entidades y casos de uso con dobles) |
 | `npm run test:integration` | Solo las pruebas de integración (adaptadores y persistencia aislada) |
+| `npm run test:coverage` | Ejecuta la suite con la cobertura y aplica los umbrales de las capas limpias |
 | `npm run test:e2e` | Compila y ejecuta las pruebas end-to-end con Playwright sobre Electron |
 | `npm run pack` | Genera la app sin instalador en `dist/` |
 | `npm run dist` | Genera el instalador NSIS y la versión portable en `dist/` |
