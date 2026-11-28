@@ -1,0 +1,163 @@
+# Electron + Clean Architecture modernization
+
+Objective: migrate desTajo from a source-loaded CommonJS Electron application to an electron-vite build with Tailwind CSS, typed contextBridge contracts, Clean Architecture boundaries, and automated unit, integration, and Electron E2E tests.
+Branch: `feat/modernize-electron-clean-architecture`. Delivery strategy: `exception-ok` for this explicitly requested complete refactor; work-unit commits only, with no push or pull request in scope. Test runner: Vitest plus Playwright Electron, retaining the existing `check:*` regression scripts during migration.
+
+## Specs
+
+### S1 — Vite and electron-vite
+
+The application must use `electron-vite` as the build tool.
+
+- Quote: "Configura el proyecto para utilizar Vite de forma integral. Define las entradas independientes para el proceso principal (`main`), el script de puente (`preload`) y la interfaz de usuario (`renderer`)."
+- Quote: "Asegura la recarga en caliente (HMR) y una compilación optimizada, manteniendo separadas las dependencias de Node.js y el navegador."
+
+Acceptance criteria:
+
+- `main`, `preload`, and `renderer` are independent build entries with isolated environments.
+- Development reloads the renderer through HMR and restarts or reloads the main process safely.
+- The production build emits optimized artifacts consumed by `electron-builder`.
+- Node.js and Electron dependencies are not bundled into the browser renderer.
+- The existing packaged application continues to start from the built entry point.
+
+### S2 — Tailwind CSS renderer
+
+Tailwind CSS must be integrated in the renderer layer.
+
+- Quote: "Configura Tailwind CSS en la capa de interfaz de usuario (`renderer`) para estilizar componentes de forma moderna, limpia y responsive, asegurando que las directivas de Tailwind se compilen correctamente mediante Vite."
+
+Acceptance criteria:
+
+- Tailwind compiles through the official Vite plugin.
+- Renderer components use Tailwind utilities and theme tokens for the modernized shell and reusable controls.
+- Existing CSP rules remain valid: no remote script or style origins and no inline script execution.
+- The renderer remains responsive and preserves current user-visible flows.
+
+### S3 — Clean Architecture layers
+
+Business logic must be independent of infrastructure, UI frameworks, and Electron APIs.
+
+- Quote: "Desacopla por completo la lógica de negocio de los detalles de infraestructura, frameworks de UI y APIs de Electron."
+- Quote: "**Capas:** Domain (entidades puras), Use Cases (interactores), Interface Adapters (controladores y adaptadores IPC) y Frameworks & Drivers (Electron, Vite, Tailwind, SQLite)."
+
+Acceptance criteria:
+
+- Domain entities contain no Electron, Node.js, filesystem, network, or UI-framework imports.
+- Use cases depend on domain types and ports rather than concrete drivers.
+- IPC controllers translate between typed contracts and use cases.
+- Framework and driver implementations satisfy the application ports.
+- The main process acts as a composition root and contains no hidden business rules.
+
+### S4 — Typed IPC and contextBridge
+
+All main-to-renderer communication must use typed contracts through `contextBridge`.
+
+- Quote: "Toda comunicación entre `main` y `renderer` debe pasar estrictamente por contratos tipados a través de `contextBridge`."
+
+Acceptance criteria:
+
+- Channel names, request payloads, responses, and errors are declared in shared TypeScript contracts.
+- The preload exposes only the contracted API surface through `contextBridge`.
+- The capture window keeps its own minimal bridge.
+- The renderer has no direct Node.js, filesystem, network, or Electron module access.
+
+### S5 — Repository governance
+
+Repository instructions must describe the new deterministic development standard.
+
+- Quote: "Modifica o actualiza los archivos de gobierno del repositorio (`AGENTS.md` y ficheros de instrucciones) para reflejar las nuevas reglas arquitectónicas, el uso de Vite, Tailwind y la estructura de directorios, garantizando que futuras interacciones de desarrollo o agentes mantengan este estándar de forma determinista."
+
+Acceptance criteria:
+
+- `AGENTS.md`, `.opencode/instructions.md`, and user-facing README documentation describe the architecture, commands, dependency rules, and verification workflow.
+- The instructions identify the correct entry points and prohibit dependency-direction violations.
+
+### S6 — Automated test suite
+
+The repository must contain an automated test suite.
+
+- Quote: "Diseña e implementa una suite de pruebas automatizadas:"
+- Quote: "**Tests Unitarios:** Para Casos de Uso y Entidades (aislados con dobles de prueba/mocks)."
+- Quote: "**Tests de Integración / E2E:** Para validar canales IPC, adaptadores y persistencia utilizando herramientas compatibles (como Vitest o Playwright)."
+- Quote: "Cobertura de caminos felices, manejo de errores y casos borde."
+
+Acceptance criteria:
+
+- Vitest unit tests cover domain entities and use cases with test doubles.
+- Vitest integration tests cover IPC adapters and file-backed persistence against isolated temporary state.
+- Playwright launches the built Electron application and validates the main window, bridge availability, and a representative user flow.
+- Tests cover successful outcomes, handled failures, and edge cases.
+- Existing `check:*` scripts remain green during and after the migration.
+
+### S7 — Deferred SQLite migration
+
+SQLite is explicitly deferred and must not block the architecture migration.
+
+- Quote: "La migracion a sql lite se puede hacer despues?"
+
+Accepted decision: preserve the current `config.json` and `bugs/<id>/` storage formats in this feature, behind repository ports. A future SQLite adapter and migration may implement the same ports without changing domain or use cases.
+
+## Tasks
+
+| ID | Specs | Route | Description | Status | Commit / evidence |
+| --- | --- | --- | --- | --- | --- |
+| T1 | S1 | inline | Add electron-vite configuration, three entries, scripts, output layout, and electron-builder integration. | pending | — |
+| T2 | S4 | inline | Add shared typed IPC contracts and migrate the main and capture preload bridges. | pending | — |
+| T3 | S3 | inline | Extract domain entities, application ports, and use cases with unit tests. | pending | — |
+| T4 | S1, S3, S4 | inline | Extract interface adapters and framework drivers, then reduce the main process to a composition root. | pending | — |
+| T5 | S2 | inline | Integrate Tailwind CSS v4 and modernize renderer components while preserving CSP and flows. | pending | — |
+| T6 | S6 | inline | Add Vitest unit and integration projects, doubles, isolated persistence fixtures, and coverage gates. | pending | — |
+| T7 | S6 | inline | Add Playwright Electron E2E configuration and representative end-to-end flows. | pending | — |
+| T8 | S5 | inline | Update AGENTS.md, .opencode/instructions.md, and README.md for the new architecture and commands. | pending | — |
+| T9 | S1, S2, S3, S4, S5, S6 | inline | Run typecheck, complete test suites, existing checks, production build, package, and manual smoke verification. | pending | — |
+
+Route declaration: all units run inline because each unit depends on the shared contracts and composition seams established by the preceding unit; no two independent units have disjoint, concurrently writable surfaces. The read-only mapping delegation was attempted but unavailable in this runtime, so the parent used the repository CodeGraph index plus bounded reads and recorded the evidence in this document.
+
+Delivery forecast: more than 400 authored changed lines. The complete refactor is explicitly authorized as `exception-ok`; commits remain reviewable work units and no push or pull request is implied.
+
+## Log
+
+### L1 — 2026-11-28 — Original request
+
+Actúa como un Arquitecto de Software Senior y Tech Lead especializado en Clean Architecture, tooling moderno (Vite), estilos (Tailwind CSS), testing automatizado y aplicaciones de escritorio con Electron. Tu objetivo es refactorizar la aplicación actual para modernizar su stack tecnológico y su estructura:
+
+1. **Migración a Vite (`electron-vite`):**
+   - Configura el proyecto para utilizar Vite de forma integral. Define las entradas independientes para el proceso principal (`main`), el script de puente (`preload`) y la interfaz de usuario (`renderer`).
+   - Asegura la recarga en caliente (HMR) y una compilación optimizada, manteniendo separadas las dependencias de Node.js y el navegador.
+
+2. **Integración de Tailwind CSS:**
+   - Configura Tailwind CSS en la capa de interfaz de usuario (`renderer`) para estilizar componentes de forma moderna, limpia y responsive, asegurando que las directivas de Tailwind se compilen correctamente mediante Vite.
+
+3. **Clean Architecture y Aislamiento en Electron:**
+   - Desacopla por completo la lógica de negocio de los detalles de infraestructura, frameworks de UI y APIs de Electron.
+   - **Capas:** Domain (entidades puras), Use Cases (interactores), Interface Adapters (controladores y adaptadores IPC) y Frameworks & Drivers (Electron, Vite, Tailwind, SQLite).
+   - Toda comunicación entre `main` y `renderer` debe pasar estrictamente por contratos tipados a través de `contextBridge`.
+
+4. **Actualización de Documentación y Directrices (`AGENTS.md` / `instructions`):**
+   - Modifica o actualiza los archivos de gobierno del repositorio (`AGENTS.md` y ficheros de instrucciones) para reflejar las nuevas reglas arquitectónicas, el uso de Vite, Tailwind y la estructura de directorios, garantizando que futuras interacciones de desarrollo o agentes mantengan este estándar de forma determinista.
+
+5. **Implementación de Suite de Tests Completa:**
+   - Diseña e implementa una suite de pruebas automatizadas:
+     - **Tests Unitarios:** Para Casos de Uso y Entidades (aislados con dobles de prueba/mocks).
+     - **Tests de Integración / E2E:** Para validar canales IPC, adaptadores y persistencia utilizando herramientas compatibles (como Vitest o Playwright).
+   - Cobertura de caminos felices, manejo de errores y casos borde.
+
+Analiza el estado actual de la aplicación, aplica la refactorización completa a Clean Architecture con Vite y Tailwind, actualiza la documentación del proyecto y añade la suite de tests correspondiente.
+
+### L2 — 2026-11-28 — Persistence decision
+
+La migracion a sql lite se puede hacer despues?
+
+Decision recorded: SQLite is deferred. The current storage formats are preserved behind repository ports so a later adapter can migrate without touching domain or use cases.
+
+### L3 — 2026-11-28 — Implementation authorization
+
+Ha habido cambios en el codigo pero implementa
+
+### L4 — 2026-11-28 — Baseline reconciliation
+
+The repository was clean on `main`, but the committed baseline had advanced from v2.2.3 to v2.2.5. The current baseline includes updater download progress from commit `27a9197` and must be preserved. The feature branch was created from that current baseline.
+
+### L5 — 2026-11-28 — Mapping delegation fallback
+
+The required read-only mapping delegation could not run: `gentle-ai-explore` failed because its configured model variant was unavailable, and the runtime denied the fallback `explore` subagent. The parent continued with the repository-local CodeGraph index and bounded source reads. This fallback is explicit and does not claim delegated verification.
