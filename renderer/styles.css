@@ -622,6 +622,13 @@ body {
   color: var(--danger);
 }
 
+.update-progress {
+  width: 100%;
+  height: 6px;
+  margin-top: 10px;
+  accent-color: var(--primary);
+}
+
 input[readonly] {
   background: rgba(0, 0, 0, 0.3);
   color: var(--muted);

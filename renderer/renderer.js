@@ -15,6 +15,7 @@ const els = {
   updateUrl: document.getElementById('updateUrl'),
   checkUpdatesBtn: document.getElementById('checkUpdatesBtn'),
   updateCheckStatus: document.getElementById('updateCheckStatus'),
+  updateProgress: document.getElementById('updateProgress'),
   aboutVersion: document.getElementById('aboutVersion'),
   gitlabUrl: document.getElementById('gitlabUrl'),
   gitlabToken: document.getElementById('gitlabToken'),
@@ -156,6 +157,14 @@ const state = {
   bugLinks: [],
   bugDeleteArmed: false,
   bugSettingsLoaded: false,
+  updater: {
+    phase: 'idle',
+    version: '',
+    percent: 0,
+    transferred: 0,
+    total: 0,
+    error: '',
+  },
 };
 
 function normalizeBaseUrl(url) {
@@ -843,26 +852,97 @@ if (els.testGithubConnectionBtn) {
   if (input) input.addEventListener('input', updateGitTestButtons);
 });
 
+function formatBytes(bytes) {
+  const value = Number(bytes) || 0;
+  if (value < 1024) return value + ' B';
+  const mb = value / (1024 * 1024);
+  return (mb >= 100 ? mb.toFixed(0) : mb.toFixed(1)) + ' MB';
+}
+
+// El progreso de la descarga lo manda el proceso principal por el canal
+// 'updater:status'. El panel de Ajustes y la barra de estado de la ventana
+// muestran lo mismo, para que se vea aunque el panel este cerrado.
+function setUpdaterStatus(phase, info = {}) {
+  state.updater = Object.assign({}, state.updater, { phase }, info);
+  renderUpdaterStatus();
+}
+
+function renderUpdaterStatus() {
+  const updater = state.updater;
+  let text = '';
+  let tone = '';
+  if (updater.phase === 'checking') {
+    text = 'Buscando actualizaciones...';
+  } else if (updater.phase === 'available') {
+    text = `Nueva version: ${updater.version}. Descargando...`;
+  } else if (updater.phase === 'progress') {
+    text =
+      `Descargando... ${updater.percent}% ` +
+      `(${formatBytes(updater.transferred)} de ${formatBytes(updater.total)})`;
+  } else if (updater.phase === 'downloaded') {
+    text = `Version ${updater.version} descargada. Se instalara ahora.`;
+    tone = 'ok';
+  } else if (updater.phase === 'error') {
+    text = 'Error: ' + (updater.error || 'no se pudo actualizar');
+    tone = 'error';
+  } else if (updater.phase === 'latest') {
+    text = 'Ya tienes la ultima version';
+    tone = 'ok';
+  }
+  els.updateCheckStatus.textContent = text;
+  els.updateCheckStatus.className = 'update-check-status' + (tone ? ' ' + tone : '');
+  if (els.updateProgress) {
+    const active = updater.phase === 'available' || updater.phase === 'progress';
+    els.updateProgress.classList.toggle('hidden', !active);
+    els.updateProgress.value = active ? updater.percent : 0;
+  }
+}
+
+function handleUpdaterStatus(payload) {
+  const data = payload || {};
+  const phase = data.phase || 'idle';
+  if (phase === 'available') {
+    setUpdaterStatus('available', { version: data.version || '' });
+    return;
+  }
+  if (phase === 'progress') {
+    setUpdaterStatus('progress', {
+      percent: Math.max(0, Math.min(100, Math.round(Number(data.percent) || 0))),
+      transferred: Number(data.transferred) || 0,
+      total: Number(data.total) || 0,
+    });
+    setStatus('Descargando actualizacion... ' + state.updater.percent + '%', 'ok');
+    return;
+  }
+  if (phase === 'downloaded') {
+    setUpdaterStatus('downloaded', { version: data.version || '' });
+    setStatus('Actualizacion lista. Se instalara ahora.', 'ok');
+    return;
+  }
+  if (phase === 'error') {
+    setUpdaterStatus('error', { error: data.error || '' });
+  }
+}
+
 els.checkUpdatesBtn.addEventListener('click', async () => {
   els.checkUpdatesBtn.disabled = true;
-  els.updateCheckStatus.textContent = 'Buscando...';
-  els.updateCheckStatus.className = 'update-check-status';
+  setUpdaterStatus('checking');
   try {
     const result = await window.api.checkForUpdates();
     if (result.error) {
-      els.updateCheckStatus.textContent = 'Error: ' + result.error;
-      els.updateCheckStatus.className = 'update-check-status error';
+      setUpdaterStatus('error', { error: result.error });
     } else if (result.updateInfo) {
-      els.updateCheckStatus.textContent = `Nueva version: ${result.updateInfo.version}`;
-      els.updateCheckStatus.className = 'update-check-status ok';
+      // El proceso principal ya aviso de la version y del progreso: solo se
+      // rellena el panel si aun no ha llegado ese aviso.
+      if (state.updater.phase !== 'downloaded') {
+        setUpdaterStatus('available', { version: result.updateInfo.version });
+      }
     } else {
-      els.updateCheckStatus.textContent = result.message || 'Ya tienes la ultima version';
-      els.updateCheckStatus.className = 'update-check-status ok';
+      setUpdaterStatus('latest');
     }
     els.checkUpdatesBtn.disabled = false;
   } catch (err) {
-    els.updateCheckStatus.textContent = 'Error: ' + err.message;
-    els.updateCheckStatus.className = 'update-check-status error';
+    setUpdaterStatus('error', { error: err.message });
     els.checkUpdatesBtn.disabled = false;
   }
 });
@@ -2570,6 +2650,9 @@ async function loadAppVersion() {
 }
 
 async function init() {
+  if (window.api && typeof window.api.onUpdaterStatus === 'function') {
+    window.api.onUpdaterStatus(handleUpdaterStatus);
+  }
   loadAppVersion();
   const config = await window.api.getConfig();
   loadBugs();

@@ -144,6 +144,7 @@ function createClock() {
 function createHarness(options = {}) {
   const clock = createClock();
   const shownHandlers = [];
+  const updaterHandlers = [];
   const apiResults = Object.assign(
     {
       getConfig: { baseUrl: 'https://jira.example', apiToken: 'jira-token' },
@@ -180,6 +181,13 @@ function createHarness(options = {}) {
       copyIssue: { ok: true, sections: 1, comments: 0, attachments: 0, folder: '' },
       openExternal: true,
       notify: true,
+
+      // Actualizador: mismos nombres que preload.js.
+      checkForUpdates: { updateInfo: null, message: 'Ya tienes la ultima version' },
+      onUpdaterStatus: (handler) => {
+        updaterHandlers.push(handler);
+        return () => {};
+      },
 
       // Bandeja de incidencias: mismos nombres que preload.js.
       listBugs: { ok: true, items: [] },
@@ -314,6 +322,13 @@ function createHarness(options = {}) {
         await new Promise((resolve) => setImmediate(resolve));
       }
       return shownHandlers.length;
+    },
+    async fireUpdaterStatus(payload) {
+      for (const handler of updaterHandlers) {
+        await handler(payload);
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+      return updaterHandlers.length;
     },
   };
 }

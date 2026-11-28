@@ -17,6 +17,7 @@
     "check:bugs": "node scripts/check-bug-inbox.js",
     "check:rename": "node scripts/check-rename-migration.js",
     "check:updater": "node scripts/check-updater.js",
+    "check:updater-ui": "node scripts/check-updater-ui.js",
     "check:version": "node scripts/check-app-version.js"
   },
   "author": "",

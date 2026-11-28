@@ -2182,18 +2182,37 @@ function configureUpdater() {
   }
 }
 
+// El progreso de la descarga lo consume el renderer: sin este aviso la app
+// solo decia "Buscando..." mientras se descargaba el instalador.
+function sendUpdaterStatus(payload) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send('updater:status', payload);
+}
+
 function setupUpdater() {
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
 
   autoUpdater.on('update-available', (info) => {
+    sendUpdaterStatus({ phase: 'available', version: info.version });
     showNotification(
       'Actualizacion disponible',
       `Descargando desTajo ${info.version}...`
     );
   });
 
+  autoUpdater.on('download-progress', (progress) => {
+    sendUpdaterStatus({
+      phase: 'progress',
+      percent: Math.max(0, Math.min(100, Math.round(Number(progress.percent) || 0))),
+      transferred: Number(progress.transferred) || 0,
+      total: Number(progress.total) || 0,
+      bytesPerSecond: Number(progress.bytesPerSecond) || 0,
+    });
+  });
+
   autoUpdater.on('update-downloaded', (info) => {
+    sendUpdaterStatus({ phase: 'downloaded', version: info.version });
     showNotification(
       'Actualizacion lista',
       `desTajo ${info.version} se instalara ahora.`
@@ -2205,6 +2224,7 @@ function setupUpdater() {
   });
 
   autoUpdater.on('error', (err) => {
+    sendUpdaterStatus({ phase: 'error', error: err.message });
     console.error('Error del actualizador:', err.message);
   });
 

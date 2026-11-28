@@ -49,4 +49,9 @@ contextBridge.exposeInMainWorld('api', {
 
   // Actualizador
   checkForUpdates: () => ipcRenderer.invoke('updater:check'),
+  onUpdaterStatus: (callback) => {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on('updater:status', listener);
+    return () => ipcRenderer.removeListener('updater:status', listener);
+  },
 });

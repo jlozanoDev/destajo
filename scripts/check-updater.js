@@ -111,6 +111,48 @@ const checks = [
       assert.equal(calls[0].isForceRunAfter, true, 'la app se vuelve a abrir tras instalar');
     },
   },
+  {
+    name: 'S8 el proceso principal avisa al renderer de la version disponible',
+    async fn() {
+      const win = stub.__windows[0];
+      win.sent.length = 0;
+      updaterStub.__emit('update-available', { version: '2.3.0' });
+      const msg = win.sent.find((item) => item.channel === 'updater:status');
+      assert.ok(msg, 'se envia el estado del actualizador al renderer');
+      assert.equal(msg.payload.phase, 'available');
+      assert.equal(msg.payload.version, '2.3.0');
+    },
+  },
+  {
+    name: 'S9 el proceso principal informa del progreso de la descarga',
+    async fn() {
+      const win = stub.__windows[0];
+      win.sent.length = 0;
+      updaterStub.__emit('download-progress', {
+        percent: 42.4,
+        transferred: 10485760,
+        total: 20971520,
+      });
+      const msg = win.sent.find((item) => item.channel === 'updater:status');
+      assert.ok(msg, 'se envia el progreso al renderer');
+      assert.equal(msg.payload.phase, 'progress');
+      assert.equal(msg.payload.percent, 42);
+      assert.equal(msg.payload.transferred, 10485760);
+      assert.equal(msg.payload.total, 20971520);
+    },
+  },
+  {
+    name: 'S10 al terminar la descarga se avisa al renderer de la version instalada',
+    async fn() {
+      const win = stub.__windows[0];
+      win.sent.length = 0;
+      updaterStub.__emit('update-downloaded', { version: '2.3.0' });
+      const msg = win.sent.find((item) => item.channel === 'updater:status');
+      assert.ok(msg, 'se informa de la descarga completada');
+      assert.equal(msg.payload.phase, 'downloaded');
+      assert.equal(msg.payload.version, '2.3.0');
+    },
+  },
 ];
 
 (async () => {
