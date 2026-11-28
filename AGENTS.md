@@ -16,12 +16,13 @@ This file is the portable contract. `.opencode/instructions.md` (loaded through 
 | Live-search checks | `npm run check:search` (10 assertions) |
 | Bug inbox checks (capture, storage, tray) | `npm run check:bugs` (45 assertions) |
 | Rename migration checks (user data, read state) | `npm run check:rename` (7 assertions) |
+| Updater checks ("Buscar actualizaciones") | `npm run check:updater` (6 assertions) |
 | Package unpacked | `npm run pack` |
 | Build installers | `npm run dist` |
 | Serve `dist/` for the updater | `npm run serve:dist` (`PORT`, default 8080) |
 | Regenerate icons | `npx electron scripts/make-icon.js` |
 
-There is no `npm test`, no test framework, and no linter. The six `check:*` scripts are plain Node + `assert`: run them after touching `adf.js`, the copy flow, the GitLab part of the copy modal, the Jira search combobox, anything in the bug inbox (`main.js` handlers, `renderer/capture/`, the bug modal in the main window), or the user data migration. Everything else is verified by running the app.
+There is no `npm test`, no test framework, and no linter. The seven `check:*` scripts are plain Node + `assert`: run them after touching `adf.js`, the copy flow, the GitLab part of the copy modal, the Jira search combobox, anything in the bug inbox (`main.js` handlers, `renderer/capture/`, the bug modal in the main window), the updater (`main.js` `updater:check`), or the user data migration. Everything else is verified by running the app.
 
 ## Layout
 

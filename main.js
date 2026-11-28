@@ -2174,9 +2174,17 @@ function setupUpdater() {
     }
     try {
       const result = await autoUpdater.checkForUpdates();
+      const updateInfo = (result && result.updateInfo) || null;
+      // electron-updater devuelve updateInfo siempre, incluso cuando la version
+      // instalada ya es la ultima: la senal de "hay version nueva" es
+      // isUpdateAvailable, no la presencia de updateInfo.
+      const isUpdateAvailable = Boolean(result && result.isUpdateAvailable);
+      if (!isUpdateAvailable || !updateInfo) {
+        return { updateInfo: null, message: 'Ya tienes la ultima version' };
+      }
       return {
-        updateInfo: result?.updateInfo || null,
-        message: result?.updateInfo ? `Nueva version: ${result.updateInfo.version}` : 'Ya tienes la ultima version'
+        updateInfo,
+        message: `Nueva version: ${updateInfo.version}`
       };
     } catch (err) {
       return { updateInfo: null, error: err.message };

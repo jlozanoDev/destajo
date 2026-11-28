@@ -101,6 +101,7 @@ El atajo es configurable: en **Configuracion → Captura rapida** pulsas la comb
 | `npm run check:search` | Comprueba el combo de búsqueda de Jira con el `renderer.js` real y un reloj simulado (10 aserciones) |
 | `npm run check:bugs` | Comprueba la captura, el almacenamiento local y la bandeja de incidencias con los stubs headless (45 aserciones) |
 | `npm run check:rename` | Comprueba que el renombrado conserva la configuración, las incidencias y las copias anteriores (7 aserciones) |
+| `npm run check:updater` | Comprueba el botón **Buscar actualizaciones**: versión ya instalada, versión nueva, feed anterior y error del actualizador (6 aserciones) |
 | `npm run serve:dist` | Sirve `dist/` por HTTP para el actualizador. Usa `PORT` (por defecto 8080) |
 | `npx electron scripts/make-icon.js` | Regenera `assets/icon.png` y `assets/icon.ico` desde `assets/destajo.svg` |
 | `node scripts/make-icons-from-png.js` | Regenera `assets/icon.ico` (multi-resolución), `assets/icon-256.png` y `assets/icon-512.png` desde `assets/icon.png` |
@@ -151,7 +152,7 @@ Para probarlo en local, `npm run serve:dist` expone esa carpeta en `http://local
 
 ## Limitaciones conocidas
 
-- No hay framework de tests ni linter. Los scripts `check:adf`, `check:copy`, `check:renderer`, `check:search`, `check:bugs` y `check:rename` son regresiones headless con Node y `assert`; el resto se verifica a mano ejecutando la app.
+- No hay framework de tests ni linter. Los scripts `check:adf`, `check:copy`, `check:renderer`, `check:search`, `check:bugs`, `check:rename` y `check:updater` son regresiones headless con Node y `assert`; el resto se verifica a mano ejecutando la app.
 - El atajo global, la bandeja y el arranque con Windows los gestiona el sistema operativo: su lógica está cubierta por `check:bugs`, pero el comportamiento real (otra app en foco, el icono en el reloj) se comprueba a mano.
 - Las incidencias son locales a cada equipo, en `bugs/<identificador>/`: no se sincronizan, no se suben a ningún sitio y la app no crea tareas en Jira.
 - Jira Cloud no expone un feed de notificaciones fiable, así que la app escanea comentarios: hasta 100 issues y 10 páginas de comentarios por issue.
