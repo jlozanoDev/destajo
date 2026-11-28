@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <header class="topbar">
+    <header class="topbar flex flex-wrap items-center justify-between gap-3 px-4 py-3 lg:px-5">
       <div class="brand">
         <span class="logo">d</span>
         <div>
@@ -73,7 +73,7 @@
       </div>
     </header>
 
-    <main class="content">
+    <main class="content p-4 lg:p-6">
       <div id="statusBar" class="status-bar hidden"></div>
       <div id="filterBar" class="filter-bar hidden">
         <div class="filter-tabs" role="tablist">
@@ -101,7 +101,7 @@
       <section id="cards" class="cards" aria-live="polite"></section>
     </main>
 
-    <div id="modal" class="modal-overlay hidden">
+    <div id="modal" class="modal-overlay hidden p-4 lg:p-5">
       <div class="modal modal-settings">
         <form id="configForm" class="settings-layout">
           <aside class="settings-sidebar">

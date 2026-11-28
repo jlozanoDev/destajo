@@ -1,28 +1,60 @@
+@layer theme, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@source "./**/*.{html,js}";
+
+@theme static {
+  --color-bg: #0b0f0d;
+  --color-surface: #121a16;
+  --color-surface-hover: #17211c;
+  --color-surface-active: #1b2621;
+  --color-border: #23322b;
+  --color-border-strong: #354a3f;
+  --color-text: #e4f3e9;
+  --color-text-dim: #a9bfb2;
+  --color-text-subtle: #82998d;
+  --color-primary: #6ee787;
+  --color-primary-hover: #8bf0a1;
+  --color-on-primary: #0b0f0d;
+  --color-red-bg: rgba(255, 122, 143, 0.14);
+  --color-red-text: #ff8fa3;
+  --color-focus: #6ee787;
+  --color-hover-1: rgba(255, 255, 255, 0.06);
+  --color-hover-2: rgba(255, 255, 255, 0.1);
+  --color-bg-hover: rgba(110, 231, 135, 0.12);
+  --color-input-bg: #0e1512;
+  --color-drop-bg: #0e1512;
+  --color-thumb-bg: #060907;
+}
+
 :root {
-  /* Misma paleta que la ventana principal y el icono. */
-  --bg: #0b0f0d;
-  --surface: #121a16;
-  --surface-hover: #17211c;
-  --surface-active: #1b2621;
-  --border: #23322b;
-  --border-strong: #354a3f;
-  --text: #e4f3e9;
-  --text-dim: #a9bfb2;
-  --text-subtle: #82998d;
-  --primary: #6ee787;
-  --primary-hover: #8bf0a1;
-  --on-primary: #0b0f0d;
-  --red-bg: rgba(255, 122, 143, 0.14);
-  --red-text: #ff8fa3;
-  --focus: #6ee787;
-  --hover-1: rgba(255, 255, 255, 0.06);
-  --hover-2: rgba(255, 255, 255, 0.1);
-  --bg-hover: rgba(110, 231, 135, 0.12);
-  --input-bg: #0e1512;
-  --drop-bg: #0e1512;
-  --thumb-bg: #060907;
+  --bg: var(--color-bg);
+  --surface: var(--color-surface);
+  --surface-hover: var(--color-surface-hover);
+  --surface-active: var(--color-surface-active);
+  --border: var(--color-border);
+  --border-strong: var(--color-border-strong);
+  --text: var(--color-text);
+  --text-dim: var(--color-text-dim);
+  --text-subtle: var(--color-text-subtle);
+  --primary: var(--color-primary);
+  --primary-hover: var(--color-primary-hover);
+  --on-primary: var(--color-on-primary);
+  --red-bg: var(--color-red-bg);
+  --red-text: var(--color-red-text);
+  --focus: var(--color-focus);
+  --hover-1: var(--color-hover-1);
+  --hover-2: var(--color-hover-2);
+  --bg-hover: var(--color-bg-hover);
+  --input-bg: var(--color-input-bg);
+  --drop-bg: var(--color-drop-bg);
+  --thumb-bg: var(--color-thumb-bg);
   --shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.6);
 }
+
+@layer components {
 
 * {
   box-sizing: border-box;
@@ -65,18 +97,8 @@ body {
 }
 
 .icon-btn {
+  @apply flex size-6 cursor-pointer items-center justify-center rounded-[3px] border-0 bg-transparent text-[13px] text-text-dim;
   -webkit-app-region: no-drag;
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: 3px;
-  background: transparent;
-  color: var(--text-dim);
-  font-size: 13px;
-  cursor: pointer;
 }
 
 .icon-btn:hover {
@@ -330,12 +352,8 @@ textarea {
 
 .primary-btn,
 .secondary-btn {
-  padding: 6px 12px;
+  @apply cursor-pointer rounded-[3px] px-3 py-1.5 text-[12px] font-semibold;
   font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  border-radius: 3px;
-  cursor: pointer;
 }
 
 .primary-btn {
@@ -362,4 +380,6 @@ textarea {
 
 .secondary-btn:hover {
   background: var(--surface-hover);
+}
+
 }

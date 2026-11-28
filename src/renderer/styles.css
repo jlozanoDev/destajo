@@ -1,46 +1,94 @@
+@layer theme, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@source "./**/*.{html,js}";
+
+@theme static {
+  --color-bg: #0b0f0d;
+  --color-surface: #121a16;
+  --color-surface-hover: #17211c;
+  --color-surface-active: #1b2621;
+  --color-border: #23322b;
+  --color-border-strong: #354a3f;
+  --color-text: #e4f3e9;
+  --color-text-dim: #a9bfb2;
+  --color-text-subtle: #82998d;
+  --color-primary: #6ee787;
+  --color-primary-hover: #8bf0a1;
+  --color-primary-pressed: #4fd06a;
+  --color-on-primary: #0b0f0d;
+  --color-link: #6ee787;
+  --color-mark-bg: #0b0f0d;
+  --color-mark-ink: #6ee787;
+  --color-blue-bg: rgba(110, 231, 135, 0.16);
+  --color-blue-text: #a5f2b7;
+  --color-green-bg: rgba(110, 231, 135, 0.14);
+  --color-green-text: #7eea95;
+  --color-green-border: rgba(110, 231, 135, 0.45);
+  --color-red-bg: rgba(255, 122, 143, 0.14);
+  --color-red-text: #ff8fa3;
+  --color-red-border: rgba(255, 122, 143, 0.45);
+  --color-yellow-bg: rgba(255, 199, 89, 0.14);
+  --color-yellow-text: #ffc759;
+  --color-purple-bg: rgba(170, 150, 255, 0.14);
+  --color-purple-text: #bdaaff;
+  --color-hover-1: rgba(255, 255, 255, 0.06);
+  --color-hover-2: rgba(255, 255, 255, 0.1);
+  --color-bg-hover: rgba(110, 231, 135, 0.12);
+  --color-focus-ring: rgba(110, 231, 135, 0.55);
+  --color-track: rgba(255, 255, 255, 0.14);
+  --color-overlay: rgba(0, 0, 0, 0.62);
+  --color-thumb-bg: #060907;
+  --color-scroll-thumb: #354a3f;
+  --color-scroll-thumb-hover: #4a6455;
+}
+
 :root {
-  /* Paleta de desTajo: el mismo negro y el mismo verde del icono. */
-  --bg: #0b0f0d;
-  --surface: #121a16;
-  --surface-hover: #17211c;
-  --surface-active: #1b2621;
-  --border: #23322b;
-  --border-strong: #354a3f;
-  --text: #e4f3e9;
-  --text-dim: #a9bfb2;
-  --text-subtle: #82998d;
-  --primary: #6ee787;
-  --primary-hover: #8bf0a1;
-  --primary-pressed: #4fd06a;
-  --on-primary: #0b0f0d;
-  --link: #6ee787;
-  --mark-bg: #0b0f0d;
-  --mark-ink: #6ee787;
-  --blue-bg: rgba(110, 231, 135, 0.16);
-  --blue-text: #a5f2b7;
-  --green-bg: rgba(110, 231, 135, 0.14);
-  --green-text: #7eea95;
-  --green-border: rgba(110, 231, 135, 0.45);
-  --red-bg: rgba(255, 122, 143, 0.14);
-  --red-text: #ff8fa3;
-  --red-border: rgba(255, 122, 143, 0.45);
-  --yellow-bg: rgba(255, 199, 89, 0.14);
-  --yellow-text: #ffc759;
-  --purple-bg: rgba(170, 150, 255, 0.14);
-  --purple-text: #bdaaff;
-  --hover-1: rgba(255, 255, 255, 0.06);
-  --hover-2: rgba(255, 255, 255, 0.1);
-  --bg-hover: rgba(110, 231, 135, 0.12);
-  --focus-ring: rgba(110, 231, 135, 0.55);
-  --track: rgba(255, 255, 255, 0.14);
-  --overlay: rgba(0, 0, 0, 0.62);
-  --thumb-bg: #060907;
-  --scroll-thumb: #354a3f;
-  --scroll-thumb-hover: #4a6455;
+  --bg: var(--color-bg);
+  --surface: var(--color-surface);
+  --surface-hover: var(--color-surface-hover);
+  --surface-active: var(--color-surface-active);
+  --border: var(--color-border);
+  --border-strong: var(--color-border-strong);
+  --text: var(--color-text);
+  --text-dim: var(--color-text-dim);
+  --text-subtle: var(--color-text-subtle);
+  --primary: var(--color-primary);
+  --primary-hover: var(--color-primary-hover);
+  --primary-pressed: var(--color-primary-pressed);
+  --on-primary: var(--color-on-primary);
+  --link: var(--color-link);
+  --mark-bg: var(--color-mark-bg);
+  --mark-ink: var(--color-mark-ink);
+  --blue-bg: var(--color-blue-bg);
+  --blue-text: var(--color-blue-text);
+  --green-bg: var(--color-green-bg);
+  --green-text: var(--color-green-text);
+  --green-border: var(--color-green-border);
+  --red-bg: var(--color-red-bg);
+  --red-text: var(--color-red-text);
+  --red-border: var(--color-red-border);
+  --yellow-bg: var(--color-yellow-bg);
+  --yellow-text: var(--color-yellow-text);
+  --purple-bg: var(--color-purple-bg);
+  --purple-text: var(--color-purple-text);
+  --hover-1: var(--color-hover-1);
+  --hover-2: var(--color-hover-2);
+  --bg-hover: var(--color-bg-hover);
+  --focus-ring: var(--color-focus-ring);
+  --track: var(--color-track);
+  --overlay: var(--color-overlay);
+  --thumb-bg: var(--color-thumb-bg);
+  --scroll-thumb: var(--color-scroll-thumb);
+  --scroll-thumb-hover: var(--color-scroll-thumb-hover);
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
   --shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.6);
   --shadow-3: 0 12px 32px -8px rgba(0, 0, 0, 0.72);
 }
+
+@layer components {
 
 * {
   box-sizing: border-box;
@@ -112,16 +160,9 @@ body {
 
 /* Botones estilo Atlassian */
 .btn {
-  border: none;
-  border-radius: 3px;
-  padding: 6px 12px;
-  font-size: 14px;
-  font-weight: 500;
+  @apply cursor-pointer rounded-[3px] border-0 px-3 py-1.5 text-sm font-medium leading-5 whitespace-nowrap;
   font-family: inherit;
-  cursor: pointer;
   transition: background 0.1s ease, box-shadow 0.1s ease;
-  line-height: 20px;
-  white-space: nowrap;
 }
 
 .btn:focus-visible {
@@ -136,8 +177,7 @@ body {
 }
 
 .btn-primary {
-  background: var(--primary);
-  color: var(--on-primary);
+  @apply bg-primary text-on-primary;
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -149,8 +189,7 @@ body {
 }
 
 .btn-secondary {
-  background: var(--hover-1);
-  color: var(--text);
+  @apply bg-hover-1 text-text;
 }
 
 .btn-secondary:hover:not(:disabled) {
@@ -158,8 +197,7 @@ body {
 }
 
 .btn-ghost {
-  background: transparent;
-  color: var(--text-dim);
+  @apply bg-transparent text-text-dim;
 }
 
 .btn-ghost:hover {
@@ -168,12 +206,7 @@ body {
 }
 
 .btn-icon {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @apply inline-flex size-8 items-center justify-center p-0;
 }
 
 .btn-icon svg {
@@ -194,13 +227,7 @@ body {
 
 /* Barra de estado */
 .status-bar {
-  padding: 10px 14px;
-  border-radius: 3px;
-  margin-bottom: 16px;
-  font-size: 14px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
+  @apply mb-4 rounded-[3px] border border-border bg-surface px-3.5 py-2.5 text-sm text-text;
 }
 
 .status-bar.error {
@@ -226,25 +253,12 @@ body {
 }
 
 .filter-tabs {
-  display: inline-flex;
-  background: var(--surface-active);
-  border-radius: 3px;
-  padding: 2px;
+  @apply inline-flex rounded-[3px] bg-surface-active p-0.5;
 }
 
 .filter-tab {
-  border: none;
-  background: transparent;
-  color: var(--text-dim);
+  @apply inline-flex cursor-pointer items-center gap-1.5 rounded-[3px] border-0 bg-transparent px-3 py-1.5 text-sm font-medium text-text-dim;
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  padding: 6px 12px;
-  border-radius: 3px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   transition: background 0.1s ease, color 0.1s ease;
 }
 
@@ -277,10 +291,7 @@ body {
 
 /* Estado vacio */
 .empty-state {
-  max-width: 460px;
-  margin: 12vh auto 0;
-  text-align: center;
-  color: var(--text-dim);
+  @apply mx-auto mt-[12vh] max-w-[460px] text-center text-text-dim;
 }
 
 .empty-state h2 {
@@ -303,19 +314,9 @@ body {
 }
 
 .card {
-  width: 100%;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  padding: 16px;
-  cursor: pointer;
+  @apply relative flex w-full flex-col gap-2.5 cursor-pointer rounded-[3px] border border-border bg-surface p-4 shadow-[var(--shadow-1)];
   transition: background 0.1s ease, box-shadow 0.1s ease,
     border-color 0.1s ease;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  position: relative;
-  box-shadow: var(--shadow-1);
 }
 
 .card:hover {
@@ -384,16 +385,7 @@ body {
 
 /* Lozenge / badge estilo Jira */
 .badge {
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 16px;
-  padding: 0 4px;
-  border-radius: 3px;
-  background: var(--border);
-  color: var(--text-dim);
-  white-space: nowrap;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
+  @apply whitespace-nowrap rounded-[3px] bg-border px-1 text-[11px] font-bold uppercase leading-4 tracking-[0.3px] text-text-dim;
 }
 
 .badge.unread {
@@ -414,24 +406,11 @@ body {
 
 /* Modal estilo Jira */
 .modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: var(--overlay);
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  z-index: 100;
+  @apply fixed inset-0 grid place-items-center bg-overlay p-5 z-100;
 }
 
 .modal {
-  background: var(--surface);
-  border-radius: 3px;
-  box-shadow: var(--shadow-3);
-  padding: 24px;
-  width: 100%;
-  max-width: 480px;
-  max-height: 90vh;
-  overflow-y: auto;
+  @apply w-full max-w-[480px] max-h-[90vh] overflow-y-auto rounded-[3px] bg-surface p-6 shadow-[var(--shadow-3)];
 }
 
 .modal h2 {
@@ -507,19 +486,7 @@ body {
 }
 
 .settings-nav-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 9px 12px;
-  border-radius: 4px;
-  border: none;
-  background: transparent;
-  color: var(--text-dim);
-  font-size: 13px;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
+  @apply flex w-full cursor-pointer items-center gap-2.5 rounded border-0 bg-transparent px-3 py-[9px] text-left text-[13px] font-medium text-text-dim;
   transition: all 0.15s ease;
 }
 
@@ -582,13 +549,7 @@ body {
 }
 
 .settings-card {
-  background: rgba(0, 0, 0, 0.2);
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  @apply flex flex-col gap-3 rounded-[5px] border border-border bg-[rgba(0,0,0,0.2)] p-4;
 }
 
 .settings-card h3 {
@@ -731,13 +692,7 @@ input[readonly] {
 }
 
 .modal input {
-  background: var(--surface);
-  border: 2px solid var(--border);
-  border-radius: 3px;
-  padding: 8px 10px;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 400;
+  @apply rounded-[3px] border-2 border-border bg-surface px-2.5 py-2 text-sm font-normal text-text;
   font-family: inherit;
   transition: border-color 0.1s ease, background 0.1s ease;
 }
@@ -767,31 +722,11 @@ input[readonly] {
 }
 
 .combo-list {
-  position: absolute;
-  top: calc(100% + 2px);
-  left: 0;
-  right: 0;
-  z-index: 5;
-  max-height: 180px;
-  margin: 0;
-  padding: 4px;
-  overflow-y: auto;
-  list-style: none;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 3px;
-  box-shadow: var(--shadow-3);
+  @apply absolute top-[calc(100%_+_2px)] right-0 left-0 z-5 m-0 max-h-[180px] list-none overflow-y-auto rounded-[3px] border border-border-strong bg-surface p-1 shadow-[var(--shadow-3)];
 }
 
 .combo-option {
-  padding: 6px 8px;
-  border-radius: 2px;
-  font-size: 13px;
-  color: var(--text);
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  @apply cursor-pointer overflow-hidden whitespace-nowrap rounded-[2px] px-2 py-1.5 text-[13px] text-text;
 }
 
 .combo-option:hover,
@@ -864,14 +799,7 @@ input[readonly] {
 }
 
 .provider-tab {
-  background: var(--surface-hover);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  color: var(--text-dim);
-  padding: 6px 14px;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
+  @apply cursor-pointer rounded border border-border bg-surface-hover px-3.5 py-1.5 text-[13px] font-medium text-text-dim;
   transition: all 0.15s ease;
 }
 
@@ -1320,15 +1248,8 @@ input[readonly] {
 }
 
 .modal textarea {
-  background: var(--surface);
-  border: 2px solid var(--border);
-  border-radius: 3px;
-  padding: 8px 10px;
-  color: var(--text);
+  @apply resize-y rounded-[3px] border-2 border-border bg-surface px-2.5 py-2 text-sm font-normal text-text;
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 400;
-  resize: vertical;
 }
 
 .modal textarea:focus {
@@ -1353,15 +1274,7 @@ input[readonly] {
 }
 
 .chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  padding: 3px 4px 3px 8px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-hover);
-  font-size: 12px;
+  @apply inline-flex max-w-full items-center gap-1.5 rounded-[12px] border border-border bg-surface-hover py-[3px] pr-1 pl-2 text-[12px];
 }
 
 .chip-kind {
@@ -1500,10 +1413,28 @@ input[readonly] {
 }
 
 .btn-danger {
-  color: var(--red-text);
-  border-color: var(--red-text);
+  @apply border-red-text text-red-text;
 }
 
 .btn-danger:hover {
   background: var(--red-bg);
+}
+
+/* Tailwind owns the spacing; these breakpoints keep the wide modals usable
+   when the window is narrower than the desktop design. */
+@media (max-width: 860px) {
+  .settings-sidebar {
+    width: 190px;
+    min-width: 180px;
+  }
+
+  .settings-content {
+    padding: 20px 20px 16px;
+  }
+
+  .bugs-layout {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+}
+
 }

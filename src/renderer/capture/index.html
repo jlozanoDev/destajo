@@ -10,14 +10,14 @@
     <link rel="stylesheet" href="capture.css" />
   </head>
   <body>
-    <header class="capture-header">
+    <header class="capture-header flex items-center justify-between gap-2 py-2.5 pr-3 pl-4">
       <span class="capture-title">Capturar incidencia</span>
       <button id="closeBtn" class="icon-btn" type="button" title="Cerrar y guardar borrador">
         ✕
       </button>
     </header>
 
-    <main class="capture-body">
+    <main class="capture-body px-4 pt-3.5 pb-2">
       <div class="field">
         <label for="titleInput">Titulo</label>
         <input id="titleInput" type="text" maxlength="300" autocomplete="off" spellcheck="false" />
@@ -58,7 +58,7 @@
       </div>
     </main>
 
-    <footer class="capture-footer">
+    <footer class="capture-footer flex items-center justify-between gap-2.5 px-4 py-2.5">
       <span id="statusText" class="status-text">Enter guarda · Ctrl+Enter guarda · Esc cierra</span>
       <div class="footer-actions">
         <button id="cancelBtn" class="secondary-btn" type="button">Cerrar</button>

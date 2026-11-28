@@ -105,7 +105,7 @@ Accepted decision: preserve the current `config.json` and `bugs/<id>/` storage f
 | T2 | S4 | inline | Add shared typed IPC contracts and migrate the main and capture preload bridges. | done | `4888df2` — `npm run typecheck` green, build green, `check:copy` 55/55, `check:bugs` 45/45, `check:updater-ui` 5/5, `check:version` 3/3 |
 | T3 | S3 | inline | Extract domain entities, application ports, and use cases with unit tests. | in progress | configuration, bug inbox and Git provider slices green — 66 Vitest unit tests, 19 Vitest integration tests, 10/10 legacy checks, typecheck and build green |
 | T4 | S1, S3, S4 | inline | Extract interface adapters and framework drivers, then reduce the main process to a composition root. | pending | — |
-| T5 | S2 | inline | Integrate Tailwind CSS v4 and modernize renderer components while preserving CSP and flows. | pending | — |
+| T5 | S2 | inline | Integrate Tailwind CSS v4 and modernize renderer components while preserving CSP and flows. | done | `@tailwindcss/vite` plugin, `@theme static` tokens, 22 reusable controls rewritten with `@apply`, responsive shell utilities — build green, 10/10 legacy checks green, Playwright asserts the theme tokens and the narrow layout |
 | T6 | S6 | inline | Add Vitest unit and integration projects, doubles, isolated persistence fixtures, and coverage gates. | pending | — |
 | T7 | S6 | inline | Add Playwright Electron E2E configuration and representative end-to-end flows. | pending | — |
 | T8 | S5 | inline | Update AGENTS.md, .opencode/instructions.md, and README.md for the new architecture and commands. | pending | — |
@@ -193,3 +193,11 @@ Defect found and fixed while aligning the contracts: the renderer read `repo.ful
 Test-first exception, as in L8: the provider behavior was already pinned by the legacy copy-flow checks, so the new Vitest suites characterize the extracted units (24 unit tests and 10 integration tests against a local HTTP server).
 
 Gotcha worth remembering: `normalizeGitHubBaseUrl` returns the public API when the URL is empty, so the GitHub client never fails with "Falta la URL de GitHub"; the integration test asserts the token and the HTTPS rules instead, because an empty URL would send a real request to `api.github.com`.
+
+### L10 — 2026-11-28 — Tailwind CSS v4 in the renderer
+
+Tailwind is wired through the official plugin (`@tailwindcss/vite` in the renderer environment of `electron.vite.config.ts`). The design tokens of the application were published as Tailwind theme tokens with `@theme static`, so `bg-surface`, `text-primary`, `border-border` and the rest are real Tailwind utilities, and the existing CSS variables keep working as aliases. The stylesheet was moved into `@layer components` and twenty-two reusable controls (buttons, cards, badges, tabs, inputs, combos, provider tabs, chips, the modal shell and the settings cards) now declare their own styling with `@apply`, keeping every measured value identical to the previous hand-written CSS. The shell owns its spacing with Tailwind utilities in the markup, so the padding and the wrapping respond to the window width.
+
+Two decisions worth remembering. The responsive breakpoint is `lg` (1024px), not `sm` (640px): the main window has `minWidth: 720`, so a `sm` variant would have been permanently active and the narrow layout unreachable. And the Tailwind scanner also reads plain words, so `filter`, `blur` and `visible` were emitted as utilities because they appear in `data-filter` attributes and in comments; they are harmless (the `filter` utility resolves to no filter at all) but the generated CSS is bigger than the list of utilities actually used.
+
+The CSP was not touched: no inline script, no remote origins, and the compiled stylesheet is still a local asset.
