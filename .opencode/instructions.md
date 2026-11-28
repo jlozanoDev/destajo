@@ -26,6 +26,7 @@ The renderer never touches `fs`, `fetch`, or Node APIs. `main.js` owns all I/O.
 
 | Channel | Preload method | Main handler | Returns |
 | --- | --- | --- | --- |
+| `app:version` | `getVersion()` | `app.getVersion()` | version string (la que muestra el panel "Acerca de") |
 | `config:get` | `getConfig()` | reads `config.json` | config object or `null` |
 | `config:save` | `saveConfig(cfg)` | normalizes, writes `config.json`, reconfigures the updater | `{ ok: true }` or `{ ok: false, error }` |
 | `jira:test` | `testConnection(cfg)` | `getMyself` | `{ ok, displayName, accountId }` or `{ ok: false, error }` |

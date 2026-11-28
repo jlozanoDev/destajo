@@ -1734,6 +1734,8 @@ function createTray() {
   tray.on('click', () => showCaptureWindow());
 }
 
+ipcMain.handle('app:version', () => app.getVersion());
+
 ipcMain.handle('config:get', () => {
   const config = readConfig();
   if (!config) return null;

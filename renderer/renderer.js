@@ -15,6 +15,7 @@ const els = {
   updateUrl: document.getElementById('updateUrl'),
   checkUpdatesBtn: document.getElementById('checkUpdatesBtn'),
   updateCheckStatus: document.getElementById('updateCheckStatus'),
+  aboutVersion: document.getElementById('aboutVersion'),
   gitlabUrl: document.getElementById('gitlabUrl'),
   gitlabToken: document.getElementById('gitlabToken'),
   saveGitlabCredentialsBtn: document.getElementById('saveGitlabCredentialsBtn'),
@@ -2442,7 +2443,18 @@ if (typeof window.addEventListener === 'function') {
   window.addEventListener('focus', () => loadBugs());
 }
 
+async function loadAppVersion() {
+  if (!els.aboutVersion) return;
+  try {
+    const version = await window.api.getVersion();
+    if (version) els.aboutVersion.textContent = 'Version ' + version;
+  } catch (err) {
+    // La version es informativa: si no se puede leer, se deja el texto por defecto.
+  }
+}
+
 async function init() {
+  loadAppVersion();
   const config = await window.api.getConfig();
   loadBugs();
   if (!config || !config.baseUrl || !config.apiToken) {
