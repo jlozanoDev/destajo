@@ -12,6 +12,7 @@
     "check:adf": "node scripts/check-adf.js",
     "check:copy": "node scripts/check-copy-flow.js",
     "check:renderer": "node scripts/check-renderer-gitlab.js",
+    "check:settings": "node scripts/check-settings-connections.js",
     "check:search": "node scripts/check-search-suggestions.js",
     "check:bugs": "node scripts/check-bug-inbox.js",
     "check:rename": "node scripts/check-rename-migration.js",

@@ -30,6 +30,8 @@ The renderer never touches `fs`, `fetch`, or Node APIs. `main.js` owns all I/O.
 | `config:get` | `getConfig()` | reads `config.json` | config object or `null` |
 | `config:save` | `saveConfig(cfg)` | normalizes, writes `config.json`, reconfigures the updater | `{ ok: true }` or `{ ok: false, error }` |
 | `jira:test` | `testConnection(cfg)` | `getMyself` | `{ ok, displayName, accountId }` or `{ ok: false, error }` |
+| `gitlab:test` | `testGitlabConnection(cfg)` | `GET /api/v4/user` | `{ ok, displayName }` or `{ ok: false, error }` |
+| `github:test` | `testGithubConnection(cfg)` | `GET /user` | `{ ok, displayName }` or `{ ok: false, error }` |
 | `jira:notifications` | `getNotifications(cfg)` | `fetchNotifications` | `{ ok, notifications }` or `{ ok: false, error }` |
 | `gitlab:projects` | `getGitlabProjects(cfg, search)` | one `GET /projects` page filtered by `search` | `{ ok, projects, truncated }` or `{ ok: false, error }` |
 | `gitlab:branches` | `getGitlabBranches(cfg, projectId, search)` | one `GET /projects/:id/repository/branches` page filtered by `search` | `{ ok, branches, truncated }` or `{ ok: false, error }` |
@@ -91,6 +93,7 @@ Mention scan: JQL `comment ~ currentUser() AND updated >= -90d`, retried with `c
 - Project and branch lists are searched **server-side** with the `search` parameter, one page of 100 (`per_page=100&page=1`) per query. `truncated: true` means GitLab filled the page, so the UI asks for a more specific term. The renderer debounces queries at 250 ms and keeps one sequence number per field, so a slow response never overwrites a newer list of the same field.
 - The comparison uses the target branch as `from` and source branch as `to`; its diff is appended after the Jira Markdown.
 - GitLab credentials share `config.json` in `app.getPath('userData')` and are stored in plain text like Jira credentials. Never log either token or include it in copied Markdown.
+- The **Probar conexion** button in Settings → Proveedores Git → GitLab validates the URL and the token against `GET /api/v4/user`; the result is shown next to the button and disappears after 10 s.
 
 ## GitHub access
 
@@ -99,6 +102,7 @@ Mention scan: JQL `comment ~ currentUser() AND updated >= -90d`, retried with `c
 - Repository and branch lists are searched **server-side** with the `search` parameter, one page of 100 per query. `truncated: true` means GitHub filled the page, so the UI asks for a more specific term. The renderer debounces queries at 250 ms and keeps one sequence number per field.
 - The comparison uses the target branch as `from` (base) and source branch as `to` (head); its diff is appended after the Jira Markdown with the label `## Diff de PR — {owner/repo} · {origen} → {destino}`.
 - GitHub credentials share `config.json` in `app.getPath('userData')` and are stored in plain text. Never log the token or include it in copied Markdown.
+- The **Probar conexion** button in Settings → Proveedores Git → GitHub validates the token against `GET /user`; the result is shown next to the button and disappears after 10 s.
 
 ## Bug inbox
 

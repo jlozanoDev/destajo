@@ -149,6 +149,8 @@ function createHarness(options = {}) {
       getConfig: { baseUrl: 'https://jira.example', apiToken: 'jira-token' },
       saveConfig: { ok: true },
       testConnection: { ok: true, displayName: 'Ana' },
+      testGitlabConnection: { ok: true, displayName: 'Ana GitLab' },
+      testGithubConnection: { ok: true, displayName: 'Ana GitHub' },
       getNotifications: { ok: true, notifications: [] },
       searchIssues: {
         ok: true,

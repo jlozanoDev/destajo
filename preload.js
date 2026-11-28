@@ -5,6 +5,8 @@ contextBridge.exposeInMainWorld('api', {
   getConfig: () => ipcRenderer.invoke('config:get'),
   saveConfig: (config) => ipcRenderer.invoke('config:save', config),
   testConnection: (config) => ipcRenderer.invoke('jira:test', config),
+  testGitlabConnection: (config) => ipcRenderer.invoke('gitlab:test', { config }),
+  testGithubConnection: (config) => ipcRenderer.invoke('github:test', { config }),
   getNotifications: (config) => ipcRenderer.invoke('jira:notifications', config),
   getGitlabProjects: (config, search) =>
     ipcRenderer.invoke('gitlab:projects', { config, search }),

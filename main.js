@@ -192,6 +192,13 @@ async function getGitLabBranches(config, projectId, search) {
   };
 }
 
+// Comprobacion de credenciales: /user devuelve el usuario autenticado, asi que
+// valida URL y token sin tocar ningun proyecto.
+async function testGitLabConnection(config) {
+  const user = await gitlabRequest(config, '/user');
+  return { displayName: (user && (user.name || user.username)) || 'usuario' };
+}
+
 async function compareGitLabBranches(config, selection) {
   const projectId = String((selection && selection.projectId) || '').trim();
   const sourceBranch = String((selection && selection.sourceBranch) || '').trim();
@@ -369,6 +376,13 @@ async function getGitHubBranches(config, repoFullName, search) {
     truncated,
     branches: filtered.map((branch) => ({ name: branch.name || '' })).filter((branch) => branch.name),
   };
+}
+
+// Comprobacion de credenciales: /user devuelve el usuario autenticado, asi que
+// valida URL y token sin tocar ningun repositorio.
+async function testGitHubConnection(config) {
+  const user = await githubRequest(config, '/user');
+  return { displayName: (user && (user.name || user.login)) || 'usuario' };
 }
 
 async function compareGitHubBranches(config, selection) {
@@ -1887,6 +1901,26 @@ ipcMain.handle('gitlab:branches', async (_event, payload) => {
       payload && payload.projectId,
       (payload && payload.search) || ''
     );
+    return { ok: true, ...result };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+ipcMain.handle('gitlab:test', async (_event, payload) => {
+  try {
+    const config = payload && payload.config ? payload.config : payload;
+    const result = await testGitLabConnection(config);
+    return { ok: true, ...result };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+ipcMain.handle('github:test', async (_event, payload) => {
+  try {
+    const config = payload && payload.config ? payload.config : payload;
+    const result = await testGitHubConnection(config);
     return { ok: true, ...result };
   } catch (err) {
     return { ok: false, error: err.message };

@@ -917,6 +917,28 @@ input[readonly] {
   color: var(--green-text);
 }
 
+/* Boton de probar conexion + su resultado, en la misma linea. */
+.connection-test {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.connection-test-status {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-subtle);
+}
+
+.connection-test-status.ok {
+  color: var(--green-text);
+}
+
+.connection-test-status.error {
+  color: var(--red-text);
+}
+
 .modal-actions {
   display: flex;
   align-items: center;

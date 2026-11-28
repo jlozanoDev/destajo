@@ -36,6 +36,12 @@ const server = http.createServer((req, res) => {
     });
     const send = (code, b, t) => { res.writeHead(code, { 'Content-Type': t || 'application/json' }); res.end(b); };
     const json = (o) => send(200, JSON.stringify(o));
+    if (url === '/api/v4/user') {
+      if (req.headers['private-token'] !== 'gitlab-test-token') {
+        return send(401, JSON.stringify({ message: '401 Unauthorized' }));
+      }
+      return json({ id: 7, username: 'ana', name: 'Ana GitLab' });
+    }
     if (url.startsWith('/api/v4/projects?')) {
       if (req.headers['private-token'] === 'redirect-test-token') {
         res.writeHead(302, { Location: '/redirect-target' });
@@ -96,6 +102,13 @@ const server = http.createServer((req, res) => {
       return send(404, JSON.stringify({ message: 'Project not found' }));
     }
     // GitHub API endpoints
+    if (url === '/user') {
+      const auth = req.headers['authorization'] || '';
+      if (auth !== 'Bearer github-test-token') {
+        return send(401, JSON.stringify({ message: 'Bad credentials' }));
+      }
+      return json({ login: 'ana', name: 'Ana GitHub' });
+    }
     if (url.startsWith('/user/repos') || url.startsWith('/user/repos?')) {
       const auth = req.headers['authorization'] || '';
       if (!auth.startsWith('Bearer ')) return send(401, JSON.stringify({ message: 'Bad credentials' }));
@@ -1008,6 +1021,43 @@ check('REGRESION la ruta de notificaciones sigue usando maxResults 100', async (
   assert.strictEqual(body.maxResults, 100, 'la ruta de menciones debe seguir pidiendo 100');
   assert.ok(body.jql.includes('comment ~ currentUser()'), body.jql);
   assert.ok(requests.some((x) => x.url.includes('/rest/api/2/issue/')), 'comentarios en api/2');
+});
+
+// --- probar conexion de los proveedores Git -------------------------------
+check('probar conexion de GitLab valida el token contra la API', async (h, config) => {
+  requests = [];
+  const r = await h['gitlab:test']({}, { gitlabUrl: config.baseUrl, gitlabToken: 'gitlab-test-token' });
+  assert.strictEqual(r.ok, true, r.error);
+  assert.strictEqual(r.displayName, 'Ana GitLab');
+  const call = requests.find((x) => x.url === '/api/v4/user');
+  assert.ok(call, 'debe consultarse /api/v4/user');
+  assert.strictEqual(call.privateToken, 'gitlab-test-token', 'el token viaja en PRIVATE-TOKEN');
+});
+
+check('probar conexion de GitLab informa del error sin mostrar el token', async (h, config) => {
+  requests = [];
+  const r = await h['gitlab:test']({}, { gitlabUrl: config.baseUrl, gitlabToken: 'token-invalido' });
+  assert.strictEqual(r.ok, false);
+  assert.match(r.error, /401/);
+  assert.ok(!r.error.includes('token-invalido'), 'el error no debe incluir el token');
+});
+
+check('probar conexion de GitHub valida el token contra la API', async (h, config) => {
+  requests = [];
+  const r = await h['github:test']({}, { githubUrl: config.baseUrl, githubToken: 'github-test-token' });
+  assert.strictEqual(r.ok, true, r.error);
+  assert.strictEqual(r.displayName, 'Ana GitHub');
+  const call = requests.find((x) => x.url === '/user');
+  assert.ok(call, 'debe consultarse /user');
+  assert.strictEqual(call.privateToken, 'Bearer github-test-token', 'el token viaja en Authorization');
+});
+
+check('probar conexion de GitHub informa del error sin mostrar el token', async (h, config) => {
+  requests = [];
+  const r = await h['github:test']({}, { githubUrl: config.baseUrl, githubToken: 'token-invalido' });
+  assert.strictEqual(r.ok, false);
+  assert.match(r.error, /401/);
+  assert.ok(!r.error.includes('token-invalido'), 'el error no debe incluir el token');
 });
 
 (async () => {

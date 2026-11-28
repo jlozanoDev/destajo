@@ -116,7 +116,7 @@
                 <span class="nav-icon" aria-hidden="true">&#9881;</span> Proveedores Git
               </button>
               <button type="button" class="settings-nav-item" data-tab="capture">
-                <span class="nav-icon" aria-hidden="true">&#9889;</span> Captura rapida
+                <span class="nav-icon" aria-hidden="true">&#9889;</span> Captura rápida
               </button>
               <button type="button" class="settings-nav-item" data-tab="updates">
                 <span class="nav-icon" aria-hidden="true">&#8635;</span> Actualizaciones
@@ -165,6 +165,12 @@
                   >
                 </label>
               </div>
+              <div class="connection-test">
+                <button type="button" id="testBtn" class="btn btn-secondary">
+                  Probar conexion
+                </button>
+                <span id="jiraTestStatus" class="connection-test-status"></span>
+              </div>
             </section>
 
             <!-- Panel Proveedores Git (GitLab y GitHub) -->
@@ -196,12 +202,16 @@
                 </label>
                 <div class="credential-actions">
                   <button type="button" id="saveGitlabCredentialsBtn" class="btn btn-secondary">
-                    Guardar credenciales de GitLab
+                    Guardar
                   </button>
                   <button type="button" id="removeGitlabCredentialsBtn" class="btn btn-ghost">
-                    Eliminar credenciales de GitLab
+                    Eliminar
+                  </button>
+                  <button type="button" id="testGitlabConnectionBtn" class="btn btn-primary" disabled>
+                    Probar conexion
                   </button>
                 </div>
+                <span id="gitlabTestStatus" class="connection-test-status"></span>
               </div>
 
               <div class="settings-card">
@@ -228,19 +238,23 @@
                 </label>
                 <div class="credential-actions">
                   <button type="button" id="saveGithubCredentialsBtn" class="btn btn-secondary">
-                    Guardar credenciales de GitHub
+                    Guardar
                   </button>
                   <button type="button" id="removeGithubCredentialsBtn" class="btn btn-ghost">
-                    Eliminar credenciales de GitHub
+                    Eliminar
+                  </button>
+                  <button type="button" id="testGithubConnectionBtn" class="btn btn-primary" disabled>
+                    Probar conexion
                   </button>
                 </div>
+                <span id="githubTestStatus" class="connection-test-status"></span>
               </div>
             </section>
 
             <!-- Panel Captura rapida -->
             <section class="settings-panel hidden" data-panel="capture">
               <header class="settings-panel-header">
-                <h2 id="bugSettingsTitle">Captura rapida</h2>
+                <h2 id="bugSettingsTitle">Captura rápida</h2>
                 <p class="settings-subtitle">Atajo global de teclado para registrar incidencias y arranque con Windows.</p>
               </header>
               <div class="settings-card">
@@ -317,9 +331,6 @@
             <footer class="settings-footer">
               <div id="formMessage" class="form-message"></div>
               <div class="modal-actions">
-                <button type="button" id="testBtn" class="btn btn-secondary">
-                  Probar conexion
-                </button>
                 <div class="spacer"></div>
                 <button type="button" id="cancelBtn" class="btn btn-ghost">
                   Cancelar

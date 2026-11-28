@@ -13,8 +13,8 @@ Hasta la versión 1.2.0 la aplicación se llamó **NotiJira**. A partir de la ve
 1. `npm install`
 2. `npm start`
 3. Pulsa **Configuracion** e introduce la URL de tu Jira, tu email y tu API token.
-4. Pulsa **Probar conexion** y después **Guardar**.
-5. Opcionalmente, configura la URL HTTPS y el token de GitLab en el apartado **Proveedores Git → GitLab**, y/o el token de GitHub en **Proveedores Git → GitHub** para incluir diffs de MR/PR al copiar una tarea.
+4. Pulsa **Probar conexion** (en **Cuenta de Jira**) y después **Guardar**. El resultado de la prueba aparece junto al botón y desaparece solo a los 10 segundos.
+5. Opcionalmente, configura la URL HTTPS y el token de GitLab en el apartado **Proveedores Git → GitLab**, y/o el token de GitHub en **Proveedores Git → GitHub** para incluir diffs de MR/PR al copiar una tarea. Cada proveedor tiene su propio **Probar conexion**, que se habilita cuando hay credenciales y valida el token contra el servidor configurado.
 6. Para apuntar un bug desde cualquier aplicación, pulsa `Ctrl+Alt+J` (se cambia en **Configuracion → Captura rapida**) o el icono de la bandeja.
 
 Desde ese momento la app revisa tus menciones cada 5 minutos y muestra una notificación nativa (con sonido) cuando aparece una nueva.
@@ -41,6 +41,8 @@ En **Configuracion → Proveedores Git** puedes configurar **GitLab** y **GitHub
 
 - **GitLab**: introduce la URL HTTPS de tu instancia y un token de acceso con permiso `api`. La aplicación busca en GitLab los proyectos accesibles para ese token.
 - **GitHub**: introduce un Personal Access Token (clásico o fine-grained) con permiso `repo`. La URL por defecto es `https://api.github.com`; puedes cambiarla para GitHub Enterprise Server. El token se valida como secreto y solo se envía a la URL configurada.
+
+Cada bloque tiene un botón **Probar conexion** que se habilita en cuanto hay credenciales: comprueba la URL y el token contra el propio proveedor (GitLab: `GET /api/v4/user`; GitHub: `GET /user`) y te dice con qué usuario te has conectado. El aviso se muestra junto al botón y desaparece a los 10 segundos.
 
 Al marcar **Obtener diff (MR / PR)** al copiar una tarea, el comportamiento depende de los proveedores configurados:
 

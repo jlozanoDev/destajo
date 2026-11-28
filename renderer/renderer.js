@@ -27,6 +27,11 @@ const els = {
   settingsBackBtn: document.getElementById('settingsBackBtn'),
   formMessage: document.getElementById('formMessage'),
   testBtn: document.getElementById('testBtn'),
+  jiraTestStatus: document.getElementById('jiraTestStatus'),
+  testGitlabConnectionBtn: document.getElementById('testGitlabConnectionBtn'),
+  gitlabTestStatus: document.getElementById('gitlabTestStatus'),
+  testGithubConnectionBtn: document.getElementById('testGithubConnectionBtn'),
+  githubTestStatus: document.getElementById('githubTestStatus'),
   cancelBtn: document.getElementById('cancelBtn'),
   searchBtn: document.getElementById('searchBtn'),
   searchModal: document.getElementById('searchModal'),
@@ -110,6 +115,8 @@ const POLL_INTERVAL_MS = 5 * 60 * 1000;
 const READ_IDS_KEY = 'destajo:readIds';
 const LEGACY_READ_IDS_KEY = 'notijira:readIds';
 const SEARCH_MIN_CHARS = 2;
+// Los avisos son transitorios: se retiran solos para no dejar la pantalla sucia.
+const MESSAGE_TIMEOUT_MS = 10 * 1000;
 
 function loadReadIds() {
   try {
@@ -245,9 +252,60 @@ function clearStatus() {
   els.statusBar.classList.add('hidden');
 }
 
+let formMessageTimer = null;
+
 function setFormMessage(message, type) {
   els.formMessage.textContent = message || '';
   els.formMessage.className = 'form-message ' + (type || '');
+  if (formMessageTimer) {
+    clearTimeout(formMessageTimer);
+    formMessageTimer = null;
+  }
+  // El pie es para avisos transitorios: el mensaje se retira solo a los 10 s.
+  if (message) {
+    formMessageTimer = setTimeout(() => {
+      formMessageTimer = null;
+      setFormMessage('', '');
+    }, MESSAGE_TIMEOUT_MS);
+  }
+}
+
+// El resultado de una prueba de conexion se muestra junto a su boton (no en el
+// pie) y desaparece solo a los 10 s.
+const transientTimers = new WeakMap();
+
+function showTransientMessage(el, message, type) {
+  if (!el) return;
+  const previous = transientTimers.get(el);
+  if (previous) clearTimeout(previous);
+  el.textContent = message || '';
+  el.className = 'connection-test-status ' + (type || '');
+  if (!message) {
+    transientTimers.delete(el);
+    return;
+  }
+  transientTimers.set(
+    el,
+    setTimeout(() => {
+      el.textContent = '';
+      el.className = 'connection-test-status';
+      transientTimers.delete(el);
+    }, MESSAGE_TIMEOUT_MS)
+  );
+}
+
+// Los botones de probar conexion de los proveedores Git solo se habilitan con
+// credenciales: sin token no hay nada que probar.
+function updateGitTestButtons() {
+  if (els.testGitlabConnectionBtn) {
+    const url = (els.gitlabUrl && els.gitlabUrl.value.trim()) || '';
+    const token = (els.gitlabToken && els.gitlabToken.value.trim()) || '';
+    els.testGitlabConnectionBtn.disabled = !(url && token);
+  }
+  if (els.testGithubConnectionBtn) {
+    const token = (els.githubToken && els.githubToken.value.trim()) || '';
+    els.testGithubConnectionBtn.disabled = !token;
+  }
 }
 
 function decodeHtml(input) {
@@ -629,6 +687,7 @@ function openModal(defaultTab) {
   // (sin esto, en una instalacion nueva se perdia lo que el usuario eligio).
   if (!state.config) applyBugConfigToForm(null);
   state.bugSettingsLoaded = true;
+  updateGitTestButtons();
   switchSettingsTab(typeof defaultTab === 'string' ? defaultTab : 'jira');
   els.modal.classList.remove('hidden');
   els.baseUrl.focus();
@@ -716,19 +775,72 @@ els.modal.addEventListener('click', (e) => {
   if (e.target === els.modal) closeModal();
 });
 
-els.testBtn.addEventListener('click', async () => {
+// Ejecuta una prueba de conexion y muestra el resultado junto a su boton.
+async function runConnectionTest(button, statusEl, request, isComplete, missingText, restore) {
+  if (!button || !statusEl) return;
   const config = currentFormConfig();
-  if (!config.baseUrl || !config.apiToken) {
-    setFormMessage('Introduce la URL y el API token.', 'error');
+  if (!isComplete(config)) {
+    showTransientMessage(statusEl, missingText, 'error');
     return;
   }
-  setFormMessage('Probando conexion...', '');
-  const result = await window.api.testConnection(config);
-  if (result.ok) {
-    setFormMessage(`Conexion correcta: ${result.displayName || 'usuario'}`, 'ok');
-  } else {
-    setFormMessage('Error: ' + result.error, 'error');
+  showTransientMessage(statusEl, 'Probando conexion...', '');
+  button.disabled = true;
+  try {
+    const result = await request(config);
+    if (result && result.ok) {
+      showTransientMessage(statusEl, `Conexion correcta: ${result.displayName || 'usuario'}`, 'ok');
+    } else {
+      showTransientMessage(statusEl, 'Error: ' + ((result && result.error) || 'desconocido'), 'error');
+    }
+  } catch (err) {
+    showTransientMessage(statusEl, 'Error: ' + err.message, 'error');
+  } finally {
+    if (restore) restore();
   }
+}
+
+els.testBtn.addEventListener('click', async () => {
+  await runConnectionTest(
+    els.testBtn,
+    els.jiraTestStatus,
+    (config) => window.api.testConnection(config),
+    (config) => !!(config.baseUrl && config.apiToken),
+    'Introduce la URL y el API token.',
+    () => {
+      els.testBtn.disabled = false;
+    }
+  );
+});
+
+if (els.testGitlabConnectionBtn) {
+  els.testGitlabConnectionBtn.addEventListener('click', async () => {
+    await runConnectionTest(
+      els.testGitlabConnectionBtn,
+      els.gitlabTestStatus,
+      (config) => window.api.testGitlabConnection(config),
+      (config) => !!(config.gitlabUrl && config.gitlabToken),
+      'Introduce la URL y el token de GitLab.',
+      updateGitTestButtons
+    );
+  });
+}
+
+if (els.testGithubConnectionBtn) {
+  els.testGithubConnectionBtn.addEventListener('click', async () => {
+    await runConnectionTest(
+      els.testGithubConnectionBtn,
+      els.githubTestStatus,
+      (config) => window.api.testGithubConnection(config),
+      (config) => !!config.githubToken,
+      'Introduce el token de GitHub.',
+      updateGitTestButtons
+    );
+  });
+}
+
+// Al escribir credenciales los botones se habilitan solos.
+[els.gitlabUrl, els.gitlabToken, els.githubUrl, els.githubToken].forEach((input) => {
+  if (input) input.addEventListener('input', updateGitTestButtons);
 });
 
 els.checkUpdatesBtn.addEventListener('click', async () => {
@@ -799,6 +911,7 @@ els.saveGitlabCredentialsBtn.addEventListener('click', async () => {
   }
   state.config = (await window.api.getConfig()) || config;
   setFormMessage('Credenciales de GitLab guardadas.', 'ok');
+  updateGitTestButtons();
   restoreCopyModalAfterGitSetup(config);
 });
 
@@ -818,6 +931,7 @@ els.removeGitlabCredentialsBtn.addEventListener('click', async () => {
   els.gitlabUrl.value = '';
   els.gitlabToken.value = '';
   setFormMessage('Credenciales de GitLab eliminadas.', 'ok');
+  updateGitTestButtons();
 });
 
 if (els.saveGithubCredentialsBtn) {
@@ -837,6 +951,7 @@ if (els.saveGithubCredentialsBtn) {
     }
     state.config = (await window.api.getConfig()) || config;
     setFormMessage('Credenciales de GitHub guardadas.', 'ok');
+    updateGitTestButtons();
     restoreCopyModalAfterGitSetup(config);
   });
 }
@@ -858,6 +973,7 @@ if (els.removeGithubCredentialsBtn) {
     if (els.githubUrl) els.githubUrl.value = '';
     if (els.githubToken) els.githubToken.value = '';
     setFormMessage('Credenciales de GitHub eliminadas.', 'ok');
+    updateGitTestButtons();
   });
 }
 
