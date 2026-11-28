@@ -4,9 +4,9 @@ desTajo (antes **NotiJira**) es una aplicación de escritorio para Windows con h
 
 ## Descargar
 
-Hasta la versión 1.2.0 la aplicación se llamó **NotiJira**. A partir de la versión 2.0.0, la aplicación pasa a ser **desTajo** y los instaladores se publican como `desTajo Setup <versión>.exe` y `desTajo <versión>.exe`.
+Hasta la versión 1.2.0 la aplicación se llamó **NotiJira**. A partir de la versión 2.0.0, la aplicación pasa a ser **desTajo** y los instaladores se publican como `desTajo-Setup-<versión>.exe` y `desTajo-<versión>.exe`.
 
-[Descargar desTajo v2.1.0 en GitHub](https://github.com/jlozanoDev/destajo/releases/tag/v2.1.0). En **Assets**, elige `desTajo.Setup.2.1.0.exe` para instalar o `desTajo.2.1.0.exe` para usar la versión portable.
+[Descargar desTajo v2.2.1 en GitHub](https://github.com/jlozanoDev/destajo/releases/tag/v2.2.1). En **Assets**, elige `desTajo-Setup-2.2.1.exe` para instalar o `desTajo-2.2.1.exe` para usar la versión portable.
 
 ## Ruta rápida
 
@@ -86,7 +86,7 @@ El atajo es configurable: en **Configuracion → Captura rapida** pulsas la comb
 | Diff de GitLab / GitHub | Al activar **Obtener diff (MR / PR)**, eliges el proveedor (si hay dos) y buscas el proyecto/repositorio y las ramas con sugerencias; añade la comparación al final de la copia |
 | Capturar incidencias | Ventana propia abierta con atajo global desde cualquier aplicación: título, detalles, enlaces clasificados (Slack, Jira, web), imágenes pegadas o arrastradas y borrador al cerrar |
 | Bandeja de incidencias | Listado local con pestañas Pendientes / Creadas / Todas, buscador, contador en la barra, copia como Markdown y registro de la clave de Jira al crear la tarea a mano |
-| Actualizaciones | Comprobación automática cada 6 horas en la versión empaquetada |
+| Actualizaciones | Comprobación automática cada 6 horas en la versión empaquetada y botón **Buscar actualizaciones** en **Configuracion → Actualizaciones** |
 
 ## Scripts
 
@@ -103,12 +103,14 @@ El atajo es configurable: en **Configuracion → Captura rapida** pulsas la comb
 | `npm run check:rename` | Comprueba que el renombrado conserva la configuración, las incidencias y las copias anteriores (7 aserciones) |
 | `npm run serve:dist` | Sirve `dist/` por HTTP para el actualizador. Usa `PORT` (por defecto 8080) |
 | `npx electron scripts/make-icon.js` | Regenera `assets/icon.png` y `assets/icon.ico` desde `assets/destajo.svg` |
+| `node scripts/make-icons-from-png.js` | Regenera `assets/icon.ico` (multi-resolución), `assets/icon-256.png` y `assets/icon-512.png` desde `assets/icon.png` |
+| `node scripts/png-to-svg.js` | Convierte un PNG a SVG vectorial con `sharp` e `ImageTracerJS` |
 
 ## Generar el instalador
 
-`npm run dist` genera en `dist/` el instalador `desTajo Setup <versión>.exe` (NSIS, asistido y por usuario) y la versión portable `desTajo <versión>.exe`. Antes de compilarlo, actualiza `version` en `package.json` y `package-lock.json`.
+`npm run dist` genera en `dist/` el instalador `desTajo Setup <versión>.exe` (NSIS, asistido y por usuario), el blockmap `desTajo Setup <versión>.exe.blockmap`, la versión portable `desTajo <versión>.exe` y el metadato `latest.yml`. Antes de compilarlo, actualiza `version` en `package.json` y `package-lock.json`.
 
-Al subir esos archivos a una release de GitHub, la plataforma reemplaza los espacios del nombre por puntos: `desTajo Setup <versión>.exe` pasa a ser `desTajo.Setup.<versión>.exe`. Enlázalos ya con ese nombre.
+Al subir esos archivos a una release de GitHub, renómbralos con guiones: `desTajo-Setup-<versión>.exe`, `desTajo-Setup-<versión>.exe.blockmap` y `desTajo-<versión>.exe`. GitHub sustituye los espacios por puntos al subir un archivo, y `latest.yml` guarda el nombre del instalador con guiones: si no coinciden, el actualizador busca un archivo que no existe y la actualización falla. Sube también `latest.yml` en la misma release: es el archivo que el proveedor de GitHub lee para saber qué versión hay disponible.
 
 En Windows hay **un requisito del sistema**: al preparar sus herramientas, electron-builder extrae un archivador que contiene enlaces simbólicos. Si tu usuario no tiene privilegio para crearlos, el build falla siempre con:
 
@@ -125,14 +127,16 @@ Las descargas fallidas dejan restos en `%LOCALAPPDATA%\electron-builder\Cache\wi
 
 ## Actualizaciones automáticas
 
-La app usa `electron-updater` con proveedor genérico. Para publicar una versión:
+La app usa `electron-updater`. Si el campo **URL de actualizaciones** de la configuración está vacío, el canal por defecto es la release más reciente de GitHub (`jlozanoDev/destajo`); si lo rellenas, se usa ese servidor con el proveedor genérico. La comprobación solo se ejecuta en la versión empaquetada.
 
-1. Sube la versión en `package.json`.
+Para publicar una versión:
+
+1. Sube la versión en `package.json` y `package-lock.json`.
 2. Ejecuta `npm run dist`.
-3. Publica el contenido de `dist/` (incluido `latest.yml`) en la URL indicada en el campo **URL de actualizaciones** de la configuración.
-4. Para probarlo en local, `npm run serve:dist` expone esa carpeta en `http://localhost:8080/`.
+3. Publica en la release de GitHub los cuatro archivos de `dist/`, renombrados con guiones: `desTajo-Setup-<versión>.exe`, `desTajo-<versión>.exe`, `desTajo-Setup-<versión>.exe.blockmap` y `latest.yml`.
+4. `latest.yml` es imprescindible: sin él el proveedor de GitHub no encuentra los metadatos de la versión y la comprobación falla.
 
-Si el campo queda vacío, se usa la URL de `build.publish` de `package.json`. La comprobación solo se ejecuta en la versión empaquetada.
+Para probarlo en local, `npm run serve:dist` expone esa carpeta en `http://localhost:8080/`; basta con apuntar el campo **URL de actualizaciones** a esa dirección.
 
 ## Estructura
 
