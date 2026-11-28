@@ -107,7 +107,7 @@ Accepted decision: preserve the current `config.json` and `bugs/<id>/` storage f
 | T4 | S1, S3, S4 | inline | Extract interface adapters and framework drivers, then reduce the main process to a composition root. | pending | — |
 | T5 | S2 | inline | Integrate Tailwind CSS v4 and modernize renderer components while preserving CSP and flows. | done | `@tailwindcss/vite` plugin, `@theme static` tokens, 22 reusable controls rewritten with `@apply`, responsive shell utilities — build green, 10/10 legacy checks green, Playwright asserts the theme tokens and the narrow layout |
 | T6 | S6 | inline | Add Vitest unit and integration projects, doubles, isolated persistence fixtures, and coverage gates. | pending | — |
-| T7 | S6 | inline | Add Playwright Electron E2E configuration and representative end-to-end flows. | pending | — |
+| T7 | S6 | inline | Add Playwright Electron E2E configuration and representative end-to-end flows. | done | `playwright.config.mts` and 8 Electron tests: window, bridge, hermetic profile, theme tokens, narrow layout, settings modal and bug capture — 8/8 green |
 | T8 | S5 | inline | Update AGENTS.md, .opencode/instructions.md, and README.md for the new architecture and commands. | pending | — |
 | T9 | S1, S2, S3, S4, S5, S6 | inline | Run typecheck, complete test suites, existing checks, production build, package, and manual smoke verification. | pending | — |
 
@@ -201,3 +201,9 @@ Tailwind is wired through the official plugin (`@tailwindcss/vite` in the render
 Two decisions worth remembering. The responsive breakpoint is `lg` (1024px), not `sm` (640px): the main window has `minWidth: 720`, so a `sm` variant would have been permanently active and the narrow layout unreachable. And the Tailwind scanner also reads plain words, so `filter`, `blur` and `visible` were emitted as utilities because they appear in `data-filter` attributes and in comments; they are harmless (the `filter` utility resolves to no filter at all) but the generated CSS is bigger than the list of utilities actually used.
 
 The CSP was not touched: no inline script, no remote origins, and the compiled stylesheet is still a local asset.
+
+### L11 — 2026-11-28 — Playwright Electron suite and the profile isolation trap
+
+`playwright.config.mts` and `tests/e2e/app.spec.js` add the end-to-end layer: Playwright launches the built application (`out/main/index.js`), checks the window title, the contracted bridge and the absence of Node.js in the renderer, asserts that the Tailwind theme tokens reach the shell, resizes the window to prove the narrow layout, walks the settings modal and captures a bug in the capture window until it appears in the inbox. Eight tests, all green, in about fifteen seconds.
+
+The trap found on the first run is worth keeping: `--user-data-dir` isolates `app.getPath('userData')`, but it does NOT isolate the legacy NotiJira migration, whose source is `app.getPath('appData')`. On Windows that path comes from the operating system, not from `process.env.APPDATA`, so overriding the environment variable changed nothing. The first run therefore copied the real configuration and the real bug inbox into the temporary profile and the application started polling the real Jira instance with the real token. The harness now writes the `.renamed-from-notijira` marker in the isolated profile before launching, which makes the migration a no-op, and a test asserts that the application starts with no configuration and no bugs. Lesson: an application that migrates a legacy profile needs an explicit test hook, because isolating the current profile is not enough.
