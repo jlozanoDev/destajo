@@ -1,7 +1,7 @@
 {
   "name": "destajo",
   "productName": "desTajo",
-  "version": "2.2.3",
+  "version": "2.2.4",
   "description": "Herramientas de desarrollo: avisos de menciones de Jira, copia de tareas a Markdown y captura rapida de incidencias",
   "main": "main.js",
   "scripts": {
