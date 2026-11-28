@@ -43,11 +43,24 @@ const {
 } = require('../application/use-cases/bug-use-cases');
 const { JsonConfigRepository } = require('../frameworks/drivers/json-config-repository');
 const { JsonBugRepository } = require('../frameworks/drivers/json-bug-repository');
+const { GitLabApiClient } = require('../frameworks/drivers/gitlab-client');
+const { GitHubApiClient } = require('../frameworks/drivers/github-client');
 const { ElectronShortcutPort } = require('../frameworks/electron/electron-shortcut-port');
 const { ElectronAppEnvironment } = require('../frameworks/electron/electron-app-environment');
 const { ElectronClipboardPort } = require('../frameworks/electron/electron-clipboard-port');
+const {
+  CompareGitHubBranches,
+  CompareGitLabBranches,
+  ListGitHubBranches,
+  ListGitHubRepos,
+  ListGitLabBranches,
+  ListGitLabProjects,
+  TestGitHubConnection,
+  TestGitLabConnection,
+} = require('../application/use-cases/provider-use-cases');
 const { registerConfigHandlers } = require('../interface-adapters/ipc/config-handlers');
 const { registerBugHandlers } = require('../interface-adapters/ipc/bug-handlers');
+const { registerProviderHandlers } = require('../interface-adapters/ipc/provider-handlers');
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
@@ -102,320 +115,16 @@ const configRepository = new JsonConfigRepository(
   path.join(app.getPath('userData'), 'config.json')
 );
 
-async function gitlabRequest(config, endpoint) {
-  const base = normalizeGitLabBaseUrl(config && config.gitlabUrl);
-  const token = String((config && config.gitlabToken) || '').trim();
-  if (!base) throw new Error('Falta la URL de GitLab');
-  if (!token) throw new Error('Falta el token de GitLab');
-
-  let response;
-  try {
-    response = await fetch(`${base}/api/v4${endpoint}`, {
-      headers: {
-        'PRIVATE-TOKEN': token,
-        Accept: 'application/json',
-      },
-      redirect: 'error',
-    });
-  } catch (err) {
-    // Un redirect rechazado o un fallo de TLS/red llegan aqui: no se revela el token.
-    throw new Error('No se pudo conectar con GitLab; revisa la URL y la conexion');
-  }
-  if (!response.ok) {
-    const error = new Error(
-      `GitLab respondio ${response.status}. Comprueba la URL, el token y los permisos.`
-    );
-    error.status = response.status;
-    throw error;
-  }
-  return response.json();
-}
-
-// GitLab filtra en el servidor con `search`; se pide una sola pagina de 100 y
-// se avisa cuando viene llena para que el usuario concrete el texto.
-const GITLAB_PAGE_SIZE = 100;
-
-async function searchGitLabPage(config, endpoint, search) {
-  const params = new URLSearchParams({
-    per_page: String(GITLAB_PAGE_SIZE),
-    page: '1',
-  });
-  const term = String(search || '').trim();
-  if (term) params.set('search', term);
-
-  const batch = await gitlabRequest(config, `${endpoint}?${params.toString()}`);
-  if (!Array.isArray(batch)) throw new Error('GitLab devolvio una respuesta no valida');
-  return { items: batch, truncated: batch.length >= GITLAB_PAGE_SIZE };
-}
-
-async function getGitLabProjects(config, search) {
-  const { items, truncated } = await searchGitLabPage(config, '/projects', search);
-  return {
-    truncated,
-    projects: items.map((project) => ({
-      id: project.id,
-      name: project.name || '',
-      pathWithNamespace: project.path_with_namespace || project.name || '',
-      webUrl: project.web_url || '',
-    })),
-  };
-}
-
-async function getGitLabBranches(config, projectId, search) {
-  const id = String(projectId || '').trim();
-  if (!id) throw new Error('Selecciona un proyecto de GitLab');
-  const { items, truncated } = await searchGitLabPage(
-    config,
-    `/projects/${encodeURIComponent(id)}/repository/branches`,
-    search
-  );
-  return {
-    truncated,
-    branches: items.map((branch) => ({ name: branch.name || '' })).filter((branch) => branch.name),
-  };
-}
-
-// Comprobacion de credenciales: /user devuelve el usuario autenticado, asi que
-// valida URL y token sin tocar ningun proyecto.
-async function testGitLabConnection(config) {
-  const user = await gitlabRequest(config, '/user');
-  return { displayName: (user && (user.name || user.username)) || 'usuario' };
-}
-
-async function compareGitLabBranches(config, selection) {
-  const projectId = String((selection && selection.projectId) || '').trim();
-  const sourceBranch = String((selection && selection.sourceBranch) || '').trim();
-  const targetBranch = String((selection && selection.targetBranch) || '').trim();
-  if (!projectId || !sourceBranch || !targetBranch) {
-    throw new Error('Selecciona el proyecto y las ramas de origen y destino');
-  }
-
-  const params = new URLSearchParams({
-    from: targetBranch,
-    to: sourceBranch,
-  });
-  const comparison = await gitlabRequest(
-    config,
-    `/projects/${encodeURIComponent(projectId)}/repository/compare?${params.toString()}`
-  );
-  if (comparison.compare_timeout) {
-    throw new Error('GitLab no pudo completar la comparacion entre las ramas');
-  }
-  if (comparison.overflow) {
-    throw new Error('El diff entre las ramas es demasiado grande para GitLab; reduce el rango de commits');
-  }
-  if ((comparison.diffs || []).some((file) => file.too_large || file.collapsed)) {
-    throw new Error('GitLab no devolvio el diff completo de todos los archivos');
-  }
-  return comparison;
-}
-
-function formatGitLabDiff(comparison, selection) {
-  const escapeTitle = (value) =>
-    String(value || '').replace(/[\r\n]+/g, ' ').replace(/[\\`*_{}\[\]()#+.!|>]/g, '\\$&');
-  const projectName = escapeTitle(selection.projectName || selection.projectId);
-  const sourceBranch = escapeTitle(selection.sourceBranch);
-  const targetBranch = escapeTitle(selection.targetBranch);
-  const title =
-    `## Diff de MR — ${projectName} · ${sourceBranch} → ${targetBranch}`;
-  const files = Array.isArray(comparison.diffs) ? comparison.diffs : [];
-  if (!files.length) return [title, 'No hay diferencias entre las ramas seleccionadas.'].join('\n\n');
-
-  const diff = files.map((file) => {
-    const oldPath = file.old_path || file.new_path || '';
-    const newPath = file.new_path || file.old_path || '';
-    const content = String(file.diff || '');
-    if (/^diff --git /m.test(content)) return content;
-    return [
-      `diff --git a/${oldPath} b/${newPath}`,
-      `--- ${file.new_file ? '/dev/null' : `a/${oldPath}`}`,
-      `+++ ${file.deleted_file ? '/dev/null' : `b/${newPath}`}`,
-      content,
-    ].join('\n');
-  }).join('\n');
-  const backtickRuns = diff.match(/`+/g) || [];
-  const fence = '`'.repeat(Math.max(3, ...backtickRuns.map((run) => run.length + 1)));
-  return [title, `${fence}diff\n${diff}\n${fence}`].join('\n\n');
-}
-
-async function githubRequest(config, endpoint, options = {}) {
-  const base = normalizeGitHubBaseUrl(config && config.githubUrl);
-  const token = String((config && config.githubToken) || '').trim();
-  if (!base) throw new Error('Falta la URL de GitHub');
-  if (!token) throw new Error('Falta el token de GitHub');
-
-  const headers = {
-    Authorization: `Bearer ${token}`,
-    Accept: options.accept || 'application/vnd.github+json',
-    'User-Agent': 'desTajo',
-    'X-GitHub-Api-Version': '2022-11-28',
-  };
-
-  let response;
-  try {
-    response = await fetch(`${base}${endpoint}`, {
-      headers,
-      redirect: 'error',
-    });
-  } catch (err) {
-    throw new Error('No se pudo conectar con GitHub; revisa la URL y la conexion');
-  }
-  if (!response.ok) {
-    const error = new Error(
-      `GitHub respondio ${response.status}. Comprueba la URL, el token y los permisos.`
-    );
-    error.status = response.status;
-    throw error;
-  }
-  if (options.rawText) {
-    return response.text();
-  }
-  return response.json();
-}
-
-const GITHUB_PAGE_SIZE = 100;
-
-async function searchGitHubPage(config, endpoint, search) {
-  const params = new URLSearchParams({
-    per_page: String(GITHUB_PAGE_SIZE),
-    page: '1',
-  });
-  const term = String(search || '').trim();
-  if (term) params.set('search', term);
-
-  const separator = endpoint.includes('?') ? '&' : '?';
-  const batch = await githubRequest(config, `${endpoint}${separator}${params.toString()}`);
-  if (!Array.isArray(batch)) {
-    if (batch && Array.isArray(batch.items)) {
-      return { items: batch.items, truncated: batch.items.length >= GITHUB_PAGE_SIZE };
-    }
-    throw new Error('GitHub devolvio una respuesta no valida');
-  }
-  return { items: batch, truncated: batch.length >= GITHUB_PAGE_SIZE };
-}
-
-async function getGitHubRepositories(config, search) {
-  const { items, truncated } = await searchGitHubPage(config, '/user/repos', search);
-  return {
-    truncated,
-    repos: items.map((repo) => ({
-      id: repo.id,
-      name: repo.name || '',
-      fullName: repo.full_name || repo.name || '',
-      owner: (repo.owner && repo.owner.login) || (repo.full_name ? repo.full_name.split('/')[0] : ''),
-      defaultBranch: repo.default_branch || 'main',
-      htmlUrl: repo.html_url || '',
-    })),
-  };
-}
-
-async function getGitHubBranches(config, repoFullName, search) {
-  const fullName = String(repoFullName || '').trim();
-  if (!fullName || !fullName.includes('/')) {
-    throw new Error('Selecciona un repositorio de GitHub (owner/repo)');
-  }
-  const [owner, repo] = fullName.split('/');
-  const { items, truncated } = await searchGitHubPage(
-    config,
-    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/branches`,
-    search
-  );
-  const term = String(search || '').trim().toLowerCase();
-  const filtered = term
-    ? items.filter((b) => String(b.name || '').toLowerCase().includes(term))
-    : items;
-  return {
-    truncated,
-    branches: filtered.map((branch) => ({ name: branch.name || '' })).filter((branch) => branch.name),
-  };
-}
-
-// Comprobacion de credenciales: /user devuelve el usuario autenticado, asi que
-// valida URL y token sin tocar ningun repositorio.
-async function testGitHubConnection(config) {
-  const user = await githubRequest(config, '/user');
-  return { displayName: (user && (user.name || user.login)) || 'usuario' };
-}
-
-async function compareGitHubBranches(config, selection) {
-  const fullName = String((selection && (selection.repoFullName || selection.repo)) || '').trim();
-  const sourceBranch = String((selection && selection.sourceBranch) || '').trim();
-  const targetBranch = String((selection && selection.targetBranch) || '').trim();
-  if (!fullName || !sourceBranch || !targetBranch) {
-    throw new Error('Selecciona el repositorio y las ramas de origen y destino');
-  }
-  const [owner, repo] = fullName.split('/');
-  if (!owner || !repo) {
-    throw new Error('El repositorio de GitHub debe tener el formato owner/repo');
-  }
-
-  const endpoint = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/compare/${encodeURIComponent(targetBranch)}...${encodeURIComponent(sourceBranch)}`;
-  let result;
-  try {
-    result = await githubRequest(config, endpoint, {
-      accept: 'application/vnd.github.v3.diff',
-      rawText: true,
-    });
-  } catch (err) {
-    if (err.status && err.status !== 406) throw err;
-    result = await githubRequest(config, endpoint);
-  }
-  // Check for diff size limits (similar to GitLab's overflow/too_large checks)
-  if (typeof result === 'string') {
-    const diffText = result.trim();
-    if (!diffText) {
-      return result; // Empty diff is valid, handled by formatGitHubDiff
-    }
-    const MAX_DIFF_SIZE = 1024 * 1024; // 1 MB
-    if (Buffer.byteLength(diffText, 'utf8') > MAX_DIFF_SIZE) {
-      throw new Error('El diff entre las ramas es demasiado grande para GitHub; reduce el rango de commits');
-    }
-    // Check for truncated diff marker (GitHub may include a note about truncation)
-    if (diffText.includes('... (truncated)') || diffText.includes('(truncated)')) {
-      throw new Error('GitHub no devolvio el diff completo de todos los archivos');
-    }
-  }
-  return result;
-}
-
-function formatGitHubDiff(comparison, selection) {
-  const escapeTitle = (value) =>
-    String(value || '').replace(/[\r\n]+/g, ' ').replace(/[\\`*_{}\[\]()#+.!|>]/g, '\\$&');
-  const repoName = escapeTitle(selection.repoName || selection.repoFullName || selection.repo);
-  const sourceBranch = escapeTitle(selection.sourceBranch);
-  const targetBranch = escapeTitle(selection.targetBranch);
-  const title = `## Diff de PR — ${repoName} · ${sourceBranch} → ${targetBranch}`;
-
-  let diffText = '';
-  if (typeof comparison === 'string') {
-    diffText = comparison.trim();
-  } else if (comparison && Array.isArray(comparison.files)) {
-    diffText = comparison.files
-      .map((file) => {
-        const oldPath = file.previous_filename || file.filename || '';
-        const newPath = file.filename || oldPath;
-        const patch = String(file.patch || '');
-        if (!patch) return '';
-        if (/^diff --git /m.test(patch)) return patch;
-        return [
-          `diff --git a/${oldPath} b/${newPath}`,
-          `--- ${file.status === 'added' ? '/dev/null' : `a/${oldPath}`}`,
-          `+++ ${file.status === 'removed' ? '/dev/null' : `b/${newPath}`}`,
-          patch,
-        ].join('\n');
-      })
-      .filter(Boolean)
-      .join('\n');
-  }
-
-  if (!diffText) {
-    return [title, 'No hay diferencias entre las ramas seleccionadas.'].join('\n\n');
-  }
-
-  const backtickRuns = diffText.match(/`+/g) || [];
-  const fence = '`'.repeat(Math.max(3, ...backtickRuns.map((run) => run.length + 1)));
-  return [title, `${fence}diff\n${diffText}\n${fence}`].join('\n\n');
-}
+const gitLabClient = new GitLabApiClient();
+const gitHubClient = new GitHubApiClient();
+const testGitLab = new TestGitLabConnection(gitLabClient);
+const testGitHub = new TestGitHubConnection(gitHubClient);
+const listGitLabProjects = new ListGitLabProjects(gitLabClient);
+const listGitLabBranches = new ListGitLabBranches(gitLabClient);
+const listGitHubRepos = new ListGitHubRepos(gitHubClient);
+const listGitHubBranches = new ListGitHubBranches(gitHubClient);
+const compareGitLabBranches = new CompareGitLabBranches(gitLabClient);
+const compareGitHubBranches = new CompareGitHubBranches(gitHubClient);
 
 function buildAuthHeader(config) {
   const email = (config.email || '').trim();
@@ -1003,11 +712,9 @@ async function copyIssueToClipboard(config, issueKey, selection) {
   let diffBlock = null;
   if (selection.includeMr) {
     if (provider === 'github') {
-      const comparison = await compareGitHubBranches(config, selection.github || {});
-      diffBlock = formatGitHubDiff(comparison, selection.github || {});
+      diffBlock = await compareGitHubBranches.execute(config, selection.github || {});
     } else {
-      const comparison = await compareGitLabBranches(config, gitlabSelection);
-      diffBlock = formatGitLabDiff(comparison, gitlabSelection);
+      diffBlock = await compareGitLabBranches.execute(config, gitlabSelection);
     }
   }
 
@@ -1255,76 +962,14 @@ registerConfigHandlers({
   }),
 });
 
-ipcMain.handle('github:repos', async (_event, payload) => {
-  try {
-    const config = payload && payload.config ? payload.config : payload;
-    const search = (payload && payload.search) || '';
-    const result = await getGitHubRepositories(config, search);
-    return { ok: true, ...result };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
-
-ipcMain.handle('github:branches', async (_event, payload) => {
-  try {
-    const config = payload && payload.config;
-    const result = await getGitHubBranches(
-      config,
-      payload && (payload.repo || payload.repoFullName || payload.projectId),
-      (payload && payload.search) || ''
-    );
-    return { ok: true, ...result };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
-
-// admiten el payload { config, search } del renderer y devuelven truncated para
-// que la interfaz avise cuando GitLab llena la pagina.
-ipcMain.handle('gitlab:projects', async (_event, payload) => {
-  try {
-    const config = payload && payload.config ? payload.config : payload;
-    const search = (payload && payload.search) || '';
-    const result = await getGitLabProjects(config, search);
-    return { ok: true, ...result };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
-
-ipcMain.handle('gitlab:branches', async (_event, payload) => {
-  try {
-    const config = payload && payload.config;
-    const result = await getGitLabBranches(
-      config,
-      payload && payload.projectId,
-      (payload && payload.search) || ''
-    );
-    return { ok: true, ...result };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
-
-ipcMain.handle('gitlab:test', async (_event, payload) => {
-  try {
-    const config = payload && payload.config ? payload.config : payload;
-    const result = await testGitLabConnection(config);
-    return { ok: true, ...result };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
-
-ipcMain.handle('github:test', async (_event, payload) => {
-  try {
-    const config = payload && payload.config ? payload.config : payload;
-    const result = await testGitHubConnection(config);
-    return { ok: true, ...result };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
+registerProviderHandlers({
+  ipcMain,
+  testGitLab,
+  testGitHub,
+  listGitLabProjects,
+  listGitLabBranches,
+  listGitHubRepos,
+  listGitHubBranches,
 });
 
 ipcMain.handle('jira:test', async (_event, config) => {

@@ -1001,6 +1001,14 @@ check('S1/S2 GitHub controls are wired through the preload and prompt for missin
   assert.ok(preload.includes('getGithubBranches'), 'branch lookup must use the preload bridge');
   assert.ok(renderer.includes('openGithubSettingsForCopy()'), 'missing credentials must open setup');
   assert.ok(renderer.includes('option.textContent = item.label'), 'remote option labels use textContent');
+  assert.ok(
+    renderer.includes('repo.fullName || repo.name'),
+    'the repo list must read the contracted fullName field'
+  );
+  assert.ok(
+    !renderer.includes('repo.full_name'),
+    'the repo list must not read the raw GitHub field: the contract exposes fullName'
+  );
 });
 
 check('S1 the Obtener MR checkbox sits in the copy header next to the title', async () => {

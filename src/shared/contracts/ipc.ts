@@ -56,8 +56,9 @@ export interface GitHubRepository {
   id: string | number
   name: string
   fullName: string
-  webUrl: string
-  private: boolean
+  owner: string
+  defaultBranch: string
+  htmlUrl: string
 }
 
 export interface GitHubBranch {

@@ -103,7 +103,7 @@ Accepted decision: preserve the current `config.json` and `bugs/<id>/` storage f
 | --- | --- | --- | --- | --- | --- |
 | T1 | S1 | inline | Add electron-vite configuration, three entries, scripts, output layout, and electron-builder integration. | done | `9d4c859` — build green, 10/10 legacy checks green, `npm run pack` green, packaged `app.asar` contains `out/main`, `out/preload`, `out/renderer` and `assets` |
 | T2 | S4 | inline | Add shared typed IPC contracts and migrate the main and capture preload bridges. | done | `4888df2` — `npm run typecheck` green, build green, `check:copy` 55/55, `check:bugs` 45/45, `check:updater-ui` 5/5, `check:version` 3/3 |
-| T3 | S3 | inline | Extract domain entities, application ports, and use cases with unit tests. | in progress | configuration and bug inbox slices green — 42 Vitest unit tests, 9 Vitest integration tests, 10/10 legacy checks, typecheck and build green |
+| T3 | S3 | inline | Extract domain entities, application ports, and use cases with unit tests. | in progress | configuration, bug inbox and Git provider slices green — 66 Vitest unit tests, 19 Vitest integration tests, 10/10 legacy checks, typecheck and build green |
 | T4 | S1, S3, S4 | inline | Extract interface adapters and framework drivers, then reduce the main process to a composition root. | pending | — |
 | T5 | S2 | inline | Integrate Tailwind CSS v4 and modernize renderer components while preserving CSP and flows. | pending | — |
 | T6 | S6 | inline | Add Vitest unit and integration projects, doubles, isolated persistence fixtures, and coverage gates. | pending | — |
@@ -183,3 +183,13 @@ The main process lost the whole bug block: the folder helpers, the note normaliz
 Test-first exception, recorded explicitly: this unit is an extraction of behavior that was already pinned by the 45 legacy `check:bugs` assertions, so the new Vitest suites are characterization tests of the extracted units rather than RED-first specifications. The observed evidence is that the legacy suite stayed green across the extraction and the new suites pin the same rules at unit level (42 unit tests) and storage level (9 integration tests against an isolated temporary inbox).
 
 Behavior worth remembering: the folder name is the authoritative identifier, so a hand edited `nota.json` cannot redirect a write; a bug moves to `created` only with a Jira key, and reopening it to `new` clears that key and its timestamp; the image count is capped at 20 and the size at 10 MB; the capture draft is deleted instead of stored when it is empty.
+
+### L9 — 2026-11-28 — Git providers vertical and a real contract defect
+
+The third extracted vertical is the GitLab and GitHub providers. `src/domain/entities/git-provider.js` owns the payload mapping, the selection validation and the Markdown rendering of the comparison; `src/application/ports/provider-client.js` declares the client ports; `src/frameworks/drivers/gitlab-client.js` and `src/frameworks/drivers/github-client.js` implement the REST calls (they keep the redirect rejection that prevents the token from being forwarded); `src/application/use-cases/provider-use-cases.js` holds the eight use cases; and `src/interface-adapters/ipc/provider-handlers.js` translates the six channels. The main process no longer contains a single GitLab or GitHub endpoint.
+
+Defect found and fixed while aligning the contracts: the renderer read `repo.full_name` while the main process has always answered with the contracted `repo.fullName`. The GitHub repository list therefore showed only the bare repository name and the branch lookup rejected the value because it is not in `owner/repo` form. The renderer now reads `fullName`, the TypeScript contract `GitHubRepository` was corrected to the payload that really travels (`id`, `name`, `fullName`, `owner`, `defaultBranch`, `htmlUrl`), and `check:copy` pins both facts so the mismatch cannot come back.
+
+Test-first exception, as in L8: the provider behavior was already pinned by the legacy copy-flow checks, so the new Vitest suites characterize the extracted units (24 unit tests and 10 integration tests against a local HTTP server).
+
+Gotcha worth remembering: `normalizeGitHubBaseUrl` returns the public API when the URL is empty, so the GitHub client never fails with "Falta la URL de GitHub"; the integration test asserts the token and the HTTPS rules instead, because an empty URL would send a real request to `api.github.com`.

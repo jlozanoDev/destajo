@@ -1596,8 +1596,8 @@ async function fetchGitHubRepoItems(term) {
     ok: true,
     truncated: !!result.truncated,
     items: (result.repos || []).map((repo) => ({
-      value: repo.full_name || repo.name,
-      label: repo.full_name || repo.name,
+      value: repo.fullName || repo.name,
+      label: repo.fullName || repo.name,
     })),
   };
 }
