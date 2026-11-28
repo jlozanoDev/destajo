@@ -1,99 +1,118 @@
 # AGENTS.md
 
-desTajo (formerly NotiJira) is a single-window Electron app that watches Jira and notifies the user when they are mentioned in a comment, plus a "copy task to Markdown" flow with optional GitLab/GitHub MR/PR diffs and a local bug inbox. Plain CommonJS, no bundler, no TypeScript.
+desTajo (formerly NotiJira) is a single-window Electron app that watches Jira and notifies the user when they are mentioned in a comment, plus a "copy task to Markdown" flow with optional GitLab/GitHub MR/PR diffs and a local bug inbox. The app is built with **electron-vite** (Vite), styled with **Tailwind CSS v4**, and organized as **Clean Architecture** layers with typed IPC contracts through `contextBridge`.
 
-This file is the portable contract. `.opencode/instructions.md` (loaded through `opencode.json`) holds the architecture map, the IPC contract, and the known traps; restart OpenCode after editing it.
+This file is the portable contract. `.opencode/instructions.md` holds the architecture map, the IPC contract, and the known traps; restart OpenCode after editing it.
 
 ## Commands
 
 | Task | Command |
 | --- | --- |
-| Run the app | `npm start` |
-| Syntax check | `node --check main.js` (also `preload.js`, `adf.js`, `renderer/renderer.js`, `renderer/capture/capture.js`) |
-| ADF→Markdown checks | `npm run check:adf` (13 assertions) |
-| Copy-flow checks (Jira + GitLab + GitHub) | `npm run check:copy` (51 assertions) |
-| Renderer GitLab/GitHub checks | `npm run check:renderer` (27 assertions) |
-| Live-search checks | `npm run check:search` (10 assertions) |
-| Bug inbox checks (capture, storage, tray) | `npm run check:bugs` (45 assertions) |
-| Rename migration checks (user data, read state) | `npm run check:rename` (7 assertions) |
-| Updater checks ("Buscar actualizaciones") | `npm run check:updater` (6 assertions) |
-| App version checks (panel "Acerca de") | `npm run check:version` (3 assertions) |
-| Settings connection checks ("Probar conexion") | `npm run check:settings` (7 assertions) |
+| Development (HMR) | `npm run dev` |
+| Preview the production build | `npm start` |
+| Build | `npm run build` |
+| Type check | `npm run typecheck` |
+| All Vitest projects | `npm test` |
+| Unit tests | `npm run test:unit` |
+| Integration tests | `npm run test:integration` |
+| End-to-end tests | `npm run test:e2e` (builds first, then Playwright) |
 | Package unpacked | `npm run pack` |
 | Build installers | `npm run dist` |
 | Serve `dist/` for the updater | `npm run serve:dist` (`PORT`, default 8080) |
 | Regenerate icons | `npx electron scripts/make-icon.js` |
 
-There is no `npm test`, no test framework, and no linter. The nine `check:*` scripts are plain Node + `assert`: run them after touching `adf.js`, the copy flow, the GitLab part of the copy modal, the Jira search combobox, anything in the bug inbox (`main.js` handlers, `renderer/capture/`, the bug modal in the main window), the updater (`main.js` `updater:check`), the app version shown in the settings panel, the connection tests in Settings, or the user data migration. Everything else is verified by running the app.
+The legacy regression scripts are plain Node + `assert` and still gate the areas they cover:
+
+| Script | Covers |
+| --- | --- |
+| `npm run check:adf` | ADF→Markdown converter (13 assertions) |
+| `npm run check:copy` | Copy flow against a fake Jira, GitLab and GitHub (55 assertions) |
+| `npm run check:renderer` | Renderer GitLab comboboxes (27 assertions) |
+| `npm run check:search` | Jira search combobox (10 assertions) |
+| `npm run check:bugs` | Bug capture, storage and tray (45 assertions) |
+| `npm run check:rename` | User data migration (7 assertions) |
+| `npm run check:updater` | Updater button (10 assertions) |
+| `npm run check:updater-ui` | Updater panel in Settings (5 assertions) |
+| `npm run check:version` | Version shown in the "Acerca de" panel (3 assertions) |
+| `npm run check:settings` | Settings connection buttons (7 assertions) |
+
+There is no `npm test` for the legacy scripts, no linter, and no framework other than Vitest and Playwright. Everything else is verified by running the app.
 
 ## Layout
 
 | Path | Role |
 | --- | --- |
-| `main.js` | Main process: window, IPC handlers, Jira and GitLab clients, clipboard copy, notifications, updater |
-| `adf.js` | Atlassian Document Format → Markdown converter; `main.js` requires it at runtime |
-| `preload.js` | `contextBridge` surface — the only bridge to the renderer |
-| `renderer/` | UI: `index.html`, `renderer.js`, `styles.css` |
-| `renderer/capture/` | Standalone capture window: `index.html`, `capture.js`, `capture.css`, `capture-preload.js` |
-| `scripts/` | `serve-dist.js`, `make-icon.js`, and the `check-*.js` regression scripts |
-| `scripts/test-support/` | `electron-stub.js` and `renderer-stub.js`, used only by the checks |
-| `odd/tasks/` | Feature documents holding the specs the `check:*` assertions encode |
+| `src/main/index.js` | Composition root: window, tray, updater, IPC registration. No business rules. |
+| `src/preload/index.ts` | Typed `contextBridge` for the main window |
+| `src/preload/capture.ts` | Minimal typed `contextBridge` for the capture window |
+| `src/renderer/` | UI: `index.html`, `renderer.js`, `styles.css`, `env.d.ts` |
+| `src/renderer/capture/` | Standalone capture window: `index.html`, `capture.js`, `capture.css` |
+| `src/shared/contracts/` | Typed IPC contracts (`ipc.ts`, `api.ts`) shared by main, preload and renderer |
+| `src/domain/entities/` | Pure rules: no Electron, Node.js, filesystem, network or UI imports |
+| `src/application/ports/` | Interfaces the use cases need from the outside world |
+| `src/application/use-cases/` | Application services: one class per behavior, `execute(...)` |
+| `src/application/services/` | Small application services shared by several use cases |
+| `src/interface-adapters/ipc/` | IPC controllers: translate between the channel map and the use cases |
+| `src/frameworks/drivers/` | Concrete drivers: JSON repositories, Jira/GitLab/GitHub API clients |
+| `src/frameworks/electron/` | Electron adapters: clipboard, global shortcut, environment |
+| `adf.js` | Atlassian Document Format → Markdown converter (root level, bundled into the main chunk) |
 | `assets/` | `icon.ico`, `icon.png`, and the `destajo.svg` source |
+| `scripts/` | Update server, icon generators and the `check-*` regression scripts |
+| `scripts/test-support/` | `electron-stub.js` and `renderer-stub.js`, used only by the checks |
+| `tests/unit/` | Vitest unit tests: entities, use cases and adapters with doubles |
+| `tests/integration/` | Vitest integration tests: clients and persistence against isolated state |
+| `tests/e2e/` | Playwright Electron end-to-end tests |
+| `odd/tasks/` | Feature documents holding the specs the assertions encode |
+
+## Architecture rules
+
+The dependency direction never turns back:
+
+```
+domain  ←  application  ←  interface-adapters  ←  frameworks/drivers
+```
+
+- `src/domain/entities/*` is pure: functions and constants only, no imports from Node.js, Electron, the filesystem, the network or a UI framework.
+- `src/application/use-cases/*` depends on domain entities and on the ports in `src/application/ports/*`, never on a concrete driver.
+- `src/interface-adapters/ipc/*` is the only place that knows about an IPC channel; it translates and never throws across IPC.
+- `src/frameworks/*` implements the ports.
+- `src/main/index.js` wires the layers together. If a rule about Jira, GitLab, GitHub, the bug inbox or the configuration appears there, it belongs in the domain or in a use case.
+
+Language and typing:
+
+- The clean layers are **CommonJS with JSDoc types**, checked by `tsconfig.clean.json` (`checkJs`, strict). Do not convert them to ESM: the headless harness loads the main process through a CommonJS `electron` stub.
+- `src/shared/contracts/*.ts` and `src/preload/*.ts` are **TypeScript**.
+- A new IPC channel needs four edits together: the channel in `src/shared/contracts/ipc.ts`, the method in the matching preload, the handler in `src/interface-adapters/ipc/*` and the call site in the renderer. A capture-window-only channel belongs in `src/preload/capture.ts` and its own CSP.
 
 ## Hard rules
 
-- Never enable `nodeIntegration` or disable `contextIsolation`. Renderer code reaches the main process only through `window.api` in `preload.js`.
+- Never enable `nodeIntegration` or disable `contextIsolation`. Renderer code reaches the main process only through `window.api` in `src/preload/index.ts`.
 - The visible name is `desTajo` (lowercase `des`, capital `T`) in every surface: top-level `productName`, `build.productName`, `nsis.shortcutName`, window and tray text, notifications, docs. `name` in `package.json` and `appId` stay lowercase (`destajo`, `com.destajo.app`) because they are identifiers, not the written name.
-- A new renderer capability needs three edits together: an `ipcMain.handle` in `main.js`, a method in `preload.js`, and the call site in `renderer/renderer.js`. The capture window has its own surface (`renderer/capture/capture-preload.js`) and its own CSP: a channel used only there belongs there, not in `preload.js`.
-- Anything shipped at runtime must be listed in `build.files` in `package.json` — `adf.js` is there for that reason. An unlisted runtime file is absent from the packaged app with no error.
+- Anything shipped at runtime must be listed in `build.files` in `package.json` (currently `out/**/*`, `assets/**/*`, `package.json`). An unlisted runtime file is absent from the packaged app with no error.
 - Treat all Jira and GitLab content as untrusted. Build DOM with `createElement` + `textContent`; never interpolate remote data into `innerHTML`.
 - `shell.openExternal` stays restricted to `http:`/`https:` URLs validated in the main process.
-- Jira, GitLab and GitHub tokens sit in plain text in `app.getPath('userData')/config.json`. Never log them, expose them outside password fields, or commit them. Send the GitLab token only to the configured GitLab URL. Send the GitHub token only to the configured GitHub URL.
-- Keep the CSP in `renderer/index.html` working: no inline `<script>`, no remote script or style origins. `img-src 'self' data:` is required there and in the capture window; the capture window also needs `blob:` because its previews come from `URL.createObjectURL`.
+- Jira, GitLab and GitHub tokens sit in plain text in `app.getPath('userData')/config.json`. Never log them, expose them outside password fields, or commit them. Send the GitLab token only to the configured GitLab URL and the GitHub token only to the configured GitHub URL.
+- Keep the CSP in `src/renderer/index.html` working: no inline `<script>`, no remote script or style origins. `img-src 'self' data:` is required there and in the capture window; the capture window also needs `blob:` because its previews come from `URL.createObjectURL`.
 
-## Checks run headless, not in Electron
+## Tests
 
-`check-copy-flow.js` monkeypatches `Module._resolveFilename` so `require('electron')` resolves to `scripts/test-support/electron-stub.js`, then serves fake Jira/GitLab from a local `http` server. `check-renderer-gitlab.js` runs the real `renderer/renderer.js` against `renderer-stub.js` with a fake clock, advancing the 250 ms search debounce explicitly. `check-bug-inbox.js` uses both stubs: the main-process bug handlers and the tray/shortcut surface through `electron-stub.js` (which now also fakes `globalShortcut`, `Tray`, `screen` and `BrowserWindow`), and the real `renderer/capture/capture.js` through `renderer-stub.js` (`sourceFile` option). Reuse those stubs instead of inventing a harness, and register a `check:` script in `package.json` when you add one.
-
-Because `main.js` requires `electron-updater` for real, running a checker from a scratch copy needs `NODE_PATH` pointed at the repo's `node_modules`. The renderer harness also needs 2–4 `setImmediate` ticks to settle a chain of awaited IPC calls; a single tick asserts against stale state. In the harness, clearing an element means `el.textContent = ''`, which drops its children — the same as the real DOM.
-
-## Sensitive areas
-
-Need manual verification against a real Jira instance:
-
-- `buildAuthHeader` and `normalizeBaseUrl` — a wrong output breaks every request without an obvious error. URL normalization exists twice, in `main.js` and in `renderer.js`; change both together.
-- The deliberate fallback chains (`/myself` v3→v2, `/search/jql` POST→`/search` GET, notifications feed→comment scan). Some deployments support only one side.
-- GitLab requests reject redirects so `PRIVATE-TOKEN` cannot leak, and the branch comparison sends the target branch as `from` and the source as `to`.
-- GitHub requests reject redirects so the `Authorization: Bearer` token cannot leak; the branch comparison uses `GET /repos/{owner}/{repo}/compare/{base}...{head}` and prefers `Accept: application/vnd.github.v3.diff` for the unified diff.
-- The copy flow reuses one cached issue payload for 10 minutes: `jira:issueCopyData` fills it and `copy:issue` reads it, so the two must agree on the issue key.
-- `configureUpdater` — a wrong feed URL stops updates silently.
-- Read state is owned by the renderer (`localStorage`, key `destajo:readIds`), not by the main process.
-
-Need manual verification against a real GitHub instance:
-
-- `normalizeGitHubBaseUrl` — ensures HTTPS, defaults to `https://api.github.com`, rejects URLs with credentials. HTTP only allowed for local loopback test servers.
-- GitHub API rate limiting: authenticated users get 5,000 req/hour; the 250 ms debounce and single-page limit are the only guards.
-
-Need manual verification on a real desktop (the OS owns them, the checks can only fake them):
-
-- `globalShortcut.register` and the tray: the hotkey only fires when another app has focus, and the tray menu is the only fallback when the combo is taken. `check:bugs` pins the registration/revert logic, not the OS behaviour.
-- Bug images are only reachable through `BUG_ID_PATTERN`/`BUG_IMAGE_PATTERN`; every path is validated before read, write or delete, so a hand-edited `nota.json` cannot escape `bugs/<id>/`.
-- `app.requestSingleInstanceLock` plus hide-on-close with a tray: two instances would fight over the global shortcut.
-
-## Release
-
-- Bump `version` in both `package.json` and `package-lock.json` before `npm run dist`.
-- On Windows, `npm run dist` fails with `Cannot create symbolic link` unless Developer Mode is on or the terminal runs as Administrator. Enabling either and retrying is enough; no cleanup needed.
+- Unit tests live in `tests/unit/` and use doubles: no filesystem, no network, no Electron.
+- Integration tests live in `tests/integration/` and exercise the real drivers against isolated state: a temporary directory outside the worktree, or a local `http://127.0.0.1` server.
+- End-to-end tests live in `tests/e2e/` and drive the built Electron application with Playwright.
+- Write the test first and observe it fail before the implementation exists, then make it pass. A test that only asserts "the module loads" is not a test.
+- The legacy `check:*` scripts stay green during and after the migration: they are the regression net for the flows that were not rewritten yet.
 
 ## Style
 
-- Two-space indentation, single quotes, semicolons, CommonJS `require`.
+- Two-space indentation, single quotes, semicolons, CommonJS `require` in the clean layers.
 - UI copy and user-facing strings are Spanish (`es-ES`) in a neutral register. Identifiers are English. New comments follow the language of the file's existing comments.
 - No new dependency without a stated reason: `electron-updater` is the only runtime dependency.
 
 ## Definition of done
 
 - `node --check` passes for every touched JavaScript file.
-- The applicable `npm run check:*` scripts pass.
+- `npm run typecheck` passes.
+- The applicable `npm run test:*` projects and `npm run check:*` scripts pass.
+- `npm run build` produces `out/main`, `out/preload` and `out/renderer`; `npm run pack` produces a runnable app.
 - `npm start` opens the window; settings accept base URL and token, "Probar conexion" succeeds, and the mention list renders.
-- No secret, absolute local path, or `node_modules`/`dist` content in the diff.
+- No secret, absolute local path, or `node_modules`/`dist`/`out` content in the diff.
