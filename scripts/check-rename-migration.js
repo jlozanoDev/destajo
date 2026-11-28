@@ -17,7 +17,7 @@ Module._resolveFilename = function (request, parent, ...rest) {
 };
 
 const stub = require(stubPath);
-const mainPath = path.join(REPO, 'main.js');
+const mainPath = path.join(REPO, 'src', 'main', 'index.js');
 const bugId = 'b-20260101000000-abcd';
 
 const userData = () => stub.__paths.userData;

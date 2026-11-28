@@ -14,7 +14,7 @@ const {
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
-const { adfToMarkdown, collectMedia } = require('./adf');
+const { adfToMarkdown, collectMedia } = require('../../adf');
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
@@ -1686,12 +1686,17 @@ function showCaptureWindow() {
       title: 'Capturar incidencia',
       backgroundColor: '#0b0f0d',
       webPreferences: {
-        preload: path.join(__dirname, 'renderer', 'capture', 'capture-preload.js'),
+        preload: path.join(__dirname, '..', 'preload', 'capture.js'),
         contextIsolation: true,
         nodeIntegration: false,
       },
     });
-    captureWindow.loadFile(path.join(__dirname, 'renderer', 'capture', 'index.html'));
+    const captureDevUrl = rendererDevUrl('capture/index.html');
+    if (captureDevUrl) {
+      captureWindow.loadURL(captureDevUrl);
+    } else {
+      captureWindow.loadFile(path.join(__dirname, '..', 'renderer', 'capture', 'index.html'));
+    }
     captureWindow.on('closed', () => {
       captureWindow = null;
     });
@@ -1724,7 +1729,9 @@ function showCaptureWindow() {
 function createTray() {
   if (!Tray || !nativeImage) return;
   try {
-    const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'icon.png'));
+    const icon = nativeImage.createFromPath(
+      path.join(__dirname, '..', '..', 'assets', 'icon.png')
+    );
     tray = new Tray(icon);
   } catch (err) {
     tray = null;
@@ -2145,7 +2152,7 @@ function showNotification(title, body, url) {
   const notification = new Notification({
     title: title || 'desTajo',
     body: body || '',
-    icon: path.join(__dirname, 'assets', 'icon.png'),
+    icon: path.join(__dirname, '..', '..', 'assets', 'icon.png'),
   });
 
   if (url) {
@@ -2262,6 +2269,12 @@ function setupUpdater() {
   }, 6 * 60 * 60 * 1000);
 }
 
+function rendererDevUrl(page) {
+  const devServerUrl = process.env.ELECTRON_RENDERER_URL;
+  if (app.isPackaged || !devServerUrl) return '';
+  return `${devServerUrl.replace(/\/+$/, '')}/${page}`;
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1100,
@@ -2272,18 +2285,25 @@ function createWindow() {
     backgroundColor: '#0b0f0d',
     icon: path.join(
       __dirname,
+      '..',
+      '..',
       'assets',
       process.platform === 'win32' ? 'icon.ico' : 'icon.png'
     ),
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, '..', 'preload', 'index.js'),
       contextIsolation: true,
       nodeIntegration: false,
       backgroundThrottling: false,
     },
   });
 
-  mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  const mainDevUrl = rendererDevUrl('index.html');
+  if (mainDevUrl) {
+    mainWindow.loadURL(mainDevUrl);
+  } else {
+    mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+  }
 
   // Con bandeja activa, cerrar la ventana la oculta: el atajo de captura debe
   // seguir disponible aunque no haya ventana principal a la vista.

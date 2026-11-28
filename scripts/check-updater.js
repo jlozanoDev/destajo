@@ -23,7 +23,7 @@ const updaterStub = require(updaterStubPath);
 // para que el canal 'updater:check' quede disponible.
 stub.app.whenReady = () => Promise.resolve();
 
-require(path.join(REPO, 'main.js'));
+require(path.join(REPO, 'src', 'main', 'index.js'));
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
