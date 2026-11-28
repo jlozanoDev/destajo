@@ -21,11 +21,33 @@ const {
   normalizeGitHubBaseUrl,
   normalizeGitLabBaseUrl,
 } = require('../domain/entities/config');
+const { formatDateTime } = require('../domain/entities/datetime');
+const { parseIssueKey } = require('../domain/entities/issue');
 const { GetConfig, SaveConfig } = require('../application/use-cases/config-use-cases');
+const { IssueContext } = require('../application/services/issue-context');
+const {
+  AddBugImage,
+  BuildBugMarkdown,
+  ClearBugDraft,
+  CopyBugImagePaths,
+  CopyBugMarkdown,
+  CreateBug,
+  DeleteBug,
+  GetBugContext,
+  GetBugDraft,
+  ListBugs,
+  ReadBugImage,
+  RemoveBugImage,
+  SaveBugDraft,
+  UpdateBug,
+} = require('../application/use-cases/bug-use-cases');
 const { JsonConfigRepository } = require('../frameworks/drivers/json-config-repository');
+const { JsonBugRepository } = require('../frameworks/drivers/json-bug-repository');
 const { ElectronShortcutPort } = require('../frameworks/electron/electron-shortcut-port');
 const { ElectronAppEnvironment } = require('../frameworks/electron/electron-app-environment');
+const { ElectronClipboardPort } = require('../frameworks/electron/electron-clipboard-port');
 const { registerConfigHandlers } = require('../interface-adapters/ipc/config-handlers');
+const { registerBugHandlers } = require('../interface-adapters/ipc/bug-handlers');
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
@@ -756,12 +778,6 @@ function searchResult(issue, baseUrl) {
 
 const SEARCH_RESULT_FIELDS = ['summary', 'status', 'issuetype', 'updated'];
 const SEARCH_RESULT_LIMIT = 20;
-const ISSUE_KEY_PATTERN = /^([A-Za-z][A-Za-z0-9_]*)-(\d+)$/;
-
-function parseIssueKey(text) {
-  const match = String(text || '').trim().match(ISSUE_KEY_PATTERN);
-  return match ? `${match[1].toUpperCase()}-${match[2]}` : '';
-}
 
 async function searchIssuesForCopy(config, query) {
   const text = String(query || '').trim();
@@ -823,19 +839,6 @@ async function fetchIssueComments(config, issueKey) {
   }
 
   return comments;
-}
-
-function formatDateTime(value) {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value).slice(0, 10);
-  return date.toLocaleString('es-ES', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 }
 
 function previewText(value) {
@@ -910,7 +913,7 @@ let copyCache = { key: '', at: 0, raw: null };
 
 async function getCachedCopyRaw(config, issueKey) {
   const key = String(issueKey || '').trim().toUpperCase();
-  lastIssueKey = /^[A-Z][A-Z0-9_]*-\d+$/.test(key) ? key : lastIssueKey;
+  issueContext.remember(key);
   const fresh =
     copyCache.raw &&
     copyCache.key === key &&
@@ -1097,397 +1100,39 @@ async function copyIssueToClipboard(config, issueKey, selection) {
 // Bandeja de incidencias (captura rapida)
 // ---------------------------------------------------------------------------
 
-const BUG_STATES = ['new', 'created', 'archived'];
-const MAX_BUG_IMAGES = 20;
-const MAX_BUG_IMAGE_BYTES = 10 * 1024 * 1024;
-const MAX_BUG_TITLE = 300;
-const MAX_BUG_DETAILS = 20000;
-const MAX_BUG_LINKS = 10;
-const BUG_ID_PATTERN = /^b-\d{14}-[0-9a-f]{4}$/;
-const BUG_IMAGE_PATTERN = /^img-\d+\.(png|jpg|gif|webp)$/;
-const IMAGE_EXTENSION_BY_TYPE = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/jpg': 'jpg',
-  'image/gif': 'gif',
-  'image/webp': 'webp',
-};
-const IMAGE_MIME_BY_EXTENSION = {
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  gif: 'image/gif',
-  webp: 'image/webp',
-};
-
 let captureWindow = null;
 let tray = null;
 let isQuitting = false;
-let lastIssueKey = '';
 
-function bugsRoot() {
-  return path.join(app.getPath('userData'), 'bugs');
-}
+const issueContext = new IssueContext();
+const bugRepository = new JsonBugRepository(
+  path.join(app.getPath('userData'), 'bugs')
+);
+const clipboardPort = new ElectronClipboardPort(clipboard);
 
-function bugDir(id) {
-  return path.join(bugsRoot(), id);
-}
+const buildBugMarkdown = new BuildBugMarkdown(bugRepository);
+const listBugs = new ListBugs(bugRepository);
+const createBug = new CreateBug({ repository: bugRepository });
+const updateBug = new UpdateBug({ repository: bugRepository });
+const deleteBug = new DeleteBug(bugRepository);
+const addBugImage = new AddBugImage({ repository: bugRepository });
+const readBugImage = new ReadBugImage(bugRepository);
+const removeBugImage = new RemoveBugImage({ repository: bugRepository });
+const copyBugMarkdown = new CopyBugMarkdown({
+  buildMarkdown: buildBugMarkdown,
+  clipboard: clipboardPort,
+});
+const copyBugImagePaths = new CopyBugImagePaths({
+  repository: bugRepository,
+  clipboard: clipboardPort,
+});
+const getBugDraft = new GetBugDraft(bugRepository);
+const saveBugDraft = new SaveBugDraft(bugRepository);
+const clearBugDraft = new ClearBugDraft(bugRepository);
+const getBugContext = new GetBugContext({ issueContext, clipboard: clipboardPort });
 
-function bugNotePath(id) {
-  return path.join(bugDir(id), 'nota.json');
-}
-
-function bugDraftPath() {
-  return path.join(bugsRoot(), '.draft.json');
-}
-
-function newBugId() {
-  const now = new Date();
-  const pad = (value) => String(value).padStart(2, '0');
-  const stamp =
-    `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}` +
-    `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-  const suffix = Math.random().toString(16).slice(2, 6).padEnd(4, '0');
-  return `b-${stamp}-${suffix}`;
-}
-
-// Un enlace se etiqueta por su origen: el usuario captura lo mismo desde el
-// navegador, Slack o un comentario de Jira.
-function classifyLink(url) {
-  const text = String(url || '').trim();
-  if (!text) return null;
-  if (!/^https?:\/\//i.test(text)) return { url: text, kind: 'otro' };
-  if (/\.slack\.com\/archives\//i.test(text)) return { url: text, kind: 'slack' };
-  if (/\/browse\/[A-Za-z][A-Za-z0-9_]*-\d+/i.test(text)) return { url: text, kind: 'jira' };
-  return { url: text, kind: 'web' };
-}
-
-function issueKeyFromText(text) {
-  const direct = parseIssueKey(text);
-  if (direct) return direct;
-  const match = String(text || '').match(/\/browse\/([A-Za-z][A-Za-z0-9_]*-\d+)/i);
-  return match ? parseIssueKey(match[1]) : '';
-}
-
-function normalizeBugLinks(links) {
-  if (!Array.isArray(links)) return [];
-  const normalized = [];
-  for (const link of links.slice(0, MAX_BUG_LINKS)) {
-    const parsed = classifyLink(typeof link === 'string' ? link : link && link.url);
-    if (!parsed) continue;
-    if (normalized.some((item) => item.url === parsed.url)) continue;
-    normalized.push(parsed);
-  }
-  return normalized;
-}
-
-function normalizeBugNote(raw, trustedId) {
-  const note = raw && typeof raw === 'object' ? raw : {};
-  const createdAt =
-    typeof note.createdAt === 'string' && note.createdAt
-      ? note.createdAt
-      : new Date().toISOString();
-  return {
-    // El identificador lo define la carpeta, nunca lo que dice el JSON guardado:
-    // un nota.json editado no puede redirigir la escritura a otra ruta.
-    id: String(
-      trustedId || (BUG_ID_PATTERN.test(String(note.id || '')) ? note.id : '')
-    ),
-    title: String(note.title || '').slice(0, MAX_BUG_TITLE),
-    details: String(note.details || '').slice(0, MAX_BUG_DETAILS),
-    links: normalizeBugLinks(note.links),
-    issueKey: issueKeyFromText(note.issueKey || ''),
-    images: Array.isArray(note.images)
-      ? note.images.filter((name) => BUG_IMAGE_PATTERN.test(String(name)))
-      : [],
-    state: BUG_STATES.includes(note.state) ? note.state : 'new',
-    jiraKey: issueKeyFromText(note.jiraKey || ''),
-    createdAt,
-    updatedAt:
-      typeof note.updatedAt === 'string' && note.updatedAt ? note.updatedAt : createdAt,
-    createdJiraAt:
-      typeof note.createdJiraAt === 'string' && note.createdJiraAt ? note.createdJiraAt : null,
-  };
-}
-
-function writeBugNote(note) {
-  if (!BUG_ID_PATTERN.test(String((note && note.id) || ''))) {
-    throw new Error('Incidencia no valida');
-  }
-  const dir = bugDir(note.id);
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(bugNotePath(note.id), JSON.stringify(note, null, 2), 'utf-8');
-}
-
-function readBugNote(id) {
-  if (!BUG_ID_PATTERN.test(String(id || ''))) throw new Error('Incidencia no valida');
-  const raw = fs.readFileSync(bugNotePath(id), 'utf-8');
-  return normalizeBugNote(JSON.parse(raw), id);
-}
-
-function listBugs() {
-  let entries;
-  try {
-    entries = fs.readdirSync(bugsRoot(), { withFileTypes: true });
-  } catch (err) {
-    return [];
-  }
-  const items = [];
-  for (const entry of entries) {
-    if (!entry.isDirectory() || !BUG_ID_PATTERN.test(entry.name)) continue;
-    try {
-      items.push(readBugNote(entry.name));
-    } catch (err) {
-      /* una carpeta corrupta no invalida el resto */
-    }
-  }
-  items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  return items;
-}
-
-function saveBugImage(id, image, index) {
-  const type = image && typeof image.type === 'string' ? image.type.toLowerCase() : '';
-  const extension = IMAGE_EXTENSION_BY_TYPE[type];
-  if (!extension) return '';
-  let bytes = image && image.bytes;
-  // El portapapeles y el selector de archivos llegan como ArrayBuffer: hay que
-  // convertirlos antes de mirar la longitud (.length es undefined alli).
-  if (bytes && !(bytes instanceof Uint8Array)) {
-    try {
-      bytes = new Uint8Array(bytes);
-    } catch (err) {
-      return '';
-    }
-  }
-  if (!bytes || !bytes.length || bytes.length > MAX_BUG_IMAGE_BYTES) return '';
-  const filename = `img-${index}.${extension}`;
-  fs.mkdirSync(bugDir(id), { recursive: true });
-  fs.writeFileSync(path.join(bugDir(id), filename), Buffer.from(bytes));
-  return filename;
-}
-
-function addBugImage(id, image) {
-  const note = readBugNote(id);
-  if (note.images.length >= MAX_BUG_IMAGES) {
-    throw new Error(`Cada incidencia admite como maximo ${MAX_BUG_IMAGES} imagenes`);
-  }
-  let index = note.images.length + 1;
-  while (note.images.includes(`img-${index}.${IMAGE_EXTENSION_BY_TYPE[(image && image.type) || '']}`)) {
-    index += 1;
-  }
-  const filename = saveBugImage(id, image, index);
-  if (!filename) throw new Error('La imagen no es valida o supera los 10 MB');
-  note.images.push(filename);
-  note.updatedAt = new Date().toISOString();
-  writeBugNote(note);
-  return { note, filename };
-}
-
-function removeBugImage(id, filename) {
-  if (!BUG_IMAGE_PATTERN.test(String(filename || ''))) throw new Error('Imagen no valida');
-  const note = readBugNote(id);
-  note.images = note.images.filter((item) => item !== filename);
-  note.updatedAt = new Date().toISOString();
-  writeBugNote(note);
-  try {
-    fs.unlinkSync(path.join(bugDir(id), filename));
-  } catch (err) {
-    /* el archivo ya no existia */
-  }
-  return note;
-}
-
-function readBugImageDataUrl(id, filename) {
-  if (!BUG_ID_PATTERN.test(String(id || '')) || !BUG_IMAGE_PATTERN.test(String(filename || ''))) {
-    throw new Error('Imagen no valida');
-  }
-  const extension = String(filename).split('.').pop();
-  const mime = IMAGE_MIME_BY_EXTENSION[extension];
-  if (!mime) throw new Error('Formato de imagen no soportado');
-  const bytes = fs.readFileSync(path.join(bugDir(id), filename));
-  return `data:${mime};base64,${bytes.toString('base64')}`;
-}
-
-function createBug(payload) {
-  const input = payload || {};
-  const title = String(input.title || '').trim();
-  if (!title) throw new Error('El titulo de la incidencia es obligatorio');
-
-  const now = new Date().toISOString();
-  const id = newBugId();
-  const note = normalizeBugNote(
-    {
-      id,
-      title,
-      details: input.details,
-      links: input.links,
-      issueKey: input.issueKey,
-      state: 'new',
-      createdAt: now,
-      updatedAt: now,
-    },
-    id
-  );
-
-  fs.mkdirSync(bugDir(note.id), { recursive: true });
-  let failed = 0;
-  const images = Array.isArray(input.images) ? input.images.slice(0, MAX_BUG_IMAGES) : [];
-  images.forEach((image, position) => {
-    const filename = saveBugImage(note.id, image, position + 1);
-    if (filename) note.images.push(filename);
-    else failed += 1;
-  });
-
-  writeBugNote(note);
-  return { note, failed };
-}
-
-function updateBug(id, changes) {
-  const note = readBugNote(id);
-  const patch = changes && typeof changes === 'object' ? changes : {};
-
-  if (patch.title !== undefined) {
-    const title = String(patch.title || '').trim();
-    if (!title) throw new Error('El titulo de la incidencia es obligatorio');
-    note.title = title.slice(0, MAX_BUG_TITLE);
-  }
-  if (patch.details !== undefined) {
-    note.details = String(patch.details || '').slice(0, MAX_BUG_DETAILS);
-  }
-  if (patch.links !== undefined) note.links = normalizeBugLinks(patch.links);
-  if (patch.issueKey !== undefined) note.issueKey = issueKeyFromText(patch.issueKey || '');
-
-  if (patch.state !== undefined) {
-    if (!BUG_STATES.includes(patch.state)) throw new Error('Estado no valido');
-    if (patch.state === 'created') {
-      const jiraKey = issueKeyFromText(patch.jiraKey !== undefined ? patch.jiraKey : note.jiraKey);
-      if (!jiraKey) throw new Error('Escribe la clave de Jira, por ejemplo CLIN-530');
-      note.jiraKey = jiraKey;
-      note.state = 'created';
-      note.createdJiraAt = new Date().toISOString();
-    } else {
-      note.state = patch.state;
-      if (patch.state === 'new') {
-        note.jiraKey = '';
-        note.createdJiraAt = null;
-      }
-    }
-  } else if (patch.jiraKey !== undefined) {
-    note.jiraKey = issueKeyFromText(patch.jiraKey || '');
-  }
-
-  note.updatedAt = new Date().toISOString();
-  writeBugNote(note);
-  return note;
-}
-
-function deleteBug(id) {
-  if (!BUG_ID_PATTERN.test(String(id || ''))) throw new Error('Incidencia no valida');
-  fs.rmSync(bugDir(id), { recursive: true, force: true });
-  return true;
-}
-
-function bugStateLabel(state) {
-  if (state === 'created') return 'Creada';
-  if (state === 'archived') return 'Archivada';
-  return 'Nueva';
-}
-
-function bugLinkLabel(kind) {
-  if (kind === 'slack') return 'Slack';
-  if (kind === 'jira') return 'Jira';
-  if (kind === 'web') return 'Web';
-  return 'Enlace';
-}
-
-function bugImagePaths(note) {
-  return note.images.map((filename) =>
-    path.join(bugDir(note.id), filename).split(path.sep).join('/')
-  );
-}
-
-function bugToMarkdown(note) {
-  const normalized = normalizeBugNote(note);
-  const title = normalized.title.replace(/[\r\n]+/g, ' ').trim() || 'Incidencia';
-  const blocks = [`# ${title}`];
-
-  const meta = [`- Capturada: ${formatDateTime(normalized.createdAt)}`];
-  meta.push(`- Estado: ${bugStateLabel(normalized.state)}`);
-  if (normalized.issueKey) meta.push(`- Issue relacionado: ${normalized.issueKey}`);
-  if (normalized.jiraKey) {
-    const when = normalized.createdJiraAt ? ` · ${formatDateTime(normalized.createdJiraAt)}` : '';
-    meta.push(`- Creada en Jira: ${normalized.jiraKey}${when}`);
-  }
-  blocks.push(meta.join('\n'));
-
-  if (normalized.details.trim()) blocks.push('## Detalles', normalized.details.trim());
-  if (normalized.links.length) {
-    blocks.push(
-      '## Enlaces',
-      normalized.links.map((link) => `- ${bugLinkLabel(link.kind)}: ${link.url}`).join('\n')
-    );
-  }
-  if (normalized.images.length) {
-    blocks.push(
-      '## Imágenes',
-      bugImagePaths(normalized)
-        .map((file) => `- ${file}`)
-        .join('\n')
-    );
-  }
-  return blocks.join('\n\n');
-}
-
-function readBugDraft() {
-  try {
-    const raw = fs.readFileSync(bugDraftPath(), 'utf-8');
-    const draft = JSON.parse(raw);
-    return {
-      title: String((draft && draft.title) || ''),
-      details: String((draft && draft.details) || ''),
-      links: normalizeBugLinks(draft && draft.links),
-      issueKey: String((draft && draft.issueKey) || ''),
-    };
-  } catch (err) {
-    return null;
-  }
-}
-
-function saveBugDraft(draft) {
-  if (!draft || typeof draft !== 'object') return false;
-  const title = String(draft.title || '');
-  const details = String(draft.details || '');
-  const links = normalizeBugLinks(draft.links);
-  const issueKey = String(draft.issueKey || '');
-  if (!title.trim() && !details.trim() && !links.length && !issueKey.trim()) {
-    clearBugDraft();
-    return false;
-  }
-  fs.mkdirSync(bugsRoot(), { recursive: true });
-  fs.writeFileSync(
-    bugDraftPath(),
-    JSON.stringify({ title, details, links, issueKey }, null, 2),
-    'utf-8'
-  );
-  return true;
-}
-
-function clearBugDraft() {
-  try {
-    fs.rmSync(bugDraftPath(), { force: true });
-  } catch (err) {
-    /* sin borrador */
-  }
-}
-
-function clipboardUrl() {
-  try {
-    const text = clipboard.readText().trim();
-    if (!/^https?:\/\/\S+$/i.test(text)) return '';
-    const parsed = new URL(text);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? text : '';
-  } catch (err) {
-    return '';
-  }
+async function openBugFolder(id) {
+  await shell.openPath(bugRepository.ensureFolder(id));
 }
 
 function showMainWindow() {
@@ -1740,144 +1385,27 @@ ipcMain.handle('copy:issue', async (_event, payload) => {
   }
 });
 
-ipcMain.handle('bugs:list', () => {
-  try {
-    return { ok: true, items: listBugs() };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
-
-ipcMain.handle('bugs:create', (_event, payload) => {
-  try {
-    const { note, failed } = createBug(payload);
-    return { ok: true, item: note, failed };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
-
-ipcMain.handle('bugs:update', (_event, payload) => {
-  try {
-    const note = updateBug(payload && payload.id, payload && payload.changes);
-    return { ok: true, item: note };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
-
-ipcMain.handle('bugs:delete', (_event, payload) => {
-  try {
-    deleteBug(payload && payload.id);
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
-
-ipcMain.handle('bugs:image:add', (_event, payload) => {
-  try {
-    const { note } = addBugImage(payload && payload.id, payload && payload.image);
-    return { ok: true, item: note };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
-
-ipcMain.handle('bugs:image:read', (_event, payload) => {
-  try {
-    const dataUrl = readBugImageDataUrl(payload && payload.id, payload && payload.filename);
-    return { ok: true, dataUrl };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
-
-ipcMain.handle('bugs:image:delete', (_event, payload) => {
-  try {
-    const note = removeBugImage(payload && payload.id, payload && payload.filename);
-    return { ok: true, item: note };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
-
-ipcMain.handle('bugs:markdown', (_event, payload) => {
-  try {
-    const note = readBugNote(payload && payload.id);
-    return { ok: true, markdown: bugToMarkdown(note) };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
-
-ipcMain.handle('bugs:copyMarkdown', (_event, payload) => {
-  try {
-    const note = readBugNote(payload && payload.id);
-    const markdown = bugToMarkdown(note);
-    clipboard.writeText(markdown);
-    return { ok: true, chars: markdown.length };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
-
-ipcMain.handle('bugs:copyImagePaths', (_event, payload) => {
-  try {
-    const note = readBugNote(payload && payload.id);
-    if (!note.images.length) throw new Error('La incidencia no tiene imagenes');
-    clipboard.writeText(bugImagePaths(note).join('\n'));
-    return { ok: true, count: note.images.length };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
-
-ipcMain.handle('bugs:openFolder', async (_event, payload) => {
-  try {
-    const id = payload && payload.id;
-    if (!BUG_ID_PATTERN.test(String(id || ''))) throw new Error('Incidencia no valida');
-    fs.mkdirSync(bugDir(id), { recursive: true });
-    await shell.openPath(bugDir(id));
-    return { ok: true };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
-
-ipcMain.handle('bugs:openCapture', () => {
-  showCaptureWindow();
-  return { ok: true };
-});
-
-ipcMain.handle('bugs:close', () => {
-  if (captureWindow && !captureWindow.isDestroyed()) captureWindow.hide();
-  return { ok: true };
-});
-
-ipcMain.handle('bugs:context', () => {
-  return {
-    ok: true,
-    issueKey: lastIssueKey,
-    clipboardUrl: clipboardUrl(),
-  };
-});
-
-ipcMain.handle('bugs:draft:get', () => {
-  return { ok: true, draft: readBugDraft() };
-});
-
-ipcMain.handle('bugs:draft:save', (_event, draft) => {
-  try {
-    return { ok: true, saved: saveBugDraft(draft) };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
-
-ipcMain.handle('bugs:draft:clear', () => {
-  clearBugDraft();
-  return { ok: true };
+registerBugHandlers({
+  ipcMain,
+  listBugs,
+  createBug,
+  updateBug,
+  deleteBug,
+  addBugImage,
+  readBugImage,
+  removeBugImage,
+  buildBugMarkdown,
+  copyBugMarkdown,
+  copyBugImagePaths,
+  getBugDraft,
+  saveBugDraft,
+  clearBugDraft,
+  getBugContext,
+  openBugFolder,
+  openCaptureWindow: () => showCaptureWindow(),
+  closeCaptureWindow: () => {
+    if (captureWindow && !captureWindow.isDestroyed()) captureWindow.hide();
+  },
 });
 
 ipcMain.handle('clipboard:writeText', (_event, text) => {
