@@ -17,7 +17,7 @@ const html = `<!DOCTYPE html>
         margin: 0;
         width: ${size}px;
         height: ${size}px;
-        background: #ffffff;
+        background: #0b0f0d;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -56,7 +56,7 @@ app.whenReady().then(() => {
     height: size,
     useContentSize: true,
     show: false,
-    backgroundColor: '#ffffff',
+    backgroundColor: '#0b0f0d',
     webPreferences: { backgroundThrottling: false },
   });
 
