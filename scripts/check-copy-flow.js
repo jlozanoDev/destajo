@@ -959,7 +959,7 @@ check('S1/S2 GitLab controls are wired through the preload and prompt for missin
     path.join(REPO, 'src', 'renderer', 'renderer.js'),
     'utf8'
   );
-  const preload = fs.readFileSync(path.join(REPO, 'src', 'preload', 'index.js'), 'utf8');
+  const preload = fs.readFileSync(path.join(REPO, 'src', 'preload', 'index.ts'), 'utf8');
   for (const id of [
     'gitlabUrl',
     'gitlabToken',
@@ -984,7 +984,7 @@ check('S1/S2 GitHub controls are wired through the preload and prompt for missin
     path.join(REPO, 'src', 'renderer', 'renderer.js'),
     'utf8'
   );
-  const preload = fs.readFileSync(path.join(REPO, 'src', 'preload', 'index.js'), 'utf8');
+  const preload = fs.readFileSync(path.join(REPO, 'src', 'preload', 'index.ts'), 'utf8');
   for (const id of [
     'githubUrl',
     'githubToken',

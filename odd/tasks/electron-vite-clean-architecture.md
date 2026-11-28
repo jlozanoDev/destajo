@@ -101,8 +101,8 @@ Accepted decision: preserve the current `config.json` and `bugs/<id>/` storage f
 
 | ID | Specs | Route | Description | Status | Commit / evidence |
 | --- | --- | --- | --- | --- | --- |
-| T1 | S1 | inline | Add electron-vite configuration, three entries, scripts, output layout, and electron-builder integration. | pending | — |
-| T2 | S4 | inline | Add shared typed IPC contracts and migrate the main and capture preload bridges. | pending | — |
+| T1 | S1 | inline | Add electron-vite configuration, three entries, scripts, output layout, and electron-builder integration. | done | `9d4c859` — build green, 10/10 legacy checks green, `npm run pack` green, packaged `app.asar` contains `out/main`, `out/preload`, `out/renderer` and `assets` |
+| T2 | S4 | inline | Add shared typed IPC contracts and migrate the main and capture preload bridges. | done | pending commit — `npm run typecheck` green, build green, `check:copy` 55/55, `check:bugs` 45/45, `check:updater-ui` 5/5, `check:version` 3/3 |
 | T3 | S3 | inline | Extract domain entities, application ports, and use cases with unit tests. | pending | — |
 | T4 | S1, S3, S4 | inline | Extract interface adapters and framework drivers, then reduce the main process to a composition root. | pending | — |
 | T5 | S2 | inline | Integrate Tailwind CSS v4 and modernize renderer components while preserving CSP and flows. | pending | — |
@@ -161,3 +161,7 @@ The repository was clean on `main`, but the committed baseline had advanced from
 ### L5 — 2026-11-28 — Mapping delegation fallback
 
 The required read-only mapping delegation could not run: `gentle-ai-explore` failed because its configured model variant was unavailable, and the runtime denied the fallback `explore` subagent. The parent continued with the repository-local CodeGraph index and bounded source reads. This fallback is explicit and does not claim delegated verification.
+
+### L6 — 2026-11-28 — T1 and T2 evidence
+
+T1 moved the application to `src/main`, `src/preload` and `src/renderer`, added `electron.vite.config.ts`, and repointed `electron-builder` at `out/**/*`. The packaged `app.asar` was inspected to confirm the three build entries and the runtime assets are present. T2 introduced `src/shared/contracts` with a typed channel map, converted both preload bridges to TypeScript, and added the renderer `window.api` declaration. Native receipt-driven development is disabled for this clone, so no native review consent was requested; functional verification stays inline per the user's standing preference.
