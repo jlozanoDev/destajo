@@ -100,6 +100,17 @@ const checks = [
       assert.equal(res.error, 'No se pudo leer el feed');
     },
   },
+  {
+    name: 'S7 al terminar la descarga instala y vuelve a abrir la aplicacion',
+    async fn() {
+      updaterStub.__state.quitAndInstallCalls.length = 0;
+      updaterStub.__emit('update-downloaded', { version: '2.3.0' });
+      const calls = updaterStub.__state.quitAndInstallCalls;
+      assert.equal(calls.length, 1, 'se pide instalar la actualizacion descargada');
+      assert.equal(calls[0].isSilent, true, 'la instalacion es automatica');
+      assert.equal(calls[0].isForceRunAfter, true, 'la app se vuelve a abrir tras instalar');
+    },
+  },
 ];
 
 (async () => {

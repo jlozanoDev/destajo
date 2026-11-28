@@ -9,6 +9,7 @@ const state = {
   error: null,
   feedUrl: null,
   listeners: {},
+  quitAndInstallCalls: [],
 };
 
 const autoUpdater = {
@@ -26,6 +27,9 @@ const autoUpdater = {
     if (state.error) throw state.error;
     return state.result;
   },
+  quitAndInstall(isSilent, isForceRunAfter) {
+    state.quitAndInstallCalls.push({ isSilent, isForceRunAfter });
+  },
 };
 
 module.exports = {
@@ -37,5 +41,8 @@ module.exports = {
   },
   __setError(error) {
     state.error = error;
+  },
+  __emit(event, ...args) {
+    (state.listeners[event] || []).forEach((handler) => handler(...args));
   },
 };

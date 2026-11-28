@@ -2196,8 +2196,12 @@ function setupUpdater() {
   autoUpdater.on('update-downloaded', (info) => {
     showNotification(
       'Actualizacion lista',
-      `desTajo ${info.version} se instalara al cerrar la aplicacion.`
+      `desTajo ${info.version} se instalara ahora.`
     );
+    // La bandeja mantiene viva la aplicacion cuando se cierra la ventana, por
+    // lo que autoInstallOnAppQuit nunca llegaria a instalarla. quitAndInstall
+    // lanza el instalador, cierra este proceso y vuelve a abrir la app.
+    autoUpdater.quitAndInstall(true, true);
   });
 
   autoUpdater.on('error', (err) => {
