@@ -15,6 +15,17 @@ const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
 const { adfToMarkdown, collectMedia } = require('../../adf');
+const {
+  DEFAULT_BUG_HOTKEY,
+  normalizeBaseUrl,
+  normalizeGitHubBaseUrl,
+  normalizeGitLabBaseUrl,
+} = require('../domain/entities/config');
+const { GetConfig, SaveConfig } = require('../application/use-cases/config-use-cases');
+const { JsonConfigRepository } = require('../frameworks/drivers/json-config-repository');
+const { ElectronShortcutPort } = require('../frameworks/electron/electron-shortcut-port');
+const { ElectronAppEnvironment } = require('../frameworks/electron/electron-app-environment');
+const { registerConfigHandlers } = require('../interface-adapters/ipc/config-handlers');
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
@@ -65,59 +76,9 @@ migrateLegacyUserData();
 
 let mainWindow;
 
-function configPath() {
-  return path.join(app.getPath('userData'), 'config.json');
-}
-
-function readConfig() {
-  try {
-    const raw = fs.readFileSync(configPath(), 'utf-8');
-    return JSON.parse(raw);
-  } catch (err) {
-    return null;
-  }
-}
-
-function writeConfig(config) {
-  fs.mkdirSync(path.dirname(configPath()), { recursive: true });
-  fs.writeFileSync(configPath(), JSON.stringify(config, null, 2), 'utf-8');
-}
-
-function normalizeBaseUrl(url) {
-  if (!url) return '';
-  let base = url.trim().replace(/\/+$/, '');
-  if (!/^https?:\/\//i.test(base)) {
-    base = 'https://' + base;
-  }
-  return base;
-}
-
-function normalizeGitLabBaseUrl(url) {
-  const base = normalizeBaseUrl(url);
-  if (!base) return '';
-
-  let parsed;
-  try {
-    parsed = new URL(base);
-  } catch (err) {
-    throw new Error('La URL de GitLab no es valida');
-  }
-  const hostname = (parsed.hostname || '').replace(/^\[|\]$/g, '');
-  const ipLiteral = /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname);
-  const domainName = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(hostname);
-  const localHost = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(parsed.hostname);
-  if (!hostname || (!ipLiteral && !domainName && !localHost)) {
-    throw new Error('La URL de GitLab no es valida');
-  }
-  if (
-    parsed.username ||
-    parsed.password ||
-    (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && localHost))
-  ) {
-    throw new Error('La URL de GitLab debe usar HTTPS y no incluir credenciales');
-  }
-  return `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}`;
-}
+const configRepository = new JsonConfigRepository(
+  path.join(app.getPath('userData'), 'config.json')
+);
 
 async function gitlabRequest(config, endpoint) {
   const base = normalizeGitLabBaseUrl(config && config.gitlabUrl);
@@ -253,37 +214,6 @@ function formatGitLabDiff(comparison, selection) {
   const backtickRuns = diff.match(/`+/g) || [];
   const fence = '`'.repeat(Math.max(3, ...backtickRuns.map((run) => run.length + 1)));
   return [title, `${fence}diff\n${diff}\n${fence}`].join('\n\n');
-}
-
-function normalizeGitHubBaseUrl(url) {
-  const trimmed = String(url || '').trim();
-  if (!trimmed) return 'https://api.github.com';
-  const base = normalizeBaseUrl(trimmed);
-
-  let parsed;
-  try {
-    parsed = new URL(base);
-  } catch (err) {
-    throw new Error('La URL de GitHub no es valida');
-  }
-  const hostname = (parsed.hostname || '').replace(/^\[|\]$/g, '').toLowerCase();
-  const ipLiteral = /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname);
-  const domainName = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(hostname);
-  const localHost = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(parsed.hostname);
-  if (!hostname || (!ipLiteral && !domainName && !localHost)) {
-    throw new Error('La URL de GitHub no es valida');
-  }
-  if (
-    parsed.username ||
-    parsed.password ||
-    (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && localHost))
-  ) {
-    throw new Error('La URL de GitHub debe usar HTTPS y no incluir credenciales');
-  }
-  if (hostname === 'github.com' && (!parsed.pathname || parsed.pathname === '/')) {
-    return 'https://api.github.com';
-  }
-  return `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}`;
 }
 
 async function githubRequest(config, endpoint, options = {}) {
@@ -1167,7 +1097,6 @@ async function copyIssueToClipboard(config, issueKey, selection) {
 // Bandeja de incidencias (captura rapida)
 // ---------------------------------------------------------------------------
 
-const DEFAULT_BUG_HOTKEY = 'Control+Alt+J';
 const BUG_STATES = ['new', 'created', 'archived'];
 const MAX_BUG_IMAGES = 20;
 const MAX_BUG_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -1193,7 +1122,6 @@ const IMAGE_MIME_BY_EXTENSION = {
 let captureWindow = null;
 let tray = null;
 let isQuitting = false;
-let activeBugHotkey = '';
 let lastIssueKey = '';
 
 function bugsRoot() {
@@ -1562,101 +1490,6 @@ function clipboardUrl() {
   }
 }
 
-function normalizeAccelerator(value) {
-  const text = String(value || '').trim();
-  if (!text) return '';
-  const parts = text.split('+').map((part) => part.trim()).filter(Boolean);
-  if (parts.length < 2) return '';
-  const key = parts.pop();
-  const modifiers = [];
-  for (const part of parts) {
-    const name = part.toLowerCase();
-    const modifier = {
-      ctrl: 'Control',
-      control: 'Control',
-      alt: 'Alt',
-      shift: 'Shift',
-      super: 'Super',
-      meta: 'Super',
-      cmd: 'Super',
-      command: 'Super',
-    }[name];
-    if (!modifier || modifiers.includes(modifier)) return '';
-    modifiers.push(modifier);
-  }
-  if (!/^[A-Za-z0-9]{1,10}$/.test(key)) return '';
-  const normalizedKey = /^[A-Za-z]$/.test(key) ? key.toUpperCase() : key;
-  return [...modifiers, normalizedKey].join('+');
-}
-
-function hotkeyLabel(accelerator) {
-  return String(accelerator || '').replace('Control', 'Ctrl');
-}
-
-// El atajo anterior se conserva si el nuevo no se puede registrar: nunca se deja
-// al usuario sin captura por un cambio fallido.
-function applyBugShortcut(accelerator) {
-  const target = normalizeAccelerator(accelerator) || DEFAULT_BUG_HOTKEY;
-  if (!globalShortcut || typeof globalShortcut.register !== 'function') {
-    activeBugHotkey = '';
-    return { ok: true, accelerator: target };
-  }
-  if (
-    activeBugHotkey === target &&
-    typeof globalShortcut.isRegistered === 'function' &&
-    globalShortcut.isRegistered(target)
-  ) {
-    return { ok: true, accelerator: target };
-  }
-
-  const previous = activeBugHotkey;
-  if (previous) {
-    try {
-      globalShortcut.unregister(previous);
-    } catch (err) {
-      /* el atajo ya no estaba registrado */
-    }
-    activeBugHotkey = '';
-  }
-
-  let registered = false;
-  try {
-    registered = globalShortcut.register(target, () => showCaptureWindow());
-  } catch (err) {
-    registered = false;
-  }
-
-  if (registered) {
-    activeBugHotkey = target;
-    return { ok: true, accelerator: target };
-  }
-
-  if (previous) {
-    try {
-      if (globalShortcut.register(previous, () => showCaptureWindow())) {
-        activeBugHotkey = previous;
-      }
-    } catch (err) {
-      /* se queda sin atajo, la bandeja sigue disponible */
-    }
-  }
-  return {
-    ok: false,
-    accelerator: activeBugHotkey,
-    error: `No se pudo registrar ${hotkeyLabel(target)}; puede estar ocupado por otra aplicacion.`,
-  };
-}
-
-function applyAutostart(enabled) {
-  if (!app.isPackaged || typeof app.setLoginItemSettings !== 'function') return false;
-  try {
-    app.setLoginItemSettings({ openAtLogin: !!enabled });
-    return true;
-  } catch (err) {
-    return false;
-  }
-}
-
 function showMainWindow() {
   if (!mainWindow || mainWindow.isDestroyed()) {
     createWindow();
@@ -1757,109 +1590,24 @@ function createTray() {
 
 ipcMain.handle('app:version', () => app.getVersion());
 
-ipcMain.handle('config:get', () => {
-  const config = readConfig();
-  if (!config) return null;
-  return {
-    baseUrl: config.baseUrl || '',
-    email: config.email || '',
-    apiToken: config.apiToken || '',
-    updateUrl: config.updateUrl || '',
-    gitlabUrl: config.gitlabUrl || '',
-    gitlabToken: config.gitlabToken || '',
-    githubUrl: config.githubUrl || '',
-    githubToken: config.githubToken || '',
-    bugHotkey: config.bugHotkey || DEFAULT_BUG_HOTKEY,
-    bugStartAtLogin: config.bugStartAtLogin === true,
-    bugShortcutActive: Boolean(
-      activeBugHotkey &&
-        globalShortcut &&
-        typeof globalShortcut.isRegistered === 'function' &&
-        globalShortcut.isRegistered(activeBugHotkey)
-    ),
-  };
+const shortcutPort = new ElectronShortcutPort({
+  globalShortcut,
+  onActivate: () => showCaptureWindow(),
 });
 
-ipcMain.handle('config:save', (_event, config) => {
-  const incoming = config || {};
-  let gitlabUrl;
-  try {
-    gitlabUrl = normalizeGitLabBaseUrl(incoming.gitlabUrl || '');
-  } catch (err) {
-    // Una URL invalida no debe descartar la configuracion de Jira ya guardada.
-    return { ok: false, error: err.message };
-  }
+const appEnvironment = new ElectronAppEnvironment({
+  app,
+  configureUpdaterFeed: () => configureUpdater(),
+});
 
-  const stored = readConfig() || {};
-  let githubUrl = '';
-  if (incoming.githubUrl !== undefined) {
-    const rawGitHub = String(incoming.githubUrl || '').trim();
-    if (rawGitHub) {
-      try {
-        githubUrl = normalizeGitHubBaseUrl(rawGitHub);
-      } catch (err) {
-        return { ok: false, error: err.message };
-      }
-    }
-  } else {
-    githubUrl = stored.githubUrl || '';
-  }
-  const githubToken =
-    incoming.githubToken !== undefined
-      ? String(incoming.githubToken || '').trim()
-      : (stored.githubToken || '');
-
-  if (githubToken && !githubUrl) {
-    githubUrl = 'https://api.github.com';
-  }
-
-  // Otros flujos de guardado (por ejemplo las credenciales de GitLab o GitHub) envian un
-  // payload parcial: el atajo y el arranque se conservan cuando no vienen.
-  const explicitHotkey =
-    incoming.bugHotkey !== undefined && String(incoming.bugHotkey).trim()
-      ? String(incoming.bugHotkey).trim()
-      : '';
-  const requestedHotkey = explicitHotkey || stored.bugHotkey || DEFAULT_BUG_HOTKEY;
-  const bugHotkey =
-    normalizeAccelerator(requestedHotkey) || (explicitHotkey ? '' : DEFAULT_BUG_HOTKEY);
-  if (!bugHotkey) {
-    return {
-      ok: false,
-      error: 'El atajo de captura no es valido: usa al menos un modificador y una tecla.',
-    };
-  }
-  const bugStartAtLogin =
-    incoming.bugStartAtLogin !== undefined
-      ? incoming.bugStartAtLogin === true
-      : stored.bugStartAtLogin === true;
-
-  const hotkeyBefore = activeBugHotkey;
-  let shortcut = null;
-  try {
-    shortcut = applyBugShortcut(bugHotkey);
-    writeConfig({
-      baseUrl: normalizeBaseUrl(incoming.baseUrl),
-      email: (incoming.email || '').trim(),
-      apiToken: (incoming.apiToken || '').trim(),
-      updateUrl: (incoming.updateUrl || '').trim(),
-      gitlabUrl,
-      gitlabToken: gitlabUrl ? (incoming.gitlabToken !== undefined ? String(incoming.gitlabToken || '').trim() : stored.gitlabToken || '') : '',
-      githubUrl: githubToken ? githubUrl : (incoming.githubUrl !== undefined ? (incoming.githubUrl ? githubUrl : '') : (stored.githubUrl || '')),
-      githubToken,
-      bugHotkey: shortcut.ok ? bugHotkey : activeBugHotkey || bugHotkey,
-      bugStartAtLogin,
-    });
-    configureUpdater();
-    applyAutostart(bugStartAtLogin);
-    return shortcut.ok ? { ok: true } : { ok: true, hotkeyError: shortcut.error };
-  } catch (err) {
-    // El atajo ya estaba registrado cuando fallo la escritura: no debe quedar
-    // activo un combinado que no se pudo guardar.
-    if (shortcut && shortcut.ok && hotkeyBefore && hotkeyBefore !== bugHotkey) {
-      applyBugShortcut(hotkeyBefore);
-    }
-    return { ok: false, error: err.message };
-  }
+registerConfigHandlers({
+  ipcMain,
+  getConfig: new GetConfig(configRepository, shortcutPort),
+  saveConfig: new SaveConfig({
+    repository: configRepository,
+    shortcuts: shortcutPort,
+    environment: appEnvironment,
+  }),
 });
 
 ipcMain.handle('github:repos', async (_event, payload) => {
@@ -2173,7 +1921,7 @@ ipcMain.handle('notify', (_event, payload) => {
 let updateTimer = null;
 
 function configureUpdater() {
-  const config = readConfig();
+  const config = configRepository.read();
   const updateUrl = (config && config.updateUrl ? config.updateUrl : '').trim();
 
   if (updateUrl) {
@@ -2329,8 +2077,8 @@ app.whenReady().then(() => {
   if (process.platform === 'win32') {
     app.setAppUserModelId('com.destajo.app');
   }
-  const config = readConfig();
-  applyBugShortcut((config && config.bugHotkey) || DEFAULT_BUG_HOTKEY);
+  const config = configRepository.read();
+  shortcutPort.apply((config && config.bugHotkey) || DEFAULT_BUG_HOTKEY);
   createWindow();
   setupUpdater();
   createTray();

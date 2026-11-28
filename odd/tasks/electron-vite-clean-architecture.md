@@ -102,8 +102,8 @@ Accepted decision: preserve the current `config.json` and `bugs/<id>/` storage f
 | ID | Specs | Route | Description | Status | Commit / evidence |
 | --- | --- | --- | --- | --- | --- |
 | T1 | S1 | inline | Add electron-vite configuration, three entries, scripts, output layout, and electron-builder integration. | done | `9d4c859` — build green, 10/10 legacy checks green, `npm run pack` green, packaged `app.asar` contains `out/main`, `out/preload`, `out/renderer` and `assets` |
-| T2 | S4 | inline | Add shared typed IPC contracts and migrate the main and capture preload bridges. | done | pending commit — `npm run typecheck` green, build green, `check:copy` 55/55, `check:bugs` 45/45, `check:updater-ui` 5/5, `check:version` 3/3 |
-| T3 | S3 | inline | Extract domain entities, application ports, and use cases with unit tests. | pending | — |
+| T2 | S4 | inline | Add shared typed IPC contracts and migrate the main and capture preload bridges. | done | `4888df2` — `npm run typecheck` green, build green, `check:copy` 55/55, `check:bugs` 45/45, `check:updater-ui` 5/5, `check:version` 3/3 |
+| T3 | S3 | inline | Extract domain entities, application ports, and use cases with unit tests. | in progress | configuration slice green — 15 Vitest unit tests, 10/10 legacy checks, typecheck and build green |
 | T4 | S1, S3, S4 | inline | Extract interface adapters and framework drivers, then reduce the main process to a composition root. | pending | — |
 | T5 | S2 | inline | Integrate Tailwind CSS v4 and modernize renderer components while preserving CSP and flows. | pending | — |
 | T6 | S6 | inline | Add Vitest unit and integration projects, doubles, isolated persistence fixtures, and coverage gates. | pending | — |
@@ -165,3 +165,11 @@ The required read-only mapping delegation could not run: `gentle-ai-explore` fai
 ### L6 — 2026-11-28 — T1 and T2 evidence
 
 T1 moved the application to `src/main`, `src/preload` and `src/renderer`, added `electron.vite.config.ts`, and repointed `electron-builder` at `out/**/*`. The packaged `app.asar` was inspected to confirm the three build entries and the runtime assets are present. T2 introduced `src/shared/contracts` with a typed channel map, converted both preload bridges to TypeScript, and added the renderer `window.api` declaration. Native receipt-driven development is disabled for this clone, so no native review consent was requested; functional verification stays inline per the user's standing preference.
+
+### L7 — 2026-11-28 — Clean Architecture extraction strategy
+
+The clean layers are written as CommonJS modules with JSDoc types and are checked by `tsconfig.clean.json` (`checkJs` enabled, strict mode). The reason is concrete: the headless regression harness loads the main process through a CommonJS `electron` stub, and the application itself ships as CommonJS. Mixing an ESM-only domain layer into that pipeline would break the existing checks without adding safety. The typed surface that the request calls for — the IPC contracts and the preload bridges — is real TypeScript, and the JSDoc layers are type checked against those same contracts.
+
+The first extracted vertical is configuration: `src/domain/entities/config.js` (pure URL and accelerator rules), `src/application/ports/config-repository.js` (repository, shortcut and environment ports), `src/application/use-cases/config-use-cases.js` (`GetConfig`, `SaveConfig`), `src/frameworks/drivers/json-config-repository.js`, `src/frameworks/electron/electron-shortcut-port.js`, `src/frameworks/electron/electron-app-environment.js` and `src/interface-adapters/ipc/config-handlers.js`. The main process now wires those pieces instead of owning the rules.
+
+Observed behavior preserved by the extraction: an invalid GitLab URL is rejected without touching the stored settings, a partial payload keeps the stored hotkey and autostart preference, a failed global shortcut registration stores the previous accelerator and reports `hotkeyError`, and a failed write restores the previously registered shortcut. The stored GitLab credentials are cleared when the payload leaves the GitLab URL empty, which is the behavior the current implementation already had.
