@@ -109,7 +109,7 @@ Accepted decision: preserve the current `config.json` and `bugs/<id>/` storage f
 | T6 | S6 | inline | Add Vitest unit and integration projects, doubles, isolated persistence fixtures, and coverage gates. | done | unit and integration projects, 9 IPC adapter integration tests, 7 Electron adapter unit tests, `npm run test:coverage` with thresholds — 77.73% statements, 65.39% branches, 82.22% functions, 79.74% lines |
 | T7 | S6 | inline | Add Playwright Electron E2E configuration and representative end-to-end flows. | done | `playwright.config.mts` and 8 Electron tests: window, bridge, hermetic profile, theme tokens, narrow layout, settings modal and bug capture — 8/8 green |
 | T8 | S5 | inline | Update AGENTS.md, .opencode/instructions.md, and README.md for the new architecture and commands. | done | `AGENTS.md`, `.opencode/instructions.md` and `README.md` describe the electron-vite commands, the clean architecture layers, the typed IPC contract, the Tailwind tokens and the new test suites |
-| T9 | S1, S2, S3, S4, S5, S6 | inline | Run typecheck, complete test suites, existing checks, production build, package, and manual smoke verification. | pending | — |
+| T9 | S1, S2, S3, S4, S5, S6 | inline | Run typecheck, complete test suites, existing checks, production build, package, and manual smoke verification. | done | typecheck green over the three TypeScript projects and the JSDoc clean layers, 222 Vitest tests, 10/10 legacy checks (182 assertions), coverage 84.33% statements / 70.88% branches / 88.39% functions / 86.74% lines, build and pack green, and the packaged binary smoke-launched with an isolated profile — 12 work-unit commits on the branch, no push and no pull request |
 
 Route declaration: all units run inline because each unit depends on the shared contracts and composition seams established by the preceding unit; no two independent units have disjoint, concurrently writable surfaces. The read-only mapping delegation was attempted but unavailable in this runtime, so the parent used the repository CodeGraph index plus bounded reads and recorded the evidence in this document.
 
@@ -247,3 +247,13 @@ Three delegated workers died with the same transport timeout ("Timed out waiting
 Observed evidence for the whole unit: 222 Vitest tests (43 new), 10/10 legacy checks (`check:copy` 55/55, `check:updater` 10/10, `check:adf` 13/13, `check:bugs` 45/45), `npm run typecheck` green, `npm run build` green, `npm run test:coverage` green at 84.33% statements, 70.88% branches, 88.39% functions and 86.74% lines, and 8/8 Playwright Electron tests.
 
 Risk: none — the channels, their payloads and their response shapes do not change; `mapLimit` only changes its home and keeps its re-export, and `adf.js` only gains types. The behavior is pinned by the legacy nets and by the 43 new tests.
+
+### L16 — 2026-11-29 — T9: the feature is closed with the verification, not with a summary of it
+
+`npm run typecheck` green over the three TypeScript projects and the JSDoc clean layers. 222 Vitest tests across the unit and integration projects, 43 of them added by the last unit. The ten legacy `check:*` scripts green with their 182 assertions between them. `npm run test:coverage` green at 84.33% statements, 70.88% branches, 88.39% functions and 86.74% lines. `npm run build` green. `npm run pack` green, and `dist/win-unpacked/resources/app.asar` holds `out/main/index.js`, `out/preload/index.js`, `out/preload/capture.js`, the renderer bundle and the assets.
+
+The smoke of the packaged binary: `desTajo.exe` was launched with an isolated `--user-data-dir` and the `.renamed-from-notijira` marker, the same hook the E2E suite uses, because isolating the current profile does not isolate the legacy migration. It stayed alive with its four processes and was closed without leaving one behind.
+
+Two housekeeping facts worth keeping. The JSON transport of the writing tools decodes a `\u0000` escape into a real NUL byte, so a test written that way becomes a binary file for Git; the fix is to write the escape as a backslash sequence and to scan the tree for control characters after writing. And the branch now carries twelve reviewable work-unit commits with no push and no pull request: the delivery is the user's decision.
+
+The scratch scripts of this feature were removed and the worktree is clean.
