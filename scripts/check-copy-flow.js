@@ -502,6 +502,34 @@ check('copy:issue appends the selected GitLab source-to-target diff after Jira M
   assert.strictEqual(comparison.privateToken, 'gitlab-test-token');
 });
 
+check('copy:issue reads the flattened payload the preload sends', async (h, config) => {
+  requests = [];
+  const result = await h['copy:issue']({}, {
+    // Asi es como src/preload/index.ts invoca el canal: config aplanada.
+    baseUrl: config.baseUrl,
+    apiToken: config.apiToken,
+    gitlabUrl: config.baseUrl,
+    gitlabToken: 'gitlab-test-token',
+    issueKey: 'AAA-1',
+    sections: ['customfield_10090'],
+    comments: [],
+    includeMr: true,
+    provider: 'gitlab',
+    gitlab: {
+      projectId: 41,
+      projectName: 'equipo/notijira',
+      sourceBranch: 'feature/gitlab-diff',
+      targetBranch: 'main',
+    },
+  });
+  assert.strictEqual(result.ok, true, result.error);
+  assert.ok(
+    requests.some((request) => request.url.startsWith('/api/v4/projects/41/repository/compare?')),
+    'la configuracion aplanada debe llegar al cliente de GitLab'
+  );
+  assert.ok(stub.__getClipboard().includes('diff --git a/src/app.js b/src/app.js'));
+});
+
 check('copy:issue rechaza un GitLab no local y no copia nada', async (h, config) => {
   stub.__reset();
   const result = await h['copy:issue']({}, {

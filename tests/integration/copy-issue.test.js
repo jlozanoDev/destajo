@@ -51,17 +51,25 @@ describe('copy issue through IPC', () => {
   let ipcMain = null
   /** @type {string[]} */
   let written = []
+  /** @type {any[]} */
+  let comparisons = []
 
   beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), 'destajo-copy-'))
     written = []
+    comparisons = []
     const fileSystem = new NodeFileSystemPort()
     ipcMain = createIpcMain()
     registerCopyHandlers({
       ipcMain,
       copyIssue: new CopyIssue({
         getCachedIssueCopyRaw: { execute: async () => createRaw() },
-        compareGitLabBranches: { execute: async () => '' },
+        compareGitLabBranches: {
+          execute: async (/** @type {any} */ config, /** @type {any} */ selection) => {
+            comparisons.push({ config, selection })
+            return ''
+          },
+        },
         compareGitHubBranches: { execute: async () => '' },
         jiraClient: { fetchBytes: async () => Buffer.from('abc') },
         fileSystem,
@@ -104,5 +112,24 @@ describe('copy issue through IPC', () => {
 
     expect(result.ok).toBe(false)
     expect(result.error).toBe('No has seleccionado nada para copiar')
+  })
+
+  it('reads the flattened payload the preload sends', async () => {
+    const result = await ipcMain.invoke('copy:issue', {
+      baseUrl: 'https://jira.example.com',
+      apiToken: 'jira-token',
+      gitlabUrl: 'https://gitlab.example.com',
+      gitlabToken: 'gl-token',
+      issueKey: 'CLIN-1',
+      sections: [ENTRY],
+      includeMr: true,
+      provider: 'gitlab',
+      gitlab: { projectId: '41', sourceBranch: 'feature/x', targetBranch: 'main' },
+    })
+
+    expect(result.ok).toBe(true)
+    expect(comparisons).toHaveLength(1)
+    expect(comparisons[0].config.gitlabUrl).toBe('https://gitlab.example.com')
+    expect(comparisons[0].config.gitlabToken).toBe('gl-token')
   })
 })

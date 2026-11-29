@@ -14,8 +14,13 @@
 function registerCopyHandlers({ ipcMain, copyIssue }) {
   ipcMain.handle('copy:issue', async (_event, payload) => {
     try {
+      // El preload aplana la configuracion junto al resto del payload
+      // ({ ...config, ...payload }), asi que la configuracion puede venir en
+      // payload.config o ser el propio payload. Sin esto la URL de GitLab se
+      // perdia y el diff fallaba con "Falta la URL de GitLab".
+      const config = payload && payload.config ? payload.config : payload;
       const result = await copyIssue.execute(
-        payload && payload.config,
+        config,
         payload && payload.issueKey,
         payload || {}
       );
