@@ -834,6 +834,70 @@
                 Sin arreglos en esta tarea.
               </p>
 
+              <div class="task-new-incidence-section">
+                <button
+                  type="button"
+                  id="taskToggleNewIncidenceBtn"
+                  class="btn btn-ghost"
+                >
+                  + Nuevo arreglo
+                </button>
+              </div>
+
+              <div
+                id="taskNewIncidenceForm"
+                class="task-new-incidence-form hidden"
+              >
+                <div class="field">
+                  <label for="taskIncidenceTitleInput">Nuevo arreglo</label>
+                  <div class="link-row">
+                    <input
+                      id="taskIncidenceTitleInput"
+                      type="text"
+                      placeholder="Titulo del arreglo o mini-refactorizacion"
+                      autocomplete="off"
+                      maxlength="300"
+                    />
+                    <input
+                      id="taskIncidenceDetailsInput"
+                      type="text"
+                      placeholder="Detalles (opcional)"
+                      autocomplete="off"
+                      maxlength="20000"
+                    />
+                  </div>
+                  <textarea
+                    id="taskIncidenceCodeInput"
+                    rows="2"
+                    placeholder="Fragmento de código o comando (opcional)"
+                    autocomplete="off"
+                  ></textarea>
+                  <div class="field-head" style="margin-top: 6px;">
+                    <label for="taskIncidenceImageInput">Imágenes</label>
+                    <span class="hint">Hasta 20 · 10 MB cada una</span>
+                  </div>
+                  <div class="drop-zone" id="taskIncidenceDropZone">
+                    <div id="taskIncidenceImageStrip" class="image-strip"></div>
+                    <p id="taskIncidenceDropHint" class="drop-hint">Suelta imágenes o haz clic para elegir</p>
+                  </div>
+                  <input
+                    id="taskIncidenceImageInput"
+                    type="file"
+                    accept="image/png,image/jpeg,image/gif,image/webp"
+                    multiple
+                    hidden
+                  />
+                  <p id="taskIncidenceImageError" class="field-error hidden"></p>
+                  <button
+                    type="button"
+                    id="taskIncidenceNewBtn"
+                    class="btn btn-primary"
+                  >
+                    Anadir arreglo
+                  </button>
+                </div>
+              </div>
+
               <div class="bug-actions">
                 <button
                   type="button"
@@ -841,6 +905,13 @@
                   class="btn btn-primary"
                 >
                   Guardar cambios
+                </button>
+                <button
+                  type="button"
+                  id="taskCopyIncidencesBtn"
+                  class="btn btn-secondary"
+                >
+                  Copiar arreglos
                 </button>
                 <button
                   type="button"

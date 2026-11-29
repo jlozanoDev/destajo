@@ -2795,6 +2795,18 @@ function setupTaskView() {
     }
   });
 
+  els.taskToggleNewIncidenceBtn.addEventListener('click', () => {
+    const hidden = els.taskNewIncidenceForm.classList.contains('hidden');
+    if (hidden) {
+      els.taskNewIncidenceForm.classList.remove('hidden');
+      els.taskToggleNewIncidenceBtn.textContent = 'Ocultar nuevo arreglo';
+      els.taskIncidenceTitleInput.focus();
+    } else {
+      els.taskNewIncidenceForm.classList.add('hidden');
+      els.taskToggleNewIncidenceBtn.textContent = '+ Nuevo arreglo';
+    }
+  });
+
   els.taskIncidenceImageInput.addEventListener('change', async () => {
     const files = els.taskIncidenceImageInput.files;
     if (state.currentIncidenceForImage) {
@@ -2915,6 +2927,8 @@ async function createNewTaskIncidence() {
   els.taskIncidenceDropZone.classList.remove('has-images');
   els.taskIncidenceImageError.textContent = '';
   els.taskIncidenceImageError.classList.add('hidden');
+  els.taskNewIncidenceForm.classList.add('hidden');
+  els.taskToggleNewIncidenceBtn.textContent = '+ Nuevo arreglo';
   await loadTaskIncidences(taskId);
   els.taskMessage.textContent = 'Arreglo creado.';
 }
