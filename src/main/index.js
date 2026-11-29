@@ -348,10 +348,10 @@ function showCaptureWindow() {
 function showTaskCaptureWindow() {
   if (!taskCaptureWindow || taskCaptureWindow.isDestroyed()) {
     taskCaptureWindow = new BrowserWindow({
-      width: 520,
-      height: 620,
-      minWidth: 420,
-      minHeight: 460,
+      width: 720,
+      height: 850,
+      minWidth: 560,
+      minHeight: 640,
       frame: false,
       resizable: true,
       minimizable: false,
