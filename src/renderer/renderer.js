@@ -110,6 +110,7 @@ const els = {
   bugCountAll: document.getElementById('bugCountAll'),
   bugHotkey: document.getElementById('bugHotkey'),
   bugStartAtLogin: document.getElementById('bugStartAtLogin'),
+  taskHotkey: document.getElementById('taskHotkey'),
 
   // Tareas
   taskNewTitleInput: document.getElementById('taskNewTitleInput'),
@@ -210,6 +211,7 @@ function normalizeBaseUrl(url) {
 // El atajo se muestra con etiquetas cortas y se envia en la forma que espera
 // globalShortcut; main.js aplica las mismas reglas de normalizacion.
 const DEFAULT_BUG_HOTKEY = 'Control+Alt+J';
+const DEFAULT_TASK_HOTKEY = 'Control+Alt+K';
 const HOTKEY_KEY_PATTERN = /^[A-Za-z0-9]{1,10}$/;
 
 function normalizeAccelerator(value) {
@@ -280,6 +282,7 @@ function currentFormConfig() {
   if (state.bugSettingsLoaded) {
     config.bugHotkey = normalizeAccelerator(els.bugHotkey.value) || DEFAULT_BUG_HOTKEY;
     config.bugStartAtLogin = els.bugStartAtLogin.checked;
+    config.taskHotkey = normalizeAccelerator(els.taskHotkey.value) || DEFAULT_TASK_HOTKEY;
   }
   return config;
 }
@@ -2160,6 +2163,7 @@ function activeBugHotkeyLabel() {
 function applyBugConfigToForm(config) {
   els.bugHotkey.value = hotkeyLabel((config && config.bugHotkey) || DEFAULT_BUG_HOTKEY);
   els.bugStartAtLogin.checked = Boolean(config && config.bugStartAtLogin);
+  els.taskHotkey.value = hotkeyLabel((config && config.taskHotkey) || DEFAULT_TASK_HOTKEY);
 }
 
 // El campo es de solo lectura: la combinacion se captura pulsandola, no
@@ -2191,6 +2195,38 @@ els.bugHotkey.addEventListener('keydown', (event) => {
     return;
   }
   els.bugHotkey.value = hotkeyLabel(accelerator);
+  setFormMessage('', '');
+});
+
+// El atajo de tareas sigue el mismo patron que el de incidencias: se captura
+// pulsando la combinacion, no escribiendola.
+els.taskHotkey.addEventListener('focus', () => {
+  els.taskHotkey.dataset.previous = els.taskHotkey.value;
+  els.taskHotkey.value = HOTKEY_PROMPT;
+});
+
+els.taskHotkey.addEventListener('blur', () => {
+  if (els.taskHotkey.value !== HOTKEY_PROMPT) return;
+  els.taskHotkey.value = els.taskHotkey.dataset.previous || hotkeyLabel(DEFAULT_TASK_HOTKEY);
+});
+
+els.taskHotkey.addEventListener('keydown', (event) => {
+  event.preventDefault();
+  if (event.key === 'Escape') {
+    els.taskHotkey.value = hotkeyLabel(DEFAULT_TASK_HOTKEY);
+    setFormMessage('', '');
+    return;
+  }
+  if (['Control', 'Alt', 'Shift', 'Meta'].indexOf(event.key) !== -1) return;
+  const parsed = acceleratorFromEvent(event);
+  const accelerator = normalizeAccelerator(
+    parsed.modifiers.concat(parsed.key).join('+')
+  );
+  if (!accelerator) {
+    setFormMessage('Combina Ctrl, Alt o Shift con una letra, un digito o una tecla F.', 'error');
+    return;
+  }
+  els.taskHotkey.value = hotkeyLabel(accelerator);
   setFormMessage('', '');
 });
 
