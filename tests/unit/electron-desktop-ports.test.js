@@ -33,7 +33,9 @@ describe('Electron notifier port', () => {
     const opened = []
     const port = new ElectronNotifierPort({
       Notification,
-      shell: { openExternal: (url) => opened.push(url) },
+      shellPort: new ElectronShellPort({
+        shell: { openExternal: async (url) => { opened.push(url) } },
+      }),
       iconPath: 'assets/icon.png',
     })
 
@@ -45,6 +47,36 @@ describe('Electron notifier port', () => {
 
     notificationEvents.click()
     expect(opened).toEqual(['https://example.com'])
+  })
+
+  it('does not open an unsafe URL when the notification is clicked', () => {
+    const notificationEvents = {}
+    class Notification {
+      static isSupported() {
+        return true
+      }
+
+      constructor() {}
+
+      on(event, handler) {
+        notificationEvents[event] = handler
+      }
+
+      show() {}
+    }
+    const opened = []
+    const port = new ElectronNotifierPort({
+      Notification,
+      shellPort: new ElectronShellPort({
+        shell: { openExternal: async (url) => { opened.push(url) } },
+      }),
+      iconPath: 'icon.png',
+    })
+
+    port.notify({ url: 'file:///C:/Windows/System32/calc.exe' })
+
+    notificationEvents.click()
+    expect(opened).toEqual([])
   })
 
   it('passes provided text and does not install a click handler without a URL', () => {
@@ -66,7 +98,7 @@ describe('Electron notifier port', () => {
     }
     const port = new ElectronNotifierPort({
       Notification,
-      shell: { openExternal: () => {} },
+      shellPort: { openExternal: () => {} },
       iconPath: 'icon.png',
     })
 
@@ -87,7 +119,7 @@ describe('Electron notifier port', () => {
     }
     const port = new ElectronNotifierPort({
       Notification,
-      shell: { openExternal: () => {} },
+      shellPort: { openExternal: () => {} },
       iconPath: 'icon.png',
     })
 
@@ -107,8 +139,24 @@ describe('Electron shell port', () => {
       },
     })
 
-    await expect(port.openExternal('https://example.com')).resolves.toBeUndefined()
+    await expect(port.openExternal('https://example.com')).resolves.toBe(true)
     expect(opened).toEqual(['https://example.com'])
+  })
+
+  it('refuses to open a URL that is not http or https', async () => {
+    const opened = []
+    const port = new ElectronShellPort({
+      shell: {
+        openExternal: async (url) => {
+          opened.push(url)
+        },
+      },
+    })
+
+    await expect(port.openExternal('file:///tmp/example')).resolves.toBe(false)
+    await expect(port.openExternal('javascript:alert(1)')).resolves.toBe(false)
+    await expect(port.openExternal('not a url')).resolves.toBe(false)
+    expect(opened).toEqual([])
   })
 })
 

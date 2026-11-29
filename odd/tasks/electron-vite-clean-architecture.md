@@ -97,6 +97,19 @@ SQLite is explicitly deferred and must not block the architecture migration.
 
 Accepted decision: preserve the current `config.json` and `bugs/<id>/` storage formats in this feature, behind repository ports. A future SQLite adapter and migration may implement the same ports without changing domain or use cases.
 
+### S8 — Validated external links
+
+Every external URL that the application opens must be validated before it reaches the operating system.
+
+- Quote: "No, corrigelo" — the user, answering the reported gap in the notification click path.
+- Quote (repository rule, `AGENTS.md`): "`shell.openExternal` stays restricted to `http:`/`https:` URLs validated in the main process."
+
+Acceptance criteria:
+
+- Clicking a desktop notification never opens a URL whose scheme is not `http` or `https`.
+- The application has a single place where `shell.openExternal` is called, and the URL is validated there.
+- The `shell:openExternal` channel keeps answering `true` or `false` exactly as before.
+
 ## Tasks
 
 | ID | Specs | Route | Description | Status | Commit / evidence |
@@ -110,6 +123,7 @@ Accepted decision: preserve the current `config.json` and `bugs/<id>/` storage f
 | T7 | S6 | inline | Add Playwright Electron E2E configuration and representative end-to-end flows. | done | `playwright.config.mts` and 8 Electron tests: window, bridge, hermetic profile, theme tokens, narrow layout, settings modal and bug capture — 8/8 green |
 | T8 | S5 | inline | Update AGENTS.md, .opencode/instructions.md, and README.md for the new architecture and commands. | done | `AGENTS.md`, `.opencode/instructions.md` and `README.md` describe the electron-vite commands, the clean architecture layers, the typed IPC contract, the Tailwind tokens and the new test suites |
 | T9 | S1, S2, S3, S4, S5, S6 | inline | Run typecheck, complete test suites, existing checks, production build, package, and manual smoke verification. | done | typecheck green over the three TypeScript projects and the JSDoc clean layers, 222 Vitest tests, 10/10 legacy checks (182 assertions), coverage 84.33% statements / 70.88% branches / 88.39% functions / 86.74% lines, build and pack green, and the packaged binary smoke-launched with an isolated profile — 12 work-unit commits on the branch, no push and no pull request |
+| T10 | S8 | inline | Validate every external URL through a single door before it reaches the operating system. | done | `ElectronShellPort` owns the rule, the notifier and the IPC channel share it, 2 new tests pin the rejection of unsafe URLs — 224 Vitest tests, 10/10 legacy checks, typecheck, build, coverage 85.16% statements and 8/8 Playwright green |
 
 Route declaration: all units run inline because each unit depends on the shared contracts and composition seams established by the preceding unit; no two independent units have disjoint, concurrently writable surfaces. The read-only mapping delegation was attempted but unavailable in this runtime, so the parent used the repository CodeGraph index plus bounded reads and recorded the evidence in this document.
 
@@ -257,3 +271,17 @@ The smoke of the packaged binary: `desTajo.exe` was launched with an isolated `-
 Two housekeeping facts worth keeping. The JSON transport of the writing tools decodes a `\u0000` escape into a real NUL byte, so a test written that way becomes a binary file for Git; the fix is to write the escape as a backslash sequence and to scan the tree for control characters after writing. And the branch now carries twelve reviewable work-unit commits with no push and no pull request: the delivery is the user's decision.
 
 The scratch scripts of this feature were removed and the worktree is clean.
+
+### L17 — 2026-11-29 — T10: one door for every external URL
+
+The user answered the question about the notification gap with "No, corrigelo": the gap is closed inside this feature, not in a separate unit.
+
+The gap was real, and it was the only place in the application where a URL reached the operating system without the rule that `AGENTS.md` states: clicking a desktop notification called `shell.openExternal(url)` with the URL the notification carried, while the `http`/`https` rule only protected the `shell:openExternal` channel. The RED test showed it plainly: the notification opened `file:///C:/Windows/System32/calc.exe`.
+
+The fix is not a second validation but the absence of a second door. `ElectronShellPort` now owns the rule: it validates the URL and answers whether it opened, so `shell.openExternal` is called in exactly one place in the whole application and the URL that reaches it has already been checked. The IPC handler delegates to the port instead of validating on its own, and the notifier receives that port instead of the raw Electron shell. The property was renamed from `shell` to `shellPort`, so reading `this.shellPort.openExternal(url)` cannot be mistaken for a direct call to the operating system.
+
+Observed evidence: the RED was observed before the fix (three failing tests, one of them the unsafe URL), the suite is 224 Vitest tests, the ten legacy checks are green with their 182 assertions, `npm run typecheck` is green, the build is green, the coverage is 85.16% statements, 72.49% branches, 88.39% functions and 86.91% lines, and the 8 Playwright Electron tests are green.
+
+One thing left open on purpose: `src/main/index.js` still calls `shell.openPath` directly to open the folder of a bug. That path is not a URL: the repository builds it from an identifier it validates and from the folder it created, so the risk is not comparable. It is recorded here instead of being changed silently.
+
+Risk: item 2 (security: the guard that decides which URLs may reach the operating system). The verification is inline and complete, following the standing user preference recorded in L6 for this feature: the focused RED and GREEN, the whole suite, the ten legacy nets, the typecheck, the build, the coverage and the E2E suite.

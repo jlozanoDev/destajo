@@ -5,7 +5,10 @@
  * @property {(payload: { title?: string, body?: string, url?: string }) => boolean} notify
  *
  * @typedef {Object} ShellPort
- * @property {(url: string) => Promise<void>} openExternal
+ * @property {(url: string) => Promise<boolean>} openExternal
+ *   Opens an external URL and answers whether it was opened. It only opens
+ *   `http` and `https` URLs, so every caller shares the same rule and a
+ *   rejected URL never reaches the operating system.
  *
  * @typedef {Object} UpdaterPort
  * @property {(updateUrl: string) => void} configureFeed

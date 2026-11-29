@@ -204,7 +204,7 @@ const shellPort = new ElectronShellPort({ shell });
 
 const notifier = new ElectronNotifierPort({
   Notification,
-  shell,
+  shellPort,
   iconPath: path.join(__dirname, '..', '..', 'assets', 'icon.png'),
 });
 

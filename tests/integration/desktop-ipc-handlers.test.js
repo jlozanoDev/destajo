@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ElectronShellPort } from '../../src/frameworks/electron/electron-shell-port.js'
 import { registerClipboardHandlers } from '../../src/interface-adapters/ipc/clipboard-handlers.js'
 import { registerNotificationHandlers } from '../../src/interface-adapters/ipc/notification-handlers.js'
 import { registerShellHandlers } from '../../src/interface-adapters/ipc/shell-handlers.js'
@@ -52,7 +53,9 @@ describe('desktop service IPC adapters', () => {
     const opened = []
     registerShellHandlers({
       ipcMain,
-      shell: { openExternal: async (url) => opened.push(url) },
+      shell: new ElectronShellPort({
+        shell: { openExternal: async (url) => { opened.push(url) } },
+      }),
     })
 
     expect(ipcMain.channels()).toEqual(['shell:openExternal'])
@@ -63,7 +66,9 @@ describe('desktop service IPC adapters', () => {
     const failingIpc = createIpcMain()
     registerShellHandlers({
       ipcMain: failingIpc,
-      shell: { openExternal: async () => { throw new Error('no se pudo abrir') } },
+      shell: new ElectronShellPort({
+        shell: { openExternal: async () => { throw new Error('no se pudo abrir') } },
+      }),
     })
     await expect(failingIpc.invoke('shell:openExternal', 'https://example.com')).resolves.toBe(false)
   })

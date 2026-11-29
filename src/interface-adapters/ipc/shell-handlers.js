@@ -1,5 +1,3 @@
-const { isSafeExternalUrl } = require('../../domain/entities/external-link');
-
 /**
  * Registers the external-link channel.
  *
@@ -11,9 +9,8 @@ const { isSafeExternalUrl } = require('../../domain/entities/external-link');
 function registerShellHandlers({ ipcMain, shell }) {
   ipcMain.handle('shell:openExternal', async (_event, url) => {
     try {
-      if (!isSafeExternalUrl(url)) return false;
-      await shell.openExternal(url);
-      return true;
+      // The port owns the rule that decides which URLs may be opened.
+      return await shell.openExternal(url);
     } catch (err) {
       return false;
     }

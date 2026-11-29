@@ -1,5 +1,6 @@
 /**
  * @typedef {import('../../application/ports/desktop-services').NotifierPort} NotifierPort
+ * @typedef {import('../../application/ports/desktop-services').ShellPort} ShellPort
  */
 
 /**
@@ -9,12 +10,14 @@ class ElectronNotifierPort {
   /**
    * @param {Object} dependencies
    * @param {typeof import('electron').Notification} dependencies.Notification
-   * @param {import('electron').Shell} dependencies.shell
+   * @param {ShellPort} dependencies.shellPort
+   *   The port that opens external links, so a notification click follows the
+   *   same rule as the IPC channel: only `http` and `https` URLs are opened.
    * @param {string} dependencies.iconPath
    */
-  constructor({ Notification, shell, iconPath }) {
+  constructor({ Notification, shellPort, iconPath }) {
     this.Notification = Notification;
-    this.shell = shell;
+    this.shellPort = shellPort;
     this.iconPath = iconPath;
   }
 
@@ -33,7 +36,7 @@ class ElectronNotifierPort {
 
     if (url) {
       notification.on('click', () => {
-        this.shell.openExternal(url);
+        this.shellPort.openExternal(url);
       });
     }
 
