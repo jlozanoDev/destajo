@@ -8,6 +8,7 @@
  */
 
 const DEFAULT_BUG_HOTKEY = 'Control+Alt+J'
+const DEFAULT_TASK_HOTKEY = 'Control+Alt+K'
 
 /**
  * Normalizes a Jira base URL: trims trailing slashes and adds https when the
@@ -139,6 +140,7 @@ function hotkeyLabel(accelerator) {
 
 module.exports = {
   DEFAULT_BUG_HOTKEY,
+  DEFAULT_TASK_HOTKEY,
   hotkeyLabel,
   normalizeAccelerator,
   normalizeBaseUrl,
