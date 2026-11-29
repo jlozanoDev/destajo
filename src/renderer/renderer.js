@@ -2866,6 +2866,197 @@ function visibleTasks() {
   });
 }
 
+async function createNewTask() {
+  const title = prompt('Titulo de la nueva tarea');
+  if (!title || !title.trim()) return;
+  const result = await window.api.createTask({ title: title.trim() });
+  if (!result || !result.ok) {
+    els.taskMessage.textContent = 'No se pudo crear la tarea.';
+    return;
+  }
+  state.tasks.unshift(result.item);
+  state.taskFilter = 'active';
+  state.taskSelectedId = result.item.id;
+  renderTaskList();
+  selectTask(result.item.id);
+  els.taskMessage.textContent = 'Tarea creada.';
+}
+
+async function createNewTaskIncidence() {
+  const taskId = state.taskSelectedId;
+  if (!taskId) return;
+  const title = String(els.taskIncidenceTitleInput.value || '').trim();
+  if (!title) {
+    els.taskMessage.textContent = 'Escribe el titulo del arreglo.';
+    return;
+  }
+  const details = String(els.taskIncidenceDetailsInput.value || '').trim();
+  const code = String(els.taskIncidenceCodeInput.value || '').trim();
+  const images = state.newTaskIncidenceImages;
+  const result = await window.api.createTaskIncidence({
+    taskId,
+    title,
+    details,
+    code,
+    images: images.map((image) => ({ type: image.type, bytes: image.bytes })),
+  });
+  if (!result || !result.ok) {
+    els.taskMessage.textContent = 'No se pudo crear el arreglo.';
+    return;
+  }
+  els.taskIncidenceTitleInput.value = '';
+  els.taskIncidenceDetailsInput.value = '';
+  els.taskIncidenceCodeInput.value = '';
+  state.newTaskIncidenceImages = [];
+  els.taskIncidenceImageStrip.textContent = '';
+  els.taskIncidenceDropHint.textContent = 'Suelta imágenes o haz clic para elegir';
+  els.taskIncidenceDropZone.classList.remove('has-images');
+  els.taskIncidenceImageError.textContent = '';
+  els.taskIncidenceImageError.classList.add('hidden');
+  await loadTaskIncidences(taskId);
+  els.taskMessage.textContent = 'Arreglo creado.';
+}
+
+async function saveTask() {
+  const taskId = state.taskSelectedId;
+  if (!taskId) return;
+  const title = String(els.taskTitleInput.value || '').trim();
+  if (!title) {
+    els.taskMessage.textContent = 'Escribe el titulo de la tarea.';
+    return;
+  }
+  const result = await window.api.updateTask(taskId, { title });
+  if (!result || !result.ok) {
+    els.taskMessage.textContent = 'No se pudo guardar la tarea.';
+    return;
+  }
+  state.tasks = state.tasks.map((item) => item.id === taskId ? result.item : item);
+  renderTaskList();
+  selectTask(taskId);
+  els.taskMessage.textContent = 'Tarea guardada.';
+}
+
+async function archiveSelectedTask() {
+  const taskId = state.taskSelectedId;
+  if (!taskId) return;
+  const task = state.tasks.find((item) => item.id === taskId);
+  if (!task) return;
+  const nextState = task.state === 'archived' ? 'active' : 'archived';
+  const result = await window.api.updateTask(taskId, { state: nextState });
+  if (!result || !result.ok) {
+    els.taskMessage.textContent = 'No se pudo actualizar la tarea.';
+    return;
+  }
+  state.tasks = state.tasks.map((item) => item.id === taskId ? result.item : item);
+  renderTaskList();
+  selectTask(taskId);
+  els.taskMessage.textContent = nextState === 'archived' ? 'Tarea archivada.' : 'Tarea restaurada.';
+}
+
+async function deleteSelectedTask() {
+  const taskId = state.taskSelectedId;
+  if (!taskId) return;
+  if (!state.taskDeleteArmed) {
+    state.taskDeleteArmed = true;
+    els.taskDeleteBtn.textContent = 'Confirmar eliminacion';
+    els.taskMessage.textContent = 'Se borran tambien los arreglos. Pulsa otra vez para confirmar.';
+    return;
+  }
+  const result = await window.api.deleteTask(taskId);
+  state.taskDeleteArmed = false;
+  els.taskMessage.textContent = '';
+  if (!result || !result.ok) {
+    els.taskDeleteBtn.textContent = 'Eliminar tarea';
+    els.taskMessage.textContent = 'No se pudo eliminar la tarea.';
+    return;
+  }
+  state.tasks = state.tasks.filter((item) => item.id !== taskId);
+  state.taskSelectedId = null;
+  showNoTaskSelected();
+  renderTaskList();
+  els.taskMessage.textContent = 'Tarea eliminada.';
+}
+
+function renderNewTaskIncidenceImages() {
+  els.taskIncidenceImageStrip.textContent = '';
+  els.taskIncidenceDropZone.classList.toggle(
+    'has-images',
+    state.newTaskIncidenceImages.length > 0
+  );
+  els.taskIncidenceDropHint.textContent = state.newTaskIncidenceImages.length
+    ? `${state.newTaskIncidenceImages.length}/20 imágenes seleccionadas`
+    : 'Suelta imágenes o haz clic para elegir';
+  for (const image of state.newTaskIncidenceImages) {
+    const thumb = document.createElement('div');
+    thumb.className = 'thumb';
+    thumb.title = image.name || 'Imagen';
+    const preview = document.createElement('img');
+    preview.src = image.objectUrl;
+    preview.alt = image.name || 'Vista previa de imagen';
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'thumb-remove';
+    remove.textContent = '×';
+    remove.title = 'Quitar imagen';
+    remove.addEventListener('click', (event) => {
+      event.stopPropagation();
+      URL.revokeObjectURL(image.objectUrl);
+      state.newTaskIncidenceImages = state.newTaskIncidenceImages.filter(
+        (item) => item !== image
+      );
+      renderNewTaskIncidenceImages();
+    });
+    thumb.append(preview, remove);
+    els.taskIncidenceImageStrip.appendChild(thumb);
+  }
+}
+
+async function addNewTaskIncidenceImage(files) {
+  const list = Array.from(files || []);
+  const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp'];
+  const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+  const MAX_IMAGES = 20;
+  let rejected = 0;
+  let overflow = 0;
+  const messages = [];
+  for (const file of list) {
+    if (
+      !ACCEPTED_IMAGE_TYPES.includes(file.type) ||
+      file.size > MAX_IMAGE_BYTES
+    ) {
+      rejected += 1;
+      continue;
+    }
+    if (state.newTaskIncidenceImages.length >= MAX_IMAGES) {
+      overflow += 1;
+      continue;
+    }
+    const bytes = await file.arrayBuffer();
+    state.newTaskIncidenceImages.push({
+      name: file.name || '',
+      type: file.type,
+      bytes,
+      objectUrl: URL.createObjectURL(file),
+    });
+  }
+  if (rejected) {
+    messages.push(
+      `${rejected === 1 ? 'Se rechazó 1 archivo' : `Se rechazaron ${rejected} archivos`}: usa PNG, JPG, GIF o WebP de hasta 10 MB.`
+    );
+  }
+  if (overflow) {
+    messages.push(`Cada incidencia admite un máximo de ${MAX_IMAGES} imágenes.`);
+  }
+  if (messages.length) {
+    els.taskIncidenceImageError.textContent = messages.join(' ');
+    els.taskIncidenceImageError.classList.remove('hidden');
+  } else {
+    els.taskIncidenceImageError.textContent = '';
+    els.taskIncidenceImageError.classList.add('hidden');
+  }
+  renderNewTaskIncidenceImages();
+}
+
 function renderTaskList() {
   els.taskList.textContent = '';
   for (const button of [els.taskTabActive, els.taskTabArchived, els.taskTabAll]) {
