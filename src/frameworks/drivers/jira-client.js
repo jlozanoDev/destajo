@@ -50,21 +50,7 @@ function errorStatus(error) {
  * @param {(item: T, index: number) => Promise<R>} fn
  * @returns {Promise<R[]>}
  */
-async function mapLimit(items, limit, fn) {
-  const results = new Array(items.length);
-  let index = 0;
-
-  async function worker() {
-    while (index < items.length) {
-      const current = index++;
-      results[current] = await fn(items[current], current);
-    }
-  }
-
-  const size = Math.max(1, Math.min(limit, items.length));
-  await Promise.all(Array.from({ length: size }, worker));
-  return results;
-}
+const { mapLimit } = require('../../application/services/map-limit');
 
 /**
  * Talks to the REST API of Jira Cloud or Jira Server/Data Center.

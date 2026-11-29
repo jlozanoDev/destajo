@@ -14,10 +14,7 @@ const {
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
-const { adfToMarkdown, collectMedia } = require('../../adf');
 const { DEFAULT_BUG_HOTKEY } = require('../domain/entities/config');
-const { formatDateTime } = require('../domain/entities/datetime');
-const { COPY_TAB_FIELDS } = require('../domain/entities/issue');
 const { GetConfig, SaveConfig } = require('../application/use-cases/config-use-cases');
 const { IssueContext } = require('../application/services/issue-context');
 const { IssueCopyCache } = require('../application/services/issue-copy-cache');
@@ -28,6 +25,7 @@ const {
   GetNotifications,
   SearchIssues,
 } = require('../application/use-cases/jira-use-cases');
+const { CopyIssue } = require('../application/use-cases/copy-issue-use-cases');
 const {
   AddBugImage,
   BuildBugMarkdown,
@@ -48,10 +46,14 @@ const { JsonConfigRepository } = require('../frameworks/drivers/json-config-repo
 const { JsonBugRepository } = require('../frameworks/drivers/json-bug-repository');
 const { GitLabApiClient } = require('../frameworks/drivers/gitlab-client');
 const { GitHubApiClient } = require('../frameworks/drivers/github-client');
-const { JiraApiClient, mapLimit } = require('../frameworks/drivers/jira-client');
+const { JiraApiClient } = require('../frameworks/drivers/jira-client');
+const { NodeFileSystemPort } = require('../frameworks/drivers/node-file-system-port');
 const { ElectronShortcutPort } = require('../frameworks/electron/electron-shortcut-port');
 const { ElectronAppEnvironment } = require('../frameworks/electron/electron-app-environment');
 const { ElectronClipboardPort } = require('../frameworks/electron/electron-clipboard-port');
+const { ElectronNotifierPort } = require('../frameworks/electron/electron-notifier-port');
+const { ElectronShellPort } = require('../frameworks/electron/electron-shell-port');
+const { ElectronUpdaterPort } = require('../frameworks/electron/electron-updater-port');
 const {
   CompareGitHubBranches,
   CompareGitLabBranches,
@@ -66,6 +68,11 @@ const { registerConfigHandlers } = require('../interface-adapters/ipc/config-han
 const { registerBugHandlers } = require('../interface-adapters/ipc/bug-handlers');
 const { registerProviderHandlers } = require('../interface-adapters/ipc/provider-handlers');
 const { registerJiraHandlers } = require('../interface-adapters/ipc/jira-handlers');
+const { registerCopyHandlers } = require('../interface-adapters/ipc/copy-handlers');
+const { registerClipboardHandlers } = require('../interface-adapters/ipc/clipboard-handlers');
+const { registerNotificationHandlers } = require('../interface-adapters/ipc/notification-handlers');
+const { registerShellHandlers } = require('../interface-adapters/ipc/shell-handlers');
+const { registerUpdaterHandlers } = require('../interface-adapters/ipc/updater-handlers');
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
@@ -144,165 +151,6 @@ const getCachedIssueCopyRaw = new GetCachedIssueCopyRaw({
 const getIssueCopyData = new GetIssueCopyData(getCachedIssueCopyRaw);
 
 // ---------------------------------------------------------------------------
-// Busqueda y copia de tareas (utilidad "copiar para OpenCode")
-// ---------------------------------------------------------------------------
-
-function safeFilename(name) {
-  const cleaned = String(name || '')
-    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
-    .trim();
-  return cleaned || 'archivo';
-}
-
-async function downloadAsset(config, raw, id, dir, usedNames) {
-  const attachment = raw.attachments.find((item) => item.id === String(id));
-  const hint = attachment ? attachment.filename : '';
-  const endpoints = [`/rest/api/3/attachment/content/${id}?redirect=false`];
-  if (hint) {
-    endpoints.push(`/secure/attachment/${id}/${encodeURIComponent(hint)}`);
-  }
-
-  let bytes = null;
-  for (const endpoint of endpoints) {
-    try {
-      bytes = await jiraClient.fetchBytes(config, endpoint);
-      break;
-    } catch (err) {
-      // se prueba el siguiente endpoint
-    }
-  }
-  if (!bytes) return null;
-
-  let name = safeFilename(hint || `adjunto-${id}`);
-  if (usedNames.has(name)) name = `${id}-${name}`;
-  usedNames.add(name);
-
-  fs.mkdirSync(dir, { recursive: true });
-  const dest = path.join(dir, name);
-  fs.writeFileSync(dest, bytes);
-  return dest;
-}
-
-async function copyIssueToClipboard(config, issueKey, selection) {
-  const raw = await getCachedIssueCopyRaw.execute(config, issueKey);
-  const gitlabSelection = selection.gitlab || {};
-  const wantedSections = new Set(
-    Array.isArray(selection.sections) ? selection.sections : []
-  );
-  const wantedComments = new Set(
-    Array.isArray(selection.comments) ? selection.comments.map(String) : []
-  );
-
-  const sections = COPY_TAB_FIELDS.filter((tab) => {
-    if (!wantedSections.has(tab.id)) return false;
-    const value = raw.values[tab.id];
-    return value !== null && value !== undefined && value !== '';
-  });
-  const comments = raw.comments.filter((comment) =>
-    wantedComments.has(String(comment.id))
-  );
-
-  if (!sections.length && !comments.length) {
-    throw new Error('No has seleccionado nada para copiar');
-  }
-  const provider =
-    selection.provider ||
-    (selection.github && (selection.github.repo || selection.github.repoFullName) ? 'github' : 'gitlab');
-  let diffBlock = null;
-  if (selection.includeMr) {
-    if (provider === 'github') {
-      diffBlock = await compareGitHubBranches.execute(config, selection.github || {});
-    } else {
-      diffBlock = await compareGitLabBranches.execute(config, gitlabSelection);
-    }
-  }
-
-  // Descarga: todos los adjuntos de la tarea (S3) + los medios inline que
-  // aparezcan dentro del contenido seleccionado.
-  const media = { mediaIds: [], attachmentIds: [] };
-  sections.forEach((tab) => {
-    if (raw.values[tab.id] && typeof raw.values[tab.id] === 'object') {
-      collectMedia(raw.values[tab.id], media);
-    }
-  });
-  comments.forEach((comment) => collectMedia(comment.body, media));
-
-  const wantedIds = new Set([
-    ...raw.attachments.map((item) => item.id),
-    ...media.mediaIds,
-    ...media.attachmentIds,
-  ]);
-
-  const dir = path.join(app.getPath('userData'), 'copied', raw.issue.key);
-  const localPaths = new Map();
-  const usedNames = new Set();
-  let failed = 0;
-
-  await mapLimit([...wantedIds], 4, async (id) => {
-    try {
-      const dest = await downloadAsset(config, raw, id, dir, usedNames);
-      if (dest) localPaths.set(String(id), dest);
-      else failed += 1;
-    } catch (err) {
-      failed += 1;
-    }
-  });
-
-  const resolveMedia = (id) => {
-    const local = localPaths.get(String(id));
-    if (local) return local.split(path.sep).join('/');
-    const attachment = raw.attachments.find((item) => item.id === String(id));
-    return attachment && attachment.url ? attachment.url : '';
-  };
-
-  const blocks = [];
-  blocks.push(`# ${raw.issue.key} — ${raw.issue.summary}`);
-  blocks.push(raw.issue.url);
-
-  for (const tab of sections) {
-    const value = raw.values[tab.id];
-    let body = '';
-    if (tab.kind === 'datetime') body = formatDateTime(value);
-    else if (typeof value === 'string') body = value.trim();
-    else body = adfToMarkdown(value, { resolveMedia });
-    if (body) blocks.push(`## ${tab.label}`, body);
-  }
-
-  if (comments.length) {
-    blocks.push('## Comentarios');
-    for (const comment of comments) {
-      const author = (comment.author && comment.author.displayName) || 'Sin autor';
-      blocks.push(`### ${author} · ${formatDateTime(comment.created)}`);
-      blocks.push(adfToMarkdown(comment.body, { resolveMedia }));
-    }
-  }
-
-  if (raw.attachments.length) {
-    blocks.push('## Adjuntos');
-    for (const item of raw.attachments) {
-      const target = resolveMedia(item.id);
-      blocks.push(target ? `- [${item.filename}](<${target}>)` : `- ${item.filename}`);
-    }
-  }
-  if (diffBlock) {
-    blocks.push(diffBlock);
-  }
-
-  const markdown = blocks.filter((block) => block !== '').join('\n\n');
-  clipboard.writeText(markdown);
-
-  return {
-    sections: sections.length,
-    comments: comments.length,
-    attachments: raw.attachments.length,
-    downloaded: localPaths.size,
-    failed,
-    chars: markdown.length,
-    folder: wantedIds.size ? dir : '',
-  };
-}
-
-// ---------------------------------------------------------------------------
 // Bandeja de incidencias (captura rapida)
 // ---------------------------------------------------------------------------
 
@@ -314,6 +162,18 @@ const bugRepository = new JsonBugRepository(
   path.join(app.getPath('userData'), 'bugs')
 );
 const clipboardPort = new ElectronClipboardPort(clipboard);
+
+const copyFileSystem = new NodeFileSystemPort();
+
+const copyIssue = new CopyIssue({
+  getCachedIssueCopyRaw,
+  compareGitLabBranches,
+  compareGitHubBranches,
+  jiraClient,
+  fileSystem: copyFileSystem,
+  clipboard: clipboardPort,
+  copiedRoot: path.join(app.getPath('userData'), 'copied'),
+});
 
 const buildBugMarkdown = new BuildBugMarkdown(bugRepository);
 const listBugs = new ListBugs(bugRepository);
@@ -335,6 +195,36 @@ const getBugDraft = new GetBugDraft(bugRepository);
 const saveBugDraft = new SaveBugDraft(bugRepository);
 const clearBugDraft = new ClearBugDraft(bugRepository);
 const getBugContext = new GetBugContext({ issueContext, clipboard: clipboardPort });
+
+// ---------------------------------------------------------------------------
+// Servicios de escritorio (portapapeles, enlaces, notificaciones y updates)
+// ---------------------------------------------------------------------------
+
+const shellPort = new ElectronShellPort({ shell });
+
+const notifier = new ElectronNotifierPort({
+  Notification,
+  shell,
+  iconPath: path.join(__dirname, '..', '..', 'assets', 'icon.png'),
+});
+
+/**
+ * Lee la URL del servidor de actualizaciones de la configuracion guardada.
+ *
+ * @returns {string}
+ */
+function storedUpdateUrl() {
+  const config = configRepository.read();
+  return (config && config.updateUrl ? config.updateUrl : '').trim();
+}
+
+const updater = new ElectronUpdaterPort({
+  autoUpdater,
+  isPackaged: () => app.isPackaged,
+  sendStatus: (payload) => sendUpdaterStatus(payload),
+  notify: notifier,
+  updateUrl: storedUpdateUrl(),
+});
 
 async function openBugFolder(id) {
   await shell.openPath(bugRepository.ensureFolder(id));
@@ -447,7 +337,7 @@ const shortcutPort = new ElectronShortcutPort({
 
 const appEnvironment = new ElectronAppEnvironment({
   app,
-  configureUpdaterFeed: () => configureUpdater(),
+  configureUpdaterFeed: () => updater.configureFeed(storedUpdateUrl()),
 });
 
 registerConfigHandlers({
@@ -478,18 +368,7 @@ registerJiraHandlers({
   getIssueCopyData,
 });
 
-ipcMain.handle('copy:issue', async (_event, payload) => {
-  try {
-    const result = await copyIssueToClipboard(
-      payload && payload.config,
-      payload && payload.issueKey,
-      payload || {}
-    );
-    return { ok: true, ...result };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
+registerCopyHandlers({ ipcMain, copyIssue });
 
 registerBugHandlers({
   ipcMain,
@@ -514,62 +393,11 @@ registerBugHandlers({
   },
 });
 
-ipcMain.handle('clipboard:writeText', (_event, text) => {
-  if (typeof text !== 'string') return false;
-  clipboard.writeText(text);
-  return true;
-});
+registerClipboardHandlers({ ipcMain, clipboard: clipboardPort });
 
-ipcMain.handle('shell:openExternal', async (_event, url) => {
-  if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
-    await shell.openExternal(url);
-    return true;
-  }
-  return false;
-});
+registerShellHandlers({ ipcMain, shell: shellPort });
 
-function showNotification(title, body, url) {
-  if (!Notification.isSupported()) return false;
-
-  const notification = new Notification({
-    title: title || 'desTajo',
-    body: body || '',
-    icon: path.join(__dirname, '..', '..', 'assets', 'icon.png'),
-  });
-
-  if (url) {
-    notification.on('click', () => {
-      shell.openExternal(url);
-    });
-  }
-
-  notification.show();
-  return true;
-}
-
-ipcMain.handle('notify', (_event, payload) => {
-  const { title, body, url } = payload || {};
-  return showNotification(title, body, url);
-});
-
-let updateTimer = null;
-
-function configureUpdater() {
-  const config = configRepository.read();
-  const updateUrl = (config && config.updateUrl ? config.updateUrl : '').trim();
-
-  if (updateUrl) {
-    // URL personalizada: servidor genérico (self-hosted)
-    autoUpdater.setFeedURL({
-      provider: 'generic',
-      url: updateUrl.replace(/\/+$/, '') + '/',
-    });
-  } else {
-    // Sin URL custom: usar provider del package.json (GitHub)
-    // Forzamos reset para limpiar cualquier feed URL anterior
-    autoUpdater.setFeedURL({ provider: 'github', owner: 'jlozanoDev', repo: 'destajo' });
-  }
-}
+registerNotificationHandlers({ ipcMain, notifier });
 
 // El progreso de la descarga lo consume el renderer: sin este aviso la app
 // solo decia "Buscando..." mientras se descargaba el instalador.
@@ -578,78 +406,7 @@ function sendUpdaterStatus(payload) {
   mainWindow.webContents.send('updater:status', payload);
 }
 
-function setupUpdater() {
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
-
-  autoUpdater.on('update-available', (info) => {
-    sendUpdaterStatus({ phase: 'available', version: info.version });
-    showNotification(
-      'Actualizacion disponible',
-      `Descargando desTajo ${info.version}...`
-    );
-  });
-
-  autoUpdater.on('download-progress', (progress) => {
-    sendUpdaterStatus({
-      phase: 'progress',
-      percent: Math.max(0, Math.min(100, Math.round(Number(progress.percent) || 0))),
-      transferred: Number(progress.transferred) || 0,
-      total: Number(progress.total) || 0,
-      bytesPerSecond: Number(progress.bytesPerSecond) || 0,
-    });
-  });
-
-  autoUpdater.on('update-downloaded', (info) => {
-    sendUpdaterStatus({ phase: 'downloaded', version: info.version });
-    showNotification(
-      'Actualizacion lista',
-      `desTajo ${info.version} se instalara ahora.`
-    );
-    // La bandeja mantiene viva la aplicacion cuando se cierra la ventana, por
-    // lo que autoInstallOnAppQuit nunca llegaria a instalarla. quitAndInstall
-    // lanza el instalador, cierra este proceso y vuelve a abrir la app.
-    autoUpdater.quitAndInstall(true, true);
-  });
-
-  autoUpdater.on('error', (err) => {
-    sendUpdaterStatus({ phase: 'error', error: err.message });
-    console.error('Error del actualizador:', err.message);
-  });
-
-  ipcMain.handle('updater:check', async () => {
-    if (!app.isPackaged) {
-      return { updateInfo: null, message: 'Solo disponible en app empaquetada' };
-    }
-    try {
-      const result = await autoUpdater.checkForUpdates();
-      const updateInfo = (result && result.updateInfo) || null;
-      // electron-updater devuelve updateInfo siempre, incluso cuando la version
-      // instalada ya es la ultima: la senal de "hay version nueva" es
-      // isUpdateAvailable, no la presencia de updateInfo.
-      const isUpdateAvailable = Boolean(result && result.isUpdateAvailable);
-      if (!isUpdateAvailable || !updateInfo) {
-        return { updateInfo: null, message: 'Ya tienes la ultima version' };
-      }
-      return {
-        updateInfo,
-        message: `Nueva version: ${updateInfo.version}`
-      };
-    } catch (err) {
-      return { updateInfo: null, error: err.message };
-    }
-  });
-
-  configureUpdater();
-
-  if (!app.isPackaged) return;
-
-  autoUpdater.checkForUpdates().catch(() => {});
-  if (updateTimer) clearInterval(updateTimer);
-  updateTimer = setInterval(() => {
-    autoUpdater.checkForUpdates().catch(() => {});
-  }, 6 * 60 * 60 * 1000);
-}
+registerUpdaterHandlers({ ipcMain, updater });
 
 function rendererDevUrl(page) {
   const devServerUrl = process.env.ELECTRON_RENDERER_URL;
@@ -714,7 +471,7 @@ app.whenReady().then(() => {
   const config = configRepository.read();
   shortcutPort.apply((config && config.bugHotkey) || DEFAULT_BUG_HOTKEY);
   createWindow();
-  setupUpdater();
+  updater.setup();
   createTray();
 
   app.on('activate', () => {
