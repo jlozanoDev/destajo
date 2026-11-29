@@ -311,3 +311,15 @@ Opening the folder of a bug is now a use case, `OpenBugFolder`, in `src/applicat
 Observed evidence: the RED was observed before the implementation (six failing tests: the use case did not exist, the port had no `openPath` and the channel still called the old callback), then GREEN: 230 Vitest tests, the ten legacy checks green with their 182 assertions, `npm run typecheck` green, the build green, the coverage at 85.96% statements, 73.30% branches, 89.52% functions and 87.73% lines, and the 8 Playwright Electron tests green. A grep over `src/` confirms the guarantee: the only two calls to the raw Electron shell are the two inside `electron-shell-port.js`.
 
 Risk: item 2 (security: the guard that decides what the operating system is allowed to do) and item 3 (the `bugs:openFolder` channel is a contract the renderer consumes, and its shape is now explicit about a refused opening). The verification is inline and complete, following the standing user preference recorded in L6.
+
+### L19 — 2026-11-29 — Delivery: v2.3.0 is published
+
+The user asked for the whole delivery in one instruction: "push, pr, merge, crea nueva version y publícala". The fifteen work-unit commits went to `origin` on `feat/modernize-electron-clean-architecture`, the pull request #8 was opened with the verification table and the two security findings, and it was merged as `7a8ea73` with a merge commit, following the repository history. The remote branch was deleted after the merge.
+
+The version is a minor bump, `2.2.5` → `2.3.0`: the application behaves the same, and the change is architectural and cosmetic at feature scale. `npm version minor` created `ada6c4b` and the tag `v2.3.0`, and both were pushed to `main`.
+
+`npm run dist -- --publish always` built the NSIS installer, the portable executable, the blockmap and `latest.yml`, and uploaded them to the GitHub release that electron-builder created as a draft. The draft was published with `desTajo v2.3.0` as its name and the Spanish notes the repository uses, and `latest.yml` was downloaded back to confirm it announces `version: 2.3.0` and the installer hash: the auto-updater will see this release.
+
+One cosmetic inconsistency worth recording: `npm version` substituted the message placeholder with the bare version, so the commit reads `chore(release): 2.3.0` while the previous releases read `chore(release): v2.2.5`. The tag is correct and the release is correct; rewriting a published commit to add one character was not worth it.
+
+Observed evidence: PR #8 merged, `main` at `ada6c4b`, tag `v2.3.0` on the remote, release `desTajo v2.3.0` published (not a draft, marked latest) with `desTajo-Setup-2.3.0.exe` (74 897 KB), `desTajo-2.3.0.exe` (74 672 KB), the blockmap and `latest.yml` announcing `2.3.0`.
