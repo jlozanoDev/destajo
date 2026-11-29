@@ -1420,68 +1420,65 @@ input[readonly] {
   background: var(--red-bg);
 }
 
-/* Task incidence rows (arreglos de tarea) inside the task detail. */
-.task-incidence-row {
+/* Task incidence cards (arreglos de tarea) inside the task detail. */
+.task-incidences-actions-bar {
   display: flex;
-  align-items: center;
   gap: 8px;
-  padding: 8px 11px;
-  border-bottom: 1px solid var(--border);
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #10131b;
+  align-items: center;
+}
+
+.task-incidence-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #10131b;
+  margin-bottom: 8px;
   cursor: default;
 }
 
-.task-incidence-row:last-child {
-  border-bottom: none;
+.task-incidence-card.done {
+  opacity: 0.6;
 }
 
-.task-incidence-row:hover {
-  background: var(--surface-hover);
+.task-incidence-card.done .task-incidence-title {
+  text-decoration: line-through;
+  color: var(--text-subtle);
 }
 
-.task-incidence-row input[type='checkbox'] {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 auto;
+.task-incidence-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.task-incidence-title {
   margin: 0;
-}
-
-.task-incidence-content {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.task-incidence-content .bug-item-title {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   color: var(--text);
+  overflow-wrap: break-word;
+}
+
+.task-incidence-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .task-incidence-details {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  margin-top: 3px;
-  font-size: 11px;
-  color: var(--text-subtle);
-}
-
-.task-incidence-meta {
-  display: block;
-  margin-top: 3px;
-  font-size: 10px;
-  color: var(--text-subtle);
-}
-
-.task-incidence-actions {
-  flex: 0 0 auto;
-  display: flex;
-  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-dim);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
 }
 
 .task-incidence-code {
@@ -1514,21 +1511,85 @@ input[readonly] {
   overflow-x: auto;
 }
 
-/* Tailwind owns the spacing; these breakpoints keep the wide modals usable
-   when the window is narrower than the desktop design. */
-@media (max-width: 860px) {
-  .settings-sidebar {
-    width: 190px;
-    min-width: 180px;
-  }
+.task-incidence-images-label {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
 
-  .settings-content {
-    padding: 20px 20px 16px;
-  }
+.task-incidence-image-strip {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
 
-  .bugs-layout {
-    grid-template-columns: 200px minmax(0, 1fr);
-  }
+.task-incidence-thumb {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: #090c12;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.task-incidence-thumb:hover {
+  border-color: var(--accent);
+}
+
+.task-incidence-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.task-incidence-thumb-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.75);
+  color: white;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.task-incidence-meta {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-subtle);
+}
+
+.task-incidence-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.task-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.task-list-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .modal-image-viewer {
