@@ -46,4 +46,48 @@ function searchResult(issue, baseUrl) {
   };
 }
 
-module.exports = { ISSUE_KEY_PATTERN, issueKeyFromText, parseIssueKey, searchResult };
+/**
+ * Escapes a free-text value so it can be embedded in a JQL string literal.
+ * @param {string} text
+ * @returns {string}
+ */
+function escapeJqlText(text) {
+  return String(text).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
+/**
+ * Fields requested for every search result rendered in the copy modal.
+ * @type {string[]}
+ */
+const SEARCH_RESULT_FIELDS = ['summary', 'status', 'issuetype', 'updated'];
+
+/** Maximum number of issues returned by a text search of the copy modal. */
+const SEARCH_RESULT_LIMIT = 20;
+
+/**
+ * Tabs of the copy flow, verified against the real instance through
+ * /rest/api/3/field. "Gestion" does not exist as a field and was omitted at
+ * the user's request.
+ * @type {Array<{ id: string, label: string, kind: 'datetime' | 'adf' }>}
+ */
+const COPY_TAB_FIELDS = [
+  { id: 'customfield_10090', label: 'Entrada', kind: 'datetime' },
+  { id: 'customfield_10218', label: 'PreAnálisis', kind: 'adf' },
+  { id: 'customfield_10253', label: 'Contexto', kind: 'adf' },
+  { id: 'customfield_10250', label: 'Análisis Funcional', kind: 'adf' },
+  { id: 'customfield_10450', label: 'Casos de Prueba', kind: 'adf' },
+  { id: 'customfield_10448', label: 'Desglose Funcional', kind: 'adf' },
+  { id: 'customfield_10251', label: 'Análisis Técnico', kind: 'adf' },
+  { id: 'customfield_10481', label: 'QA', kind: 'adf' },
+];
+
+module.exports = {
+  COPY_TAB_FIELDS,
+  ISSUE_KEY_PATTERN,
+  SEARCH_RESULT_FIELDS,
+  SEARCH_RESULT_LIMIT,
+  escapeJqlText,
+  issueKeyFromText,
+  parseIssueKey,
+  searchResult,
+};

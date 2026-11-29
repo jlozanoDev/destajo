@@ -28,6 +28,9 @@ export default defineConfig({
         'src/interface-adapters/**/*.js',
         'src/frameworks/**/*.js',
       ],
+      // The ports hold only JSDoc typedefs: they have no executable code, so
+      // counting them would report a false 0% and dilute the real denominators.
+      exclude: ['src/application/ports/**'],
       thresholds: {
         statements: 70,
         branches: 60,

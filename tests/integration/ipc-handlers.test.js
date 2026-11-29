@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { registerBugHandlers } from '../../src/interface-adapters/ipc/bug-handlers.js'
 import { registerConfigHandlers } from '../../src/interface-adapters/ipc/config-handlers.js'
+import { registerJiraHandlers } from '../../src/interface-adapters/ipc/jira-handlers.js'
 import { registerProviderHandlers } from '../../src/interface-adapters/ipc/provider-handlers.js'
 
 /**
@@ -243,6 +244,119 @@ describe('git provider IPC adapter', () => {
     expect(await ipcMain.invoke('gitlab:test', { gitlabUrl: 'https://gitlab' })).toEqual({
       ok: false,
       error: 'GitLab respondio 401',
+    })
+  })
+})
+
+describe('jira IPC adapter', () => {
+  /**
+   * @param {Object} overrides
+   * @returns {any}
+   */
+  function registerJira(overrides = {}) {
+    const ipcMain = createIpcMain()
+    registerJiraHandlers({
+      ipcMain,
+      getJiraUser: useCaseReturning({ displayName: 'Ada', accountId: 'acc-1' }),
+      getNotifications: useCaseReturning({ notifications: [{ id: '1:2' }] }),
+      searchIssues: useCaseReturning({ results: [{ key: 'CLIN-1' }] }),
+      getIssueCopyData: useCaseReturning({
+        issue: { key: 'CLIN-1' },
+        sections: [],
+        comments: [],
+        attachments: [],
+      }),
+      ...overrides,
+    })
+    return ipcMain
+  }
+
+  it('registers the four jira channels', () => {
+    const ipcMain = registerJira()
+
+    expect(ipcMain.channels()).toEqual([
+      'jira:issueCopyData',
+      'jira:notifications',
+      'jira:searchIssues',
+      'jira:test',
+    ])
+  })
+
+  it('answers the credentials check with the user identity', async () => {
+    const ipcMain = registerJira()
+
+    expect(
+      await ipcMain.invoke('jira:test', {
+        baseUrl: 'https://jira.example.com',
+        apiToken: 'token',
+      })
+    ).toEqual({ ok: true, displayName: 'Ada', accountId: 'acc-1' })
+  })
+
+  it('answers the notifications and the search with their payload', async () => {
+    const ipcMain = registerJira()
+
+    expect(await ipcMain.invoke('jira:notifications', { baseUrl: 'https://jira' })).toEqual({
+      ok: true,
+      notifications: [{ id: '1:2' }],
+    })
+    expect(
+      await ipcMain.invoke('jira:searchIssues', {
+        config: { baseUrl: 'https://jira' },
+        query: 'CLIN-1',
+      })
+    ).toEqual({ ok: true, results: [{ key: 'CLIN-1' }] })
+  })
+
+  it('keeps the soft error of the search beside the results', async () => {
+    const ipcMain = registerJira({
+      searchIssues: useCaseReturning({
+        results: [],
+        error: 'La tarea CLIN-9 no existe; se busca por texto.',
+      }),
+    })
+
+    expect(
+      await ipcMain.invoke('jira:searchIssues', {
+        config: { baseUrl: 'https://jira' },
+        query: 'CLIN-9',
+      })
+    ).toEqual({
+      ok: true,
+      results: [],
+      error: 'La tarea CLIN-9 no existe; se busca por texto.',
+    })
+  })
+
+  it('answers the copy preview with the issue data', async () => {
+    const ipcMain = registerJira()
+
+    expect(
+      await ipcMain.invoke('jira:issueCopyData', {
+        config: { baseUrl: 'https://jira' },
+        issueKey: 'CLIN-1',
+      })
+    ).toEqual({
+      ok: true,
+      issue: { key: 'CLIN-1' },
+      sections: [],
+      comments: [],
+      attachments: [],
+    })
+  })
+
+  it('never rejects across IPC when the client fails', async () => {
+    const ipcMain = registerJira({
+      getJiraUser: {
+        execute: async () => {
+          throw new Error('Jira respondio 401')
+        },
+      },
+    })
+
+    expect(await ipcMain.invoke('jira:test', { baseUrl: 'https://jira' })).toEqual({
+      ok: false,
+      error: 'Jira respondio 401',
     })
   })
 })
