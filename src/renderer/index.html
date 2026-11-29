@@ -767,18 +767,62 @@
         <div class="bugs-layout">
           <ul id="taskList" class="bug-list" aria-label="Tareas"></ul>
 
-          <div class="bug-detail">
+                    <div class="bug-detail">
             <p id="taskEmpty" class="bug-empty">Selecciona una tarea.</p>
             <div id="taskDetailBody" class="bug-detail-body hidden">
-              <label>
-                Titulo
-                <input id="taskTitleInput" type="text" maxlength="300" />
-              </label>
-              <p id="taskMeta" class="bug-meta"></p>
+              <div class="task-detail-header">
+                <input
+                  id="taskTitleInput"
+                  class="task-detail-title-input"
+                  type="text"
+                  maxlength="300"
+                  placeholder="Titulo de la tarea"
+                />
+                <p id="taskMeta" class="task-detail-meta"></p>
+                <div class="task-detail-actions">
+                  <button type="button" id="taskCopyIncidencesBtn" class="btn btn-secondary">
+                    Copiar arreglos
+                  </button>
+                  <button type="button" id="taskSaveBtn" class="btn btn-ghost">
+                    Guardar
+                  </button>
+                  <button type="button" id="taskArchiveBtn" class="btn btn-ghost">
+                    Archivar
+                  </button>
+                  <button type="button" id="taskDeleteBtn" class="btn btn-ghost btn-danger">
+                    Eliminar
+                  </button>
+                </div>
+              </div>
 
-              <div class="field">
-                <label for="taskIncidenceTitleInput">Nuevo arreglo</label>
-                <div class="link-row">
+              <div class="task-incidences-section">
+                <h3 class="task-incidences-heading">
+                  Arreglos
+                  <span id="taskIncidencesCount" class="task-incidences-count">0</span>
+                </h3>
+                <div
+                  id="taskIncidencesToolbar"
+                  class="task-incidences-actions-bar"
+                >
+                  <button
+                    type="button"
+                    id="taskToggleNewIncidenceBtn"
+                    class="btn btn-ghost"
+                  >
+                    + Nuevo arreglo
+                  </button>
+                </div>
+                <ul id="taskIncidenceList" class="task-incidence-list"></ul>
+                <p id="taskIncidenceEmpty" class="bug-list-empty hidden">
+                  Sin arreglos en esta tarea.
+                </p>
+              </div>
+
+              <div
+                id="taskNewIncidenceForm"
+                class="task-new-incidence-form hidden"
+              >
+                <div class="task-new-incidence-grid">
                   <input
                     id="taskIncidenceTitleInput"
                     type="text"
@@ -796,11 +840,12 @@
                 </div>
                 <textarea
                   id="taskIncidenceCodeInput"
-                  rows="2"
+                  rows="3"
                   placeholder="Fragmento de código o comando (opcional)"
                   autocomplete="off"
+                  spellcheck="false"
                 ></textarea>
-                <div class="field-head" style="margin-top: 6px;">
+                <div class="field-head">
                   <label for="taskIncidenceImageInput">Imágenes</label>
                   <span class="hint">Hasta 20 · 10 MB cada una</span>
                 </div>
@@ -816,126 +861,18 @@
                   hidden
                 />
                 <p id="taskIncidenceImageError" class="field-error hidden"></p>
-                <button
-                  type="button"
-                  id="taskIncidenceNewBtn"
-                  class="btn btn-secondary"
-                >
-                  Anadir arreglo
-                </button>
-              </div>
-
-              <h3 class="bug-section-title">Arreglos de la tarea</h3>
-              <ul id="taskIncidenceList" class="bug-list"></ul>
-              <p
-                id="taskIncidenceEmpty"
-                class="bug-list-empty hidden"
-              >
-                Sin arreglos en esta tarea.
-              </p>
-
-              <div class="task-new-incidence-section">
-                <button
-                  type="button"
-                  id="taskToggleNewIncidenceBtn"
-                  class="btn btn-ghost"
-                >
-                  + Nuevo arreglo
-                </button>
-              </div>
-
-              <div
-                id="taskNewIncidenceForm"
-                class="task-new-incidence-form hidden"
-              >
-                <div class="field">
-                  <label for="taskIncidenceTitleInput">Nuevo arreglo</label>
-                  <div class="link-row">
-                    <input
-                      id="taskIncidenceTitleInput"
-                      type="text"
-                      placeholder="Titulo del arreglo o mini-refactorizacion"
-                      autocomplete="off"
-                      maxlength="300"
-                    />
-                    <input
-                      id="taskIncidenceDetailsInput"
-                      type="text"
-                      placeholder="Detalles (opcional)"
-                      autocomplete="off"
-                      maxlength="20000"
-                    />
-                  </div>
-                  <textarea
-                    id="taskIncidenceCodeInput"
-                    rows="2"
-                    placeholder="Fragmento de código o comando (opcional)"
-                    autocomplete="off"
-                  ></textarea>
-                  <div class="field-head" style="margin-top: 6px;">
-                    <label for="taskIncidenceImageInput">Imágenes</label>
-                    <span class="hint">Hasta 20 · 10 MB cada una</span>
-                  </div>
-                  <div class="drop-zone" id="taskIncidenceDropZone">
-                    <div id="taskIncidenceImageStrip" class="image-strip"></div>
-                    <p id="taskIncidenceDropHint" class="drop-hint">Suelta imágenes o haz clic para elegir</p>
-                  </div>
-                  <input
-                    id="taskIncidenceImageInput"
-                    type="file"
-                    accept="image/png,image/jpeg,image/gif,image/webp"
-                    multiple
-                    hidden
-                  />
-                  <p id="taskIncidenceImageError" class="field-error hidden"></p>
-                  <button
-                    type="button"
-                    id="taskIncidenceNewBtn"
-                    class="btn btn-primary"
-                  >
-                    Anadir arreglo
+                <div class="task-new-incidence-footer">
+                  <button type="button" id="taskIncidenceNewBtn" class="btn btn-primary">
+                    Guardar arreglo
                   </button>
+                  <span class="hint">Esc cierra el formulario</span>
                 </div>
               </div>
 
-              <div class="bug-actions">
-                <button
-                  type="button"
-                  id="taskSaveBtn"
-                  class="btn btn-primary"
-                >
-                  Guardar cambios
-                </button>
-                <button
-                  type="button"
-                  id="taskCopyIncidencesBtn"
-                  class="btn btn-secondary"
-                >
-                  Copiar arreglos
-                </button>
-                <button
-                  type="button"
-                  id="taskArchiveBtn"
-                  class="btn btn-ghost"
-                >
-                  Archivar tarea
-                </button>
-                <button
-                  type="button"
-                  id="taskDeleteBtn"
-                  class="btn btn-ghost btn-danger"
-                >
-                  Eliminar tarea
-                </button>
-              </div>
               <div id="taskMessage" class="form-message"></div>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
-
-    <div id="taskImageViewer" class="modal-overlay hidden">
+<div id="taskImageViewer" class="modal-overlay hidden">
       <div class="modal modal-image-viewer">
         <button id="imageViewerClose" class="icon-btn" type="button" title="Cerrar">✕</button>
         <div class="image-viewer-content">

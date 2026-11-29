@@ -1429,6 +1429,91 @@ input[readonly] {
   background: var(--red-bg);
 }
 
+/* Task detail header: title + primary actions, always visible. */
+.task-detail-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.task-detail-title-input {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.task-detail-meta {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-subtle);
+}
+
+.task-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Arreglos section: the main content of the screen. */
+.task-incidences-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.task-incidences-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.task-incidences-count {
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--surface-active);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-subtle);
+}
+
+.task-incidence-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.task-new-incidence-form {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #10131b;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.task-new-incidence-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.task-new-incidence-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 /* Task incidence cards (arreglos de tarea) inside the task detail. */
 .task-incidences-actions-bar {
   display: flex;

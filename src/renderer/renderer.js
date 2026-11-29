@@ -146,6 +146,9 @@ const els = {
   taskArchiveBtn: document.getElementById('taskArchiveBtn'),
   taskDeleteBtn: document.getElementById('taskDeleteBtn'),
   taskMessage: document.getElementById('taskMessage'),
+  taskNewIncidenceForm: document.getElementById('taskNewIncidenceForm'),
+  taskToggleNewIncidenceBtn: document.getElementById('taskToggleNewIncidenceBtn'),
+  taskIncidencesCount: document.getElementById('taskIncidencesCount'),
   imageViewer: document.getElementById('taskImageViewer'),
   imageViewerClose: document.getElementById('imageViewerClose'),
   imageViewerImg: document.getElementById('imageViewerImg'),
@@ -2795,6 +2798,19 @@ function setupTaskView() {
     }
   });
 
+  // Esc cierra el formulario de nuevo arreglo sin perder el modal.
+  document.addEventListener('keydown', (event) => {
+    if (
+      event.key === 'Escape' &&
+      !els.taskNewIncidenceForm.classList.contains('hidden') &&
+      !els.tasksModal.classList.contains('hidden')
+    ) {
+      event.preventDefault();
+      els.taskNewIncidenceForm.classList.add('hidden');
+      els.taskToggleNewIncidenceBtn.textContent = '+ Nuevo arreglo';
+    }
+  });
+
   els.taskToggleNewIncidenceBtn.addEventListener('click', () => {
     const hidden = els.taskNewIncidenceForm.classList.contains('hidden');
     if (hidden) {
@@ -3298,19 +3314,12 @@ async function loadTaskIncidences(taskId) {
   }
   els.taskIncidenceEmpty.classList.add('hidden');
 
-  // Barra de acciones superior: copiar todos los arreglos de la tarea.
-  const actionsBar = document.createElement('div');
-  actionsBar.className = 'task-incidences-actions-bar';
-
-  const copyAllBtn = document.createElement('button');
-  copyAllBtn.type = 'button';
-  copyAllBtn.className = 'btn btn-secondary';
-  copyAllBtn.textContent = 'Copiar arreglos de esta tarea';
-  copyAllBtn.title = 'Copia los arreglos de esta tarea al portapapeles para pasar a la IA';
-  copyAllBtn.addEventListener('click', () => copyTaskIncidences());
-  actionsBar.appendChild(copyAllBtn);
-
-  els.taskIncidenceList.appendChild(actionsBar);
+  // Contador de arreglos junto al encabezado de la seccion.
+  const pendingCount = incidences.filter((item) => !item.done).length;
+  els.taskIncidencesCount.textContent =
+    incidences.length === 1
+      ? '1'
+      : incidences.length + ' (' + pendingCount + ' pendientes)';
 
   for (const incidence of incidences) {
     const fullId = taskId + '/' + incidence.id;
