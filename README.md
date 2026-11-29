@@ -6,7 +6,7 @@ desTajo (antes **NotiJira**) es una aplicación de escritorio para Windows con h
 
 Hasta la versión 1.2.0 la aplicación se llamó **NotiJira**. A partir de la versión 2.0.0, la aplicación pasa a ser **desTajo** y los instaladores se publican como `desTajo-Setup-<versión>.exe` y `desTajo-<versión>.exe`.
 
-[Descargar desTajo v2.2.3 en GitHub](https://github.com/jlozanoDev/destajo/releases/tag/v2.2.3). En **Assets**, elige `desTajo-Setup-2.2.3.exe` para instalar o `desTajo-2.2.3.exe` para usar la versión portable.
+[Descargar desTajo v2.3.0 en GitHub](https://github.com/jlozanoDev/destajo/releases/tag/v2.3.0). En **Assets**, elige `desTajo-Setup-2.3.0.exe` para instalar o `desTajo-2.3.0.exe` para usar la versión portable. La página de la [última versión](https://github.com/jlozanoDev/destajo/releases/latest) siempre apunta a la release más reciente.
 
 ## Ruta rápida
 
@@ -21,7 +21,7 @@ Desde ese momento la app revisa tus menciones cada 5 minutos y muestra una notif
 
 ## Requisitos
 
-- Node.js 18 o superior, solo para desarrollo. La app empaquetada no lo necesita.
+- Node.js `^20.19.0` o `>=22.12.0`, solo para desarrollo. La app empaquetada no lo necesita. Es el requisito de Vite 8 y electron-vite 6: con Node 18 el `npm install` y el build fallan.
 - Jira Cloud con un API token, o Jira Server/Data Center con un Personal Access Token.
 
 ## Autenticación
@@ -122,9 +122,11 @@ El atajo es configurable: en **Configuracion → Captura rapida** pulsas la comb
 
 ## Generar el instalador
 
-`npm run dist` genera en `dist/` el instalador `desTajo Setup <versión>.exe` (NSIS, asistido y por usuario), el blockmap `desTajo Setup <versión>.exe.blockmap`, la versión portable `desTajo <versión>.exe` y el metadato `latest.yml`. Antes de compilarlo, actualiza `version` en `package.json` y `package-lock.json`.
+`npm run dist` genera en `dist/` el instalador `desTajo Setup <versión>.exe` (NSIS, asistido y por usuario), el blockmap `desTajo Setup <versión>.exe.blockmap`, la versión portable `desTajo <versión>.exe` y el metadato `latest.yml`. La versión se sube con `npm version <major|minor|patch>`: actualiza `package.json` y `package-lock.json`, crea el commit `chore(release): <versión>` y el tag `v<versión>`.
 
-Al subir esos archivos a una release de GitHub, renómbralos con guiones: `desTajo-Setup-<versión>.exe`, `desTajo-Setup-<versión>.exe.blockmap` y `desTajo-<versión>.exe`. GitHub sustituye los espacios por puntos al subir un archivo, y `latest.yml` guarda el nombre del instalador con guiones: si no coinciden, el actualizador busca un archivo que no existe y la actualización falla. Sube también `latest.yml` en la misma release: es el archivo que el proveedor de GitHub lee para saber qué versión hay disponible.
+`npm run dist -- --publish always` compila y publica en un solo paso: electron-builder crea la release **en borrador** de GitHub, sube los cuatro archivos con los nombres con guiones (`desTajo-Setup-<versión>.exe`, `desTajo-<versión>.exe`, el blockmap y `latest.yml`) y necesita el token en `GH_TOKEN`. La release queda en borrador y hay que publicarla aparte, por ejemplo con `gh release edit v<versión> --draft=false --latest --title "desTajo v<versión>"`: electron-builder la nombra solo con el número de versión.
+
+Si subes los archivos a mano, renómbralos con guiones: GitHub sustituye los espacios por puntos al subir un archivo, y `latest.yml` guarda el nombre del instalador con guiones. Si no coinciden, el actualizador busca un archivo que no existe y la actualización falla.
 
 En Windows hay **un requisito del sistema**: al preparar sus herramientas, electron-builder extrae un archivador que contiene enlaces simbólicos. Si tu usuario no tiene privilegio para crearlos, el build falla siempre con:
 
@@ -145,10 +147,12 @@ La app usa `electron-updater`. Si el campo **URL de actualizaciones** de la conf
 
 Para publicar una versión:
 
-1. Sube la versión en `package.json` y `package-lock.json`.
-2. Ejecuta `npm run dist`.
-3. Publica en la release de GitHub los cuatro archivos de `dist/`, renombrados con guiones: `desTajo-Setup-<versión>.exe`, `desTajo-<versión>.exe`, `desTajo-Setup-<versión>.exe.blockmap` y `latest.yml`.
-4. `latest.yml` es imprescindible: sin él el proveedor de GitHub no encuentra los metadatos de la versión y la comprobación falla.
+1. `npm version minor` (o `major`/`patch`): sube la versión en `package.json` y `package-lock.json`, crea el commit `chore(release): <versión>` y el tag `v<versión>`.
+2. `git push origin main --follow-tags`.
+3. Con `GH_TOKEN` en el entorno, ejecuta `npm run dist -- --publish always`: compila el instalador, la versión portable, el blockmap y `latest.yml`, crea la release en borrador y sube los cuatro archivos.
+4. Publica el borrador: `gh release edit v<versión> --draft=false --latest --title "desTajo v<versión>"`.
+5. `latest.yml` es imprescindible: sin él el proveedor de GitHub no encuentra los metadatos de la versión y la comprobación falla.
+6. Actualiza el enlace de **Descargar** en este README: es el primero que se queda viejo.
 
 Para probarlo en local, `npm run serve:dist` expone esa carpeta en `http://localhost:8080/`; basta con apuntar el campo **URL de actualizaciones** a esa dirección.
 
@@ -156,7 +160,7 @@ Para probarlo en local, `npm run serve:dist` expone esa carpeta en `http://local
 
 | Ruta | Contenido |
 | --- | --- |
-| `src/main/index.js` | Proceso principal: ventana, bandeja, actualizador y composición de las capas |
+| `src/main/index.js` | Composition root: ventana, bandeja, ventana de captura y `app:version`; cablea las capas y no contiene reglas de negocio |
 | `src/preload/` | Puentes tipados `window.api` de la ventana principal y de la de captura |
 | `src/renderer/` | Interfaz: `index.html`, `renderer.js`, `styles.css` |
 | `src/renderer/capture/` | Ventana de captura de incidencias, con su propio puente |
@@ -164,7 +168,7 @@ Para probarlo en local, `npm run serve:dist` expone esa carpeta en `http://local
 | `src/domain/entities/` | Reglas puras: URLs, atajos, incidencias, issues, notificaciones, diffs |
 | `src/application/` | Casos de uso, servicios y puertos (interfaces) de la aplicación |
 | `src/interface-adapters/ipc/` | Adaptadores que traducen cada canal IPC a un caso de uso |
-| `src/frameworks/` | Drivers concretos: repositorios JSON y clientes de Jira, GitLab y GitHub |
+| `src/frameworks/` | Drivers concretos: repositorios JSON, clientes de Jira, GitLab y GitHub, y adaptadores de Electron (portapapeles, atajos, notificaciones, enlaces, actualizador) |
 | `assets/` | Iconos y el SVG de origen |
 | `scripts/` | Servidor de actualizaciones, generador de iconos y regresiones `check:*` |
 | `tests/` | Pruebas de Vitest (`unit/`, `integration/`) y de Playwright (`e2e/`) |
@@ -180,10 +184,12 @@ dominio  ←  aplicación  ←  adaptadores de interfaz  ←  frameworks y drive
 - El **dominio** (`src/domain/entities/`) contiene solo reglas puras: no importa Electron, Node.js, el sistema de archivos, la red ni una interfaz de usuario.
 - La **aplicación** (`src/application/`) contiene los casos de uso y los puertos que declaran qué necesita del exterior; nunca conoce un driver concreto.
 - Los **adaptadores de interfaz** (`src/interface-adapters/ipc/`) son el único sitio que conoce un canal IPC.
-- Los **frameworks y drivers** (`src/frameworks/`) implementan esos puertos: los repositorios JSON y los clientes de Jira, GitLab y GitHub.
+- Los **frameworks y drivers** (`src/frameworks/`) implementan esos puertos: los repositorios JSON, los clientes de Jira, GitLab y GitHub y los adaptadores de Electron. Son la única capa que habla con el sistema operativo, y lo hace por un solo punto: `ElectronShellPort` es el único sitio del código que llama a `shell.openExternal` y a `shell.openPath`, y decide qué se permite (solo URLs `http`/`https` y solo carpetas dentro de la raíz de incidencias).
 - El **proceso principal** (`src/main/index.js`) solo cablea las capas.
 
 Toda la comunicación entre `main` y `renderer` pasa por contratos tipados en `src/shared/contracts/ipc.ts` y por el `contextBridge` del preload, de modo que el renderer nunca toca `fs`, `fetch` ni APIs de Electron.
+
+Las capas limpias son CommonJS con tipos JSDoc (`tsconfig.clean.json` con `checkJs` estricto); los contratos y el preload son TypeScript. No se convierten a ESM: el arnés headless carga el proceso principal con un stub de `electron` en CommonJS.
 
 ## Limitaciones conocidas
 

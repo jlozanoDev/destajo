@@ -323,3 +323,11 @@ The version is a minor bump, `2.2.5` → `2.3.0`: the application behaves the sa
 One cosmetic inconsistency worth recording: `npm version` substituted the message placeholder with the bare version, so the commit reads `chore(release): 2.3.0` while the previous releases read `chore(release): v2.2.5`. The tag is correct and the release is correct; rewriting a published commit to add one character was not worth it.
 
 Observed evidence: PR #8 merged, `main` at `ada6c4b`, tag `v2.3.0` on the remote, release `desTajo v2.3.0` published (not a draft, marked latest) with `desTajo-Setup-2.3.0.exe` (74 897 KB), `desTajo-2.3.0.exe` (74 672 KB), the blockmap and `latest.yml` announcing `2.3.0`.
+
+### L20 — 2026-11-29 — The README, read as a user would read it
+
+The user asked for the README to be updated ("actualiza el readme"). Three of its statements were wrong, not just old.
+
+The download link pointed to `v2.2.3` while `v2.3.0` was published. The requirements said "Node.js 18 o superior", but Vite 8 and electron-vite 6 declare `^20.19.0 || >=22.12.0`: a user on Node 18 would have installed the project and hit a failure the README told them was fine. And the release instructions described a manual upload of renamed files, while `npm run dist -- --publish always` publishes the hyphenated names itself, creates the release as a draft and needs a second step to publish it: the documentation described a process that no longer existed and hid the one that does.
+
+The update also corrected the composition root description (it is no longer "window, tray, updater and composition": it is window, tray, capture window and `app:version`), the frameworks row (Electron adapters were missing) and the architecture section, which now states the single door to the operating system and the CommonJS-with-JSDoc rule for the clean layers. The release checklist gained its last step: update the download link in the README, the first thing that goes stale.
