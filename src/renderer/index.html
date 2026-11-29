@@ -33,6 +33,19 @@
           <span id="bugsCount" class="btn-badge hidden">0</span>
         </button>
         <button
+          id="tasksBtn"
+          class="btn btn-secondary btn-icon"
+          title="Tareas"
+          aria-label="Tareas"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M3 4v16h18V4H3zm19 2h-6.5l-5.5-5.5-1.41 1.41L11.09 10l-4.29-4.29-1.41 1.41L7.59 10l-4.29 4.29L3 15.25V20h18v-4.75zM13 6v12h-7V6l5 3z"
+            />
+          </svg>
+          <span id="tasksCount" class="btn-badge hidden">0</span>
+        </button>
+        <button
           id="searchBtn"
           class="btn btn-secondary btn-icon"
           disabled
@@ -684,6 +697,101 @@
                 </button>
               </div>
               <div id="bugMessage" class="form-message"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tasksModal" class="modal-overlay hidden">
+      <div class="modal modal-tasks">
+        <div class="tasks-header">
+          <h2>Tareas</h2>
+          <div class="spacer"></div>
+          <input
+            id="taskNewTitleInput"
+            type="text"
+            placeholder="Titulo de la nueva tarea"
+            autocomplete="off"
+            maxlength="300"
+          />
+          <button type="button" id="taskNewBtn" class="btn btn-primary">
+            Nueva tarea
+          </button>
+          <button type="button" id="tasksCloseBtn" class="btn btn-ghost">
+            Cerrar
+          </button>
+        </div>
+
+        <div class="filter-tabs" role="tablist">
+          <button type="button" id="taskTabActive" class="filter-tab active" data-task-filter="active">
+            Activas <span class="filter-count" id="taskCountActive">0</span>
+          </button>
+          <button type="button" id="taskTabArchived" class="filter-tab" data-task-filter="archived">
+            Archivadas <span class="filter-count" id="taskCountArchived">0</span>
+          </button>
+          <button type="button" id="taskTabAll" class="filter-tab" data-task-filter="all">
+            Todas <span class="filter-count" id="taskCountAll">0</span>
+          </button>
+        </div>
+
+        <input
+          id="taskSearch"
+          class="task-search"
+          type="text"
+          placeholder="Buscar tarea por titulo"
+          autocomplete="off"
+        />
+
+        <div class="tasks-layout">
+          <ul id="taskList" class="task-list" aria-label="Tareas"></ul>
+
+          <div class="task-detail">
+            <p id="taskEmpty" class="task-empty">Selecciona una tarea.</p>
+            <div id="taskDetailBody" class="task-detail-body hidden">
+              <label>
+                Titulo
+                <input id="taskTitleInput" type="text" maxlength="300" />
+              </label>
+              <p id="taskMeta" class="task-meta"></p>
+              <div class="task-incidences-head">
+                <span class="task-section-title">Arreglos pendientes</span>
+                <button type="button" id="taskIncidenceNewBtn" class="btn btn-ghost">
+                  Anadir arreglo
+                </button>
+              </div>
+              <div class="task-incidence-new">
+                <input
+                  id="taskIncidenceTitleInput"
+                  type="text"
+                  placeholder="Titulo del arreglo o mini-refactorizacion"
+                  autocomplete="off"
+                  maxlength="300"
+                />
+                <input
+                  id="taskIncidenceDetailsInput"
+                  type="text"
+                  placeholder="Detalles (opcional)"
+                  autocomplete="off"
+                  maxlength="20000"
+                />
+              </div>
+              <ul id="taskIncidenceList" class="task-incidence-list"></ul>
+              <p id="taskIncidenceEmpty" class="task-incidence-empty hidden">
+                Sin arreglos en esta tarea.
+              </p>
+              <div class="task-actions">
+                <button type="button" id="taskSaveBtn" class="btn btn-primary">
+                  Guardar cambios
+                </button>
+                <button type="button" id="taskArchiveBtn" class="btn btn-ghost">
+                  Archivar tarea
+                </button>
+                <button type="button" id="taskDeleteBtn" class="btn btn-ghost btn-danger">
+                  Eliminar tarea
+                </button>
+              </div>
+              <div id="taskMessage" class="form-message"></div>
             </div>
           </div>
         </div>

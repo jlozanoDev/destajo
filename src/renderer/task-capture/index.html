@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:;"
+    />
+    <title>Capturar tarea</title>
+    <link rel="stylesheet" href="task-capture.css" />
+  </head>
+  <body>
+    <header class="capture-header">
+      <div>
+        <span class="eyebrow">DESARROLLO</span>
+        <span class="capture-title">Apuntar tarea</span>
+      </div>
+      <button id="closeBtn" class="icon-btn" type="button" title="Cerrar ventana">✕</button>
+    </header>
+
+    <main class="capture-body">
+      <section class="task-picker">
+        <label for="taskSelect">Tarea vinculada</label>
+        <select id="taskSelect">
+          <option value="">Cargando tareas…</option>
+        </select>
+        <div id="newTaskPanel" class="new-task-panel hidden">
+          <input id="newTaskTitle" type="text" maxlength="300" placeholder="Título de la tarea" autocomplete="off" />
+          <button id="createTaskBtn" class="secondary-btn" type="button">Crear tarea</button>
+        </div>
+      </section>
+
+      <section id="capturePanel" class="capture-panel hidden">
+        <div class="section-heading">
+          <span class="section-mark">+</span>
+          <h1>Nueva incidencia de tarea</h1>
+        </div>
+
+        <div class="field">
+          <label for="titleInput">Título</label>
+          <input id="titleInput" type="text" maxlength="300" autocomplete="off" spellcheck="false" />
+          <p id="titleError" class="field-error hidden"></p>
+        </div>
+
+        <div class="field">
+          <label for="detailsInput">Detalles</label>
+          <textarea id="detailsInput" rows="2" placeholder="Anota el ajuste o arreglo pendiente"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="linkInput">Enlaces</label>
+          <div class="link-row">
+            <input id="linkInput" type="text" placeholder="Pega una URL relacionada" autocomplete="off" />
+            <button id="addLinkBtn" class="secondary-btn" type="button">Añadir</button>
+          </div>
+          <div id="linkChips" class="chip-list"></div>
+          <p id="linkError" class="field-error hidden"></p>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="imageInput">Imágenes</label>
+            <span class="hint">Hasta 20 · 10 MB cada una</span>
+          </div>
+          <div id="dropZone" class="drop-zone">
+            <div id="imageStrip" class="image-strip"></div>
+            <p id="dropHint" class="drop-hint">Suelta imágenes o haz clic para elegir</p>
+          </div>
+          <input id="imageInput" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden />
+          <p id="imageError" class="field-error hidden"></p>
+        </div>
+
+        <button id="saveBtn" class="primary-btn save-btn" type="button">Guardar incidencia</button>
+      </section>
+
+      <section id="incidencesPanel" class="incidences-panel hidden">
+        <div class="section-heading">
+          <span class="section-mark checklist-mark">✓</span>
+          <h2>Incidencias de esta tarea</h2>
+        </div>
+        <ul id="incidenceList" class="incidence-list"></ul>
+        <p id="emptyIncidences" class="empty-state">Aún no hay incidencias para esta tarea.</p>
+      </section>
+    </main>
+
+    <footer class="capture-footer">
+      <span id="statusText" class="status-text" role="status" aria-live="polite"></span>
+      <button id="footerCloseBtn" class="secondary-btn" type="button">Cerrar</button>
+    </footer>
+
+    <script type="module" src="task-capture.js"></script>
+  </body>
+</html>
