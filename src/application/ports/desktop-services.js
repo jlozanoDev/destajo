@@ -9,6 +9,10 @@
  *   Opens an external URL and answers whether it was opened. It only opens
  *   `http` and `https` URLs, so every caller shares the same rule and a
  *   rejected URL never reaches the operating system.
+ * @property {(folderPath: string) => Promise<boolean>} openPath
+ *   Opens a folder in the file explorer and answers whether it was opened. It
+ *   only opens folders inside the allowed root of the application, so a path
+ *   that comes from anywhere else never reaches the operating system.
  *
  * @typedef {Object} UpdaterPort
  * @property {(updateUrl: string) => void} configureFeed

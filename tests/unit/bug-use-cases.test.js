@@ -13,6 +13,7 @@ const {
   GetBugContext,
   GetBugDraft,
   ListBugs,
+  OpenBugFolder,
   RemoveBugImage,
   SaveBugDraft,
   UpdateBug,
@@ -362,6 +363,53 @@ describe('bug drafts', () => {
 
     new ClearBugDraft(repository).execute()
     expect(repository.draft).toBeNull()
+  })
+})
+
+describe('OpenBugFolder use case', () => {
+  it('opens the folder of the bug through the shell port', async () => {
+    const opened = []
+    const useCase = new OpenBugFolder({
+      repository: { ensureFolder: (id) => `C:/bugs/${id}` },
+      shell: {
+        openPath: async (folder) => {
+          opened.push(folder)
+          return true
+        },
+      },
+    })
+
+    await expect(useCase.execute('b-20261128120000-abcd')).resolves.toBe(true)
+    expect(opened).toEqual(['C:/bugs/b-20261128120000-abcd'])
+  })
+
+  it('opens nothing when the repository rejects the identifier', async () => {
+    const opened = []
+    const useCase = new OpenBugFolder({
+      repository: {
+        ensureFolder: () => {
+          throw new Error('Incidencia no valida')
+        },
+      },
+      shell: {
+        openPath: async (folder) => {
+          opened.push(folder)
+          return true
+        },
+      },
+    })
+
+    await expect(useCase.execute('nope')).rejects.toThrow('Incidencia no valida')
+    expect(opened).toEqual([])
+  })
+
+  it('reports that the folder was not opened', async () => {
+    const useCase = new OpenBugFolder({
+      repository: { ensureFolder: () => 'C:/bugs/b-1' },
+      shell: { openPath: async () => false },
+    })
+
+    await expect(useCase.execute('b-1')).resolves.toBe(false)
   })
 })
 

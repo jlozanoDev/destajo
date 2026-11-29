@@ -9,6 +9,7 @@
  * @typedef {import('../../application/use-cases/bug-use-cases').GetBugContext} GetBugContext
  * @typedef {import('../../application/use-cases/bug-use-cases').GetBugDraft} GetBugDraft
  * @typedef {import('../../application/use-cases/bug-use-cases').ListBugs} ListBugs
+ * @typedef {import('../../application/use-cases/bug-use-cases').OpenBugFolder} OpenBugFolder
  * @typedef {import('../../application/use-cases/bug-use-cases').ReadBugImage} ReadBugImage
  * @typedef {import('../../application/use-cases/bug-use-cases').RemoveBugImage} RemoveBugImage
  * @typedef {import('../../application/use-cases/bug-use-cases').SaveBugDraft} SaveBugDraft
@@ -35,7 +36,7 @@
  * @param {SaveBugDraft} dependencies.saveBugDraft
  * @param {ClearBugDraft} dependencies.clearBugDraft
  * @param {GetBugContext} dependencies.getBugContext
- * @param {(id: string) => Promise<void>} dependencies.openBugFolder
+ * @param {OpenBugFolder} dependencies.openBugFolder
  * @param {() => void} dependencies.openCaptureWindow
  * @param {() => void} dependencies.closeCaptureWindow
  * @returns {void}
@@ -152,7 +153,8 @@ function registerBugHandlers(dependencies) {
 
   ipcMain.handle('bugs:openFolder', async (_event, payload) => {
     try {
-      await openBugFolder(payload && payload.id);
+      const opened = await openBugFolder.execute(payload && payload.id);
+      if (!opened) return { ok: false, error: 'No se pudo abrir la carpeta' };
       return { ok: true };
     } catch (err) {
       return { ok: false, error: errorMessage(err) };

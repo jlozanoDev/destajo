@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import path from 'node:path'
 import { ElectronNotifierPort } from '../../src/frameworks/electron/electron-notifier-port.js'
 import { ElectronShellPort } from '../../src/frameworks/electron/electron-shell-port.js'
 import { ElectronUpdaterPort } from '../../src/frameworks/electron/electron-updater-port.js'
@@ -157,6 +158,46 @@ describe('Electron shell port', () => {
     await expect(port.openExternal('javascript:alert(1)')).resolves.toBe(false)
     await expect(port.openExternal('not a url')).resolves.toBe(false)
     expect(opened).toEqual([])
+  })
+
+  it('opens only folders inside the allowed root', async () => {
+    const root = path.resolve('/tmp/destajo-bugs')
+    const opened = []
+    const port = new ElectronShellPort({
+      shell: {
+        openExternal: async (url) => {
+          opened.push(url)
+        },
+        openPath: async (folder) => {
+          opened.push(folder)
+          return ''
+        },
+      },
+      openPathRoot: root,
+    })
+
+    const inside = path.join(root, 'b-20261128120000-abcd')
+    await expect(port.openPath(inside)).resolves.toBe(true)
+    expect(opened).toEqual([inside])
+
+    await expect(port.openPath(path.resolve('/tmp/destajo-other'))).resolves.toBe(false)
+    await expect(port.openPath(path.join(root, '..', 'evil'))).resolves.toBe(false)
+    await expect(port.openPath(root)).resolves.toBe(false)
+    await expect(port.openPath('')).resolves.toBe(false)
+    expect(opened).toEqual([inside])
+  })
+
+  it('reports that the folder could not be opened by the system', async () => {
+    const root = path.resolve('/tmp/destajo-bugs')
+    const port = new ElectronShellPort({
+      shell: {
+        openExternal: async () => {},
+        openPath: async () => 'no se pudo abrir la carpeta',
+      },
+      openPathRoot: root,
+    })
+
+    await expect(port.openPath(path.join(root, 'b-1'))).resolves.toBe(false)
   })
 })
 

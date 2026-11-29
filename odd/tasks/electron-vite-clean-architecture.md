@@ -110,6 +110,19 @@ Acceptance criteria:
 - The application has a single place where `shell.openExternal` is called, and the URL is validated there.
 - The `shell:openExternal` channel keeps answering `true` or `false` exactly as before.
 
+### S9 — The operating system is reached through one adapter
+
+The raw Electron shell must not reach the application code: every effect on the operating system goes through a port that decides what is allowed.
+
+- Quote: "Mete tambien openPath detras de un port" — the user, asking for the folder opening to follow the same door as the links.
+- Quote (repository rule, `AGENTS.md`): "The dependency direction never turns back" and "`src/main/index.js` wires the layers together. If a rule about Jira, GitLab, GitHub, the bug inbox or the configuration appears there, it belongs in the domain or in a use case."
+
+Acceptance criteria:
+
+- The application has a single place where `shell.openPath` is called, and it refuses any folder outside the root of the bug inbox.
+- Opening the folder of a bug is a use case, not an inline function in the composition root.
+- The `bugs:openFolder` channel keeps answering `{ ok: true }` when the folder was opened and `{ ok: false, error }` when it was not.
+
 ## Tasks
 
 | ID | Specs | Route | Description | Status | Commit / evidence |
@@ -124,6 +137,7 @@ Acceptance criteria:
 | T8 | S5 | inline | Update AGENTS.md, .opencode/instructions.md, and README.md for the new architecture and commands. | done | `AGENTS.md`, `.opencode/instructions.md` and `README.md` describe the electron-vite commands, the clean architecture layers, the typed IPC contract, the Tailwind tokens and the new test suites |
 | T9 | S1, S2, S3, S4, S5, S6 | inline | Run typecheck, complete test suites, existing checks, production build, package, and manual smoke verification. | done | typecheck green over the three TypeScript projects and the JSDoc clean layers, 222 Vitest tests, 10/10 legacy checks (182 assertions), coverage 84.33% statements / 70.88% branches / 88.39% functions / 86.74% lines, build and pack green, and the packaged binary smoke-launched with an isolated profile — 12 work-unit commits on the branch, no push and no pull request |
 | T10 | S8 | inline | Validate every external URL through a single door before it reaches the operating system. | done | `ElectronShellPort` owns the rule, the notifier and the IPC channel share it, 2 new tests pin the rejection of unsafe URLs — 224 Vitest tests, 10/10 legacy checks, typecheck, build, coverage 85.16% statements and 8/8 Playwright green |
+| T11 | S9 | inline | Put `shell.openPath` behind a port and turn the folder opening into a use case. | done | `ElectronShellPort.openPath` only opens folders inside the bug inbox root, `OpenBugFolder` replaces the inline function of the composition root, 6 new tests pin the containment and the refused opening — 230 Vitest tests, 10/10 legacy checks, typecheck, build, coverage 85.96% statements and 8/8 Playwright green |
 
 Route declaration: all units run inline because each unit depends on the shared contracts and composition seams established by the preceding unit; no two independent units have disjoint, concurrently writable surfaces. The read-only mapping delegation was attempted but unavailable in this runtime, so the parent used the repository CodeGraph index plus bounded reads and recorded the evidence in this document.
 
@@ -285,3 +299,15 @@ Observed evidence: the RED was observed before the fix (three failing tests, one
 One thing left open on purpose: `src/main/index.js` still calls `shell.openPath` directly to open the folder of a bug. That path is not a URL: the repository builds it from an identifier it validates and from the folder it created, so the risk is not comparable. It is recorded here instead of being changed silently.
 
 Risk: item 2 (security: the guard that decides which URLs may reach the operating system). The verification is inline and complete, following the standing user preference recorded in L6 for this feature: the focused RED and GREEN, the whole suite, the ten legacy nets, the typecheck, the build, the coverage and the E2E suite.
+
+### L18 — 2026-11-29 — T11: the folder opening follows the same door
+
+The user asked for the folder opening to follow the same door as the links: "Mete tambien openPath detras de un port". L17 left it open on purpose, and this unit closes it.
+
+The composition root no longer touches the operating system. `ElectronShellPort` grew a second rule, `openPath`, and it is now the only place in the application that calls `shell.openPath` as well as `shell.openExternal`. The rule is a containment: the port receives the root of the bug inbox and refuses every folder that is not strictly inside it. A path that escapes with `..`, a sibling directory, the root itself and an empty string are all rejected before anything reaches the system. The port also translates the answer of Electron, which resolves with an empty string when it opened the path and with the reason when it did not, into the boolean that the rest of the application understands.
+
+Opening the folder of a bug is now a use case, `OpenBugFolder`, in `src/application/use-cases/bug-use-cases.js`: the repository validates the identifier and creates the folder, and the port decides whether the operating system may open it. The inline function `openBugFolder` disappeared from `src/main/index.js` (495 lines before this unit, 496 after: the composition root gains a port and a use case, and loses the rule it used to hold), and the IPC handler calls the use case instead of a callback. The channel answers `{ ok: true }` when the folder was opened and `{ ok: false, error: 'No se pudo abrir la carpeta' }` when it was refused, so a refusal is now visible to the renderer instead of being an indistinguishable success.
+
+Observed evidence: the RED was observed before the implementation (six failing tests: the use case did not exist, the port had no `openPath` and the channel still called the old callback), then GREEN: 230 Vitest tests, the ten legacy checks green with their 182 assertions, `npm run typecheck` green, the build green, the coverage at 85.96% statements, 73.30% branches, 89.52% functions and 87.73% lines, and the 8 Playwright Electron tests green. A grep over `src/` confirms the guarantee: the only two calls to the raw Electron shell are the two inside `electron-shell-port.js`.
+
+Risk: item 2 (security: the guard that decides what the operating system is allowed to do) and item 3 (the `bugs:openFolder` channel is a contract the renderer consumes, and its shape is now explicit about a refused opening). The verification is inline and complete, following the standing user preference recorded in L6.

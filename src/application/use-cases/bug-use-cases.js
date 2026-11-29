@@ -454,6 +454,32 @@ class GetBugContext {
   }
 }
 
+/**
+ * Opens the folder of a bug in the file explorer. The repository validates
+ * the identifier and creates the folder, and the shell port decides whether
+ * the folder may be handed to the operating system.
+ */
+class OpenBugFolder {
+  /**
+   * @param {Object} dependencies
+   * @param {import('../ports/bug-repository').BugRepository} dependencies.repository
+   * @param {import('../ports/desktop-services').ShellPort} dependencies.shell
+   */
+  constructor({ repository, shell }) {
+    this.repository = repository;
+    this.shell = shell;
+  }
+
+  /**
+   * @param {string} id
+   * @returns {Promise<boolean>} true when the folder was opened
+   */
+  async execute(id) {
+    const folder = this.repository.ensureFolder(id);
+    return this.shell.openPath(folder);
+  }
+}
+
 module.exports = {
   AddBugImage,
   BuildBugMarkdown,
@@ -465,6 +491,7 @@ module.exports = {
   GetBugContext,
   GetBugDraft,
   ListBugs,
+  OpenBugFolder,
   ReadBugImage,
   RemoveBugImage,
   SaveBugDraft,

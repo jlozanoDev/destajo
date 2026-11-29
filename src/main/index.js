@@ -37,6 +37,7 @@ const {
   GetBugContext,
   GetBugDraft,
   ListBugs,
+  OpenBugFolder,
   ReadBugImage,
   RemoveBugImage,
   SaveBugDraft,
@@ -158,9 +159,8 @@ let captureWindow = null;
 let tray = null;
 let isQuitting = false;
 
-const bugRepository = new JsonBugRepository(
-  path.join(app.getPath('userData'), 'bugs')
-);
+const bugsRoot = path.join(app.getPath('userData'), 'bugs');
+const bugRepository = new JsonBugRepository(bugsRoot);
 const clipboardPort = new ElectronClipboardPort(clipboard);
 
 const copyFileSystem = new NodeFileSystemPort();
@@ -200,12 +200,17 @@ const getBugContext = new GetBugContext({ issueContext, clipboard: clipboardPort
 // Servicios de escritorio (portapapeles, enlaces, notificaciones y updates)
 // ---------------------------------------------------------------------------
 
-const shellPort = new ElectronShellPort({ shell });
+const shellPort = new ElectronShellPort({ shell, openPathRoot: bugsRoot });
 
 const notifier = new ElectronNotifierPort({
   Notification,
   shellPort,
   iconPath: path.join(__dirname, '..', '..', 'assets', 'icon.png'),
+});
+
+const openBugFolder = new OpenBugFolder({
+  repository: bugRepository,
+  shell: shellPort,
 });
 
 /**
@@ -225,10 +230,6 @@ const updater = new ElectronUpdaterPort({
   notify: notifier,
   updateUrl: storedUpdateUrl(),
 });
-
-async function openBugFolder(id) {
-  await shell.openPath(bugRepository.ensureFolder(id));
-}
 
 function showMainWindow() {
   if (!mainWindow || mainWindow.isDestroyed()) {

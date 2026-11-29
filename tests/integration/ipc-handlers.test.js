@@ -95,7 +95,7 @@ describe('bug inbox IPC adapter', () => {
       saveBugDraft: useCaseReturning({ saved: true }),
       clearBugDraft: useCaseReturning(undefined),
       getBugContext: useCaseReturning({ issueKey: 'CLIN-1', clipboardUrl: '' }),
-      openBugFolder: async () => undefined,
+      openBugFolder: { execute: async () => true },
       openCaptureWindow: () => undefined,
       closeCaptureWindow: () => undefined,
       ...overrides,
@@ -125,6 +125,30 @@ describe('bug inbox IPC adapter', () => {
       'bugs:openFolder',
       'bugs:update',
     ])
+  })
+
+  it('opens the folder of a bug and reports a refused opening', async () => {
+    const ipcMain = registerBugs()
+
+    expect(await ipcMain.invoke('bugs:openFolder', { id: 'b-1' })).toEqual({ ok: true })
+
+    const refusing = registerBugs({ openBugFolder: { execute: async () => false } })
+    expect(await refusing.invoke('bugs:openFolder', { id: 'b-1' })).toEqual({
+      ok: false,
+      error: 'No se pudo abrir la carpeta',
+    })
+
+    const failing = registerBugs({
+      openBugFolder: {
+        execute: async () => {
+          throw new Error('Incidencia no valida')
+        },
+      },
+    })
+    expect(await failing.invoke('bugs:openFolder', { id: 'x' })).toEqual({
+      ok: false,
+      error: 'Incidencia no valida',
+    })
   })
 
   it('lists, creates, updates and deletes the entries', async () => {
