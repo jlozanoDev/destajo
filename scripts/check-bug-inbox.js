@@ -817,7 +817,7 @@ function captureHarness(overrides) {
     overrides || {}
   );
   const harness = createHarness({
-    sourceFile: path.join('renderer', 'capture', 'capture.js'),
+    sourceFile: path.join('src', 'renderer', 'capture', 'capture.js'),
     apiResults,
   });
   return { harness, calls };
@@ -1033,7 +1033,10 @@ check('S14 bugs:list devuelve el id de la carpeta aunque la nota mienta', async 
 });
 
 check('S3 S16 la CSP de la captura permite las miniaturas blob:', async () => {
-  const html = fs.readFileSync(path.join(REPO, 'renderer', 'capture', 'index.html'), 'utf8');
+  const html = fs.readFileSync(
+    path.join(REPO, 'src', 'renderer', 'capture', 'index.html'),
+    'utf8'
+  );
   const declared = html.match(/img-src([^;]+)/);
   assert.ok(declared, 'la CSP de la captura declara img-src');
   // Las miniaturas se crean con URL.createObjectURL: sin blob: Chromium las
@@ -1081,7 +1084,7 @@ check('A2 si escribir config.json falla se restaura el atajo anterior', async (h
 (async () => {
   let failed = 0;
   try {
-    require(path.join(REPO, 'main.js'));
+    require(path.join(REPO, 'src', 'main', 'index.js'));
     const h = stub.__handlers;
     for (const item of checks) {
       stub.__reset();

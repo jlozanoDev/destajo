@@ -29,7 +29,7 @@ const checks = [
     name: 'S1 el proceso principal expone la version real de la aplicacion',
     async fn() {
       stub.app.getVersion = () => APP_VERSION;
-      require(path.join(REPO, 'main.js'));
+      require(path.join(REPO, 'src', 'main', 'index.js'));
       await tick(2);
       const handler = stub.__handlers['app:version'];
       assert.ok(handler, 'el canal app:version esta registrado');

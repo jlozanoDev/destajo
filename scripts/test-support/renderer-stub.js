@@ -284,7 +284,7 @@ function createHarness(options = {}) {
     RegExp,
   };
   const source = fs.readFileSync(
-    path.join(__dirname, '..', '..', options.sourceFile || path.join('renderer', 'renderer.js')),
+    path.join(__dirname, '..', '..', options.sourceFile || path.join('src', 'renderer', 'renderer.js')),
     'utf8'
   );
 

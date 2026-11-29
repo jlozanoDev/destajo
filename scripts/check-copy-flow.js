@@ -954,9 +954,12 @@ check('GitHub timeout and incomplete diffs fail without copying partial output',
 });
 
 check('S1/S2 GitLab controls are wired through the preload and prompt for missing credentials', async () => {
-  const html = fs.readFileSync(path.join(REPO, 'renderer', 'index.html'), 'utf8');
-  const renderer = fs.readFileSync(path.join(REPO, 'renderer', 'renderer.js'), 'utf8');
-  const preload = fs.readFileSync(path.join(REPO, 'preload.js'), 'utf8');
+  const html = fs.readFileSync(path.join(REPO, 'src', 'renderer', 'index.html'), 'utf8');
+  const renderer = fs.readFileSync(
+    path.join(REPO, 'src', 'renderer', 'renderer.js'),
+    'utf8'
+  );
+  const preload = fs.readFileSync(path.join(REPO, 'src', 'preload', 'index.ts'), 'utf8');
   for (const id of [
     'gitlabUrl',
     'gitlabToken',
@@ -976,9 +979,12 @@ check('S1/S2 GitLab controls are wired through the preload and prompt for missin
 });
 
 check('S1/S2 GitHub controls are wired through the preload and prompt for missing credentials', async () => {
-  const html = fs.readFileSync(path.join(REPO, 'renderer', 'index.html'), 'utf8');
-  const renderer = fs.readFileSync(path.join(REPO, 'renderer', 'renderer.js'), 'utf8');
-  const preload = fs.readFileSync(path.join(REPO, 'preload.js'), 'utf8');
+  const html = fs.readFileSync(path.join(REPO, 'src', 'renderer', 'index.html'), 'utf8');
+  const renderer = fs.readFileSync(
+    path.join(REPO, 'src', 'renderer', 'renderer.js'),
+    'utf8'
+  );
+  const preload = fs.readFileSync(path.join(REPO, 'src', 'preload', 'index.ts'), 'utf8');
   for (const id of [
     'githubUrl',
     'githubToken',
@@ -995,10 +1001,18 @@ check('S1/S2 GitHub controls are wired through the preload and prompt for missin
   assert.ok(preload.includes('getGithubBranches'), 'branch lookup must use the preload bridge');
   assert.ok(renderer.includes('openGithubSettingsForCopy()'), 'missing credentials must open setup');
   assert.ok(renderer.includes('option.textContent = item.label'), 'remote option labels use textContent');
+  assert.ok(
+    renderer.includes('repo.fullName || repo.name'),
+    'the repo list must read the contracted fullName field'
+  );
+  assert.ok(
+    !renderer.includes('repo.full_name'),
+    'the repo list must not read the raw GitHub field: the contract exposes fullName'
+  );
 });
 
 check('S1 the Obtener MR checkbox sits in the copy header next to the title', async () => {
-  const html = fs.readFileSync(path.join(REPO, 'renderer', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(REPO, 'src', 'renderer', 'index.html'), 'utf8');
   const header = html.match(/<div class="copy-header">[\s\S]*?<\/div>/);
   assert.ok(header, 'the copy header must wrap the title and the checkbox');
   assert.ok(header[0].includes('id="copyTitle"'), 'the header must contain the title');
@@ -1007,7 +1021,10 @@ check('S1 the Obtener MR checkbox sits in the copy header next to the title', as
     header[0].indexOf('id="copyTitle"') < header[0].indexOf('id="includeMrCheckbox"'),
     'the checkbox belongs to the right of the title'
   );
-  const styles = fs.readFileSync(path.join(REPO, 'renderer', 'styles.css'), 'utf8');
+  const styles = fs.readFileSync(
+    path.join(REPO, 'src', 'renderer', 'styles.css'),
+    'utf8'
+  );
   assert.ok(/\.copy-header\s*\{[^}]*justify-content:\s*space-between/.test(styles), 'header must right-align the checkbox');
 });
 
@@ -1065,7 +1082,7 @@ check('probar conexion de GitHub informa del error sin mostrar el token', async 
   try {
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     const port = server.address().port;
-    require(path.join(REPO, 'main.js'));
+    require(path.join(REPO, 'src', 'main', 'index.js'));
     const h = stub.__handlers;
     const config = { baseUrl: 'http://127.0.0.1:' + port, apiToken: 'tok', email: '' };
     for (const c of checks) {

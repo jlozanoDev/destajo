@@ -11,7 +11,7 @@ Hasta la versión 1.2.0 la aplicación se llamó **NotiJira**. A partir de la ve
 ## Ruta rápida
 
 1. `npm install`
-2. `npm start`
+2. `npm run dev` (o `npm start` para abrir la versión ya compilada)
 3. Pulsa **Configuracion** e introduce la URL de tu Jira, tu email y tu API token.
 4. Pulsa **Probar conexion** (en **Cuenta de Jira**) y después **Guardar**. El resultado de la prueba aparece junto al botón y desaparece solo a los 10 segundos.
 5. Opcionalmente, configura la URL HTTPS y el token de GitLab en el apartado **Proveedores Git → GitLab**, y/o el token de GitHub en **Proveedores Git → GitHub** para incluir diffs de MR/PR al copiar una tarea. Cada proveedor tiene su propio **Probar conexion**, que se habilita cuando hay credenciales y valida el token contra el servidor configurado.
@@ -94,16 +94,26 @@ El atajo es configurable: en **Configuracion → Captura rapida** pulsas la comb
 
 | Comando | Qué hace |
 | --- | --- |
-| `npm start` | Abre la app en modo desarrollo |
+| `npm run dev` | Abre la app en modo desarrollo con recarga en caliente (HMR) |
+| `npm start` | Abre la app ya compilada (equivalente a `electron-vite preview`) |
+| `npm run build` | Compila main, preload y renderer con electron-vite en `out/` |
+| `npm run typecheck` | Comprueba los tipos de los contratos, el preload y las capas limpias |
+| `npm test` | Ejecuta toda la suite de Vitest (unitarias y de integración) |
+| `npm run test:unit` | Solo las pruebas unitarias (entidades y casos de uso con dobles) |
+| `npm run test:integration` | Solo las pruebas de integración (adaptadores y persistencia aislada) |
+| `npm run test:coverage` | Ejecuta la suite con la cobertura y aplica los umbrales de las capas limpias |
+| `npm run test:e2e` | Compila y ejecuta las pruebas end-to-end con Playwright sobre Electron |
 | `npm run pack` | Genera la app sin instalador en `dist/` |
 | `npm run dist` | Genera el instalador NSIS y la versión portable en `dist/` |
 | `npm run check:adf` | Comprueba el conversor ADF→Markdown (13 aserciones) |
-| `npm run check:copy` | Comprueba el flujo de búsqueda y copia contra un Jira, GitLab y GitHub simulados (51 aserciones) |
-| `npm run check:renderer` | Comprueba la parte de GitLab y GitHub de la modal de copia con el `renderer.js` real y un DOM simulado (27 aserciones) |
+| `npm run check:copy` | Comprueba el flujo de búsqueda y copia contra un Jira, GitLab y GitHub simulados (55 aserciones) |
+| `npm run check:renderer` | Comprueba los comboboxes de GitLab de la modal de copia con el `renderer.js` real y un DOM simulado (27 aserciones) |
 | `npm run check:search` | Comprueba el combo de búsqueda de Jira con el `renderer.js` real y un reloj simulado (10 aserciones) |
 | `npm run check:bugs` | Comprueba la captura, el almacenamiento local y la bandeja de incidencias con los stubs headless (45 aserciones) |
 | `npm run check:rename` | Comprueba que el renombrado conserva la configuración, las incidencias y las copias anteriores (7 aserciones) |
-| `npm run check:updater` | Comprueba el botón **Buscar actualizaciones**: versión ya instalada, versión nueva, feed anterior y error del actualizador (6 aserciones) |
+| `npm run check:updater` | Comprueba el botón **Buscar actualizaciones**: versión ya instalada, versión nueva, feed anterior y error del actualizador (10 aserciones) |
+| `npm run check:updater-ui` | Comprueba el panel de actualizaciones de **Configuracion** (5 aserciones) |
+| `npm run check:settings` | Comprueba los botones **Probar conexion** de **Configuracion** (7 aserciones) |
 | `npm run check:version` | Comprueba que el panel **Acerca de** muestra la versión real de la aplicación y no un texto fijo (3 aserciones) |
 | `npm run serve:dist` | Sirve `dist/` por HTTP para el actualizador. Usa `PORT` (por defecto 8080) |
 | `npx electron scripts/make-icon.js` | Regenera `assets/icon.png` y `assets/icon.ico` desde `assets/destajo.svg` |
@@ -146,21 +156,44 @@ Para probarlo en local, `npm run serve:dist` expone esa carpeta en `http://local
 
 | Ruta | Contenido |
 | --- | --- |
-| `main.js` | Proceso principal: ventana, IPC, cliente de Jira, incidencias locales, notificaciones y actualizador |
-| `preload.js` | Puente `window.api` entre el renderer y el proceso principal |
-| `renderer/` | Interfaz: `index.html`, `renderer.js`, `styles.css` |
-| `renderer/capture/` | Ventana de captura de incidencias, con su propio `capture-preload.js` |
+| `src/main/index.js` | Proceso principal: ventana, bandeja, actualizador y composición de las capas |
+| `src/preload/` | Puentes tipados `window.api` de la ventana principal y de la de captura |
+| `src/renderer/` | Interfaz: `index.html`, `renderer.js`, `styles.css` |
+| `src/renderer/capture/` | Ventana de captura de incidencias, con su propio puente |
+| `src/shared/contracts/` | Contratos IPC tipados que comparten main, preload y renderer |
+| `src/domain/entities/` | Reglas puras: URLs, atajos, incidencias, issues, notificaciones, diffs |
+| `src/application/` | Casos de uso, servicios y puertos (interfaces) de la aplicación |
+| `src/interface-adapters/ipc/` | Adaptadores que traducen cada canal IPC a un caso de uso |
+| `src/frameworks/` | Drivers concretos: repositorios JSON y clientes de Jira, GitLab y GitHub |
 | `assets/` | Iconos y el SVG de origen |
-| `scripts/` | Servidor de actualizaciones e generador de iconos |
+| `scripts/` | Servidor de actualizaciones, generador de iconos y regresiones `check:*` |
+| `tests/` | Pruebas de Vitest (`unit/`, `integration/`) y de Playwright (`e2e/`) |
+
+### Arquitectura
+
+La app sigue **Clean Architecture** con la dependencia siempre en un sentido:
+
+```
+dominio  ←  aplicación  ←  adaptadores de interfaz  ←  frameworks y drivers
+```
+
+- El **dominio** (`src/domain/entities/`) contiene solo reglas puras: no importa Electron, Node.js, el sistema de archivos, la red ni una interfaz de usuario.
+- La **aplicación** (`src/application/`) contiene los casos de uso y los puertos que declaran qué necesita del exterior; nunca conoce un driver concreto.
+- Los **adaptadores de interfaz** (`src/interface-adapters/ipc/`) son el único sitio que conoce un canal IPC.
+- Los **frameworks y drivers** (`src/frameworks/`) implementan esos puertos: los repositorios JSON y los clientes de Jira, GitLab y GitHub.
+- El **proceso principal** (`src/main/index.js`) solo cablea las capas.
+
+Toda la comunicación entre `main` y `renderer` pasa por contratos tipados en `src/shared/contracts/ipc.ts` y por el `contextBridge` del preload, de modo que el renderer nunca toca `fs`, `fetch` ni APIs de Electron.
 
 ## Limitaciones conocidas
 
-- No hay framework de tests ni linter. Los scripts `check:adf`, `check:copy`, `check:renderer`, `check:search`, `check:bugs`, `check:rename`, `check:updater` y `check:version` son regresiones headless con Node y `assert`; el resto se verifica a mano ejecutando la app.
+- No hay linter. Las regresiones headless con Node y `assert` (`check:*`) conviven con la suite de Vitest y Playwright; el resto se verifica a mano ejecutando la app.
 - El atajo global, la bandeja y el arranque con Windows los gestiona el sistema operativo: su lógica está cubierta por `check:bugs`, pero el comportamiento real (otra app en foco, el icono en el reloj) se comprueba a mano.
 - Las incidencias son locales a cada equipo, en `bugs/<identificador>/`: no se sincronizan, no se suben a ningún sitio y la app no crea tareas en Jira.
 - Jira Cloud no expone un feed de notificaciones fiable, así que la app escanea comentarios: hasta 100 issues y 10 páginas de comentarios por issue.
 - El estado de lectura es local a cada equipo; no se sincroniza con Jira ni entre instalaciones.
 - La app está pensada para una sola cuenta de Jira por equipo.
+- La configuración y las incidencias siguen en `config.json` y `bugs/<id>/`. La migración a SQLite quedó aplazada: los repositorios están detrás de puertos, así que un adaptador nuevo no obliga a tocar el dominio ni los casos de uso.
 
 ## Documentación para agentes
 
