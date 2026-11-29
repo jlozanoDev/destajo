@@ -113,7 +113,6 @@ const els = {
   taskHotkey: document.getElementById('taskHotkey'),
 
   // Tareas
-  taskNewTitleInput: document.getElementById('taskNewTitleInput'),
   tasksBtn: document.getElementById('tasksBtn'),
   tasksCount: document.getElementById('tasksCount'),
   tasksModal: document.getElementById('tasksModal'),
@@ -2778,19 +2777,11 @@ function setupTaskView() {
       saveTask();
     }
   });
-
-  els.taskNewTitleInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      createNewTask();
-    }
-  });
 }
 
 function closeTaskModal() {
   els.tasksModal.classList.add('hidden');
   state.taskSelectedId = null;
-  state.taskLinks = [];
   state.taskDeleteArmed = false;
 }
 
@@ -2817,7 +2808,7 @@ function renderTaskList() {
   const items = visibleTasks();
   if (!items.length) {
     const li = document.createElement('li');
-    li.className = 'task-list-empty';
+    li.className = 'bug-list-empty';
     li.textContent = state.taskFilter === 'active'
       ? 'No hay tareas activas.'
       : state.taskFilter === 'archived'
@@ -2828,14 +2819,14 @@ function renderTaskList() {
   }
   for (const task of items) {
     const li = document.createElement('li');
-    li.className = 'task-item' + (task.id === state.taskSelectedId ? ' active' : '');
+    li.className = 'bug-item' + (task.id === state.taskSelectedId ? ' active' : '');
     const title = document.createElement('span');
-    title.className = 'task-item-title';
+    title.className = 'bug-item-title';
     title.textContent = task.title;
     const meta = document.createElement('span');
-    meta.className = 'task-item-meta';
+    meta.className = 'bug-item-meta';
     const status = document.createElement('span');
-    status.className = 'task-state task-state-' + task.state;
+    status.className = 'bug-state bug-state-' + task.state;
     status.textContent = task.state === 'archived' ? 'Archivada' : 'Activa';
     const date = document.createElement('span');
     date.textContent = formatDate(task.createdAt) || 'Sin fecha';
@@ -2844,6 +2835,31 @@ function renderTaskList() {
     li.addEventListener('click', () => selectTask(task.id));
     els.taskList.appendChild(li);
   }
+}
+
+function replaceTask(item) {
+  for (let index = 0; index < state.tasks.length; index++) {
+    if (state.tasks[index].id === item.id) {
+      state.tasks[index] = item;
+      return;
+    }
+  }
+}
+
+async function patchTask(id, changes, successMessage) {
+  if (!id) return null;
+  const result = await window.api.updateTask(id, changes);
+  if (!result || !result.ok) {
+    els.taskMessage.textContent = 'Error: ' + ((result && result.error) || 'desconocido');
+    return null;
+  }
+  replaceTask(result.item);
+  renderTaskList();
+  if (result.item.id === state.taskSelectedId) {
+    selectTask(result.item.id);
+  }
+  if (successMessage) els.taskMessage.textContent = successMessage;
+  return result.item;
 }
 
 async function loadTasks() {
@@ -2874,7 +2890,6 @@ function showNoTaskSelected() {
 
 async function selectTask(taskId) {
   state.taskSelectedId = taskId;
-  state.taskLinks = [];
   state.taskDeleteArmed = false;
   renderTaskList();
   const task = state.tasks.find((item) => item.id === taskId);
@@ -2897,7 +2912,7 @@ async function loadTaskIncidences(taskId) {
   const result = await window.api.listTaskIncidences(taskId);
   els.taskIncidenceList.textContent = '';
   if (!result || !result.ok) {
-    els.taskMessage.textContent = 'No se pudieron cargar las incidencias.';
+    els.taskMessage.textContent = 'No se pudieron cargar los arreglos.';
     els.taskIncidenceEmpty.classList.add('hidden');
     return;
   }
@@ -2909,26 +2924,26 @@ async function loadTaskIncidences(taskId) {
   els.taskIncidenceEmpty.classList.add('hidden');
   for (const incidence of incidences) {
     const li = document.createElement('li');
-    li.className = 'task-incidence-row';
+    li.className = 'bug-item task-incidence-row';
 
     const content = document.createElement('div');
     const title = document.createElement('span');
-    title.className = 'task-incidence-title';
+    title.className = 'bug-item-title';
     title.textContent = incidence.title;
     content.appendChild(title);
     if (incidence.details) {
       const details = document.createElement('p');
-      details.className = 'task-incidence-details';
+      details.className = 'copy-note';
       details.textContent = incidence.details;
       content.appendChild(details);
     }
     const date = document.createElement('span');
-    date.className = 'task-incidence-meta';
+    date.className = 'bug-item-meta';
     date.textContent = formatDate(incidence.createdAt) || '';
     content.appendChild(date);
 
     const actions = document.createElement('div');
-    actions.className = 'task-incidence-actions';
+    actions.className = 'bug-actions';
     const label = document.createElement('label');
     label.className = 'copy-option';
     const checkbox = document.createElement('input');
@@ -2956,19 +2971,13 @@ async function loadTaskIncidences(taskId) {
 }
 
 async function createNewTask() {
-  const input = els.taskNewTitleInput;
-  if (!input) return;
-  const title = String(input.value || '').trim();
-  if (!title) {
-    els.taskMessage.textContent = 'Escribe el titulo de la tarea.';
-    return;
-  }
-  const result = await window.api.createTask({ title });
+  const title = prompt('Titulo de la nueva tarea');
+  if (!title || !title.trim()) return;
+  const result = await window.api.createTask({ title: title.trim() });
   if (!result || !result.ok) {
     els.taskMessage.textContent = 'No se pudo crear la tarea.';
     return;
   }
-  input.value = '';
   state.tasks.unshift(result.item);
   state.taskFilter = 'active';
   state.taskSelectedId = result.item.id;
@@ -3019,18 +3028,19 @@ async function deleteSelectedTask() {
   if (!state.taskDeleteArmed) {
     state.taskDeleteArmed = true;
     els.taskDeleteBtn.textContent = 'Confirmar eliminacion';
+    els.taskMessage.textContent = 'Se borran tambien los arreglos. Pulsa otra vez para confirmar.';
     return;
   }
   const result = await window.api.deleteTask(taskId);
+  state.taskDeleteArmed = false;
+  els.taskMessage.textContent = '';
   if (!result || !result.ok) {
-    state.taskDeleteArmed = false;
     els.taskDeleteBtn.textContent = 'Eliminar tarea';
     els.taskMessage.textContent = 'No se pudo eliminar la tarea.';
     return;
   }
   state.tasks = state.tasks.filter((item) => item.id !== taskId);
   state.taskSelectedId = null;
-  state.taskDeleteArmed = false;
   showNoTaskSelected();
   renderTaskList();
   els.taskMessage.textContent = 'Tarea eliminada.';
@@ -3039,9 +3049,8 @@ async function deleteSelectedTask() {
 async function createNewTaskIncidence() {
   const taskId = state.taskSelectedId;
   if (!taskId) return;
-  const modal = els.tasksModal;
-  const titleInput = modal.querySelector('#taskIncidenceTitleInput');
-  const detailsInput = modal.querySelector('#taskIncidenceDetailsInput');
+  const titleInput = document.getElementById('taskIncidenceTitleInput');
+  const detailsInput = document.getElementById('taskIncidenceDetailsInput');
   if (!titleInput) return;
   const title = String(titleInput.value || '').trim();
   if (!title) {
@@ -3057,7 +3066,7 @@ async function createNewTaskIncidence() {
     els.taskMessage.textContent = 'No se pudo crear el arreglo.';
     return;
   }
-  if (titleInput) titleInput.value = '';
+  titleInput.value = '';
   if (detailsInput) detailsInput.value = '';
   await loadTaskIncidences(taskId);
   els.taskMessage.textContent = 'Arreglo creado.';
