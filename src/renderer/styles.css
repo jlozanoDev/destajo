@@ -1109,7 +1109,16 @@ input[readonly] {
   overflow: hidden;
 }
 
-.modal-bugs h2 {
+.modal-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 1150px;
+  height: 92vh;
+  overflow: hidden;
+}
+
+.modal-tasks h2 {
   margin: 0;
   font-size: 18px;
 }
