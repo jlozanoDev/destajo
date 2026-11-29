@@ -20,6 +20,7 @@ const MAX_TASK_TITLE = 300;
 const MAX_TASK_INCIDENCE_TITLE = 300;
 const MAX_TASK_INCIDENCE_DETAILS = 20000;
 const MAX_TASK_INCIDENCE_LINKS = 10;
+const MAX_TASK_INCIDENCE_CODE = 50000;
 const TASK_ID_PATTERN = /^t-\d{14}-[0-9a-f]{4}$/;
 const TASK_INCIDENCE_ID_PATTERN = /^i-\d{14}-[0-9a-f]{4}$/;
 const TASK_INCIDENCE_IMAGE_PATTERN = /^img-\d+\.(png|jpg|gif|webp)$/;
@@ -104,6 +105,7 @@ function normalizeTaskIncidence(raw, trustedId) {
     details: String(incidence.details || '').slice(0, MAX_TASK_INCIDENCE_DETAILS),
     done: Boolean(incidence.done),
     links: normalizeBugLinks(incidence.links),
+    code: String(incidence.code || '').slice(0, MAX_TASK_INCIDENCE_CODE),
     images: Array.isArray(incidence.images)
       ? incidence.images.filter(
           (/** @type {unknown} */ name) =>
@@ -144,6 +146,7 @@ module.exports = {
   MAX_TASK_INCIDENCE_TITLE,
   MAX_TASK_INCIDENCE_DETAILS,
   MAX_TASK_INCIDENCE_LINKS,
+  MAX_TASK_INCIDENCE_CODE,
   newTaskId,
   newTaskIncidenceId,
   normalizeTask,

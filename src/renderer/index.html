@@ -793,14 +793,36 @@
                     autocomplete="off"
                     maxlength="20000"
                   />
-                  <button
-                    type="button"
-                    id="taskIncidenceNewBtn"
-                    class="btn btn-secondary"
-                  >
-                    Anadir
-                  </button>
                 </div>
+                <textarea
+                  id="taskIncidenceCodeInput"
+                  rows="2"
+                  placeholder="Fragmento de código o comando (opcional)"
+                  autocomplete="off"
+                ></textarea>
+                <div class="field-head" style="margin-top: 6px;">
+                  <label for="taskIncidenceImageInput">Imágenes</label>
+                  <span class="hint">Hasta 20 · 10 MB cada una</span>
+                </div>
+                <div class="drop-zone" id="taskIncidenceDropZone">
+                  <div id="taskIncidenceImageStrip" class="image-strip"></div>
+                  <p id="taskIncidenceDropHint" class="drop-hint">Suelta imágenes o haz clic para elegir</p>
+                </div>
+                <input
+                  id="taskIncidenceImageInput"
+                  type="file"
+                  accept="image/png,image/jpeg,image/gif,image/webp"
+                  multiple
+                  hidden
+                />
+                <p id="taskIncidenceImageError" class="field-error hidden"></p>
+                <button
+                  type="button"
+                  id="taskIncidenceNewBtn"
+                  class="btn btn-secondary"
+                >
+                  Anadir arreglo
+                </button>
               </div>
 
               <h3 class="bug-section-title">Arreglos de la tarea</h3>

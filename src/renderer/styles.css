@@ -1484,6 +1484,36 @@ input[readonly] {
   gap: 6px;
 }
 
+.task-incidence-code {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: #0c0f17;
+}
+
+.task-incidence-code-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.task-incidence-code-text {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-dim);
+  overflow-x: auto;
+}
+
 /* Tailwind owns the spacing; these breakpoints keep the wide modals usable
    when the window is narrower than the desktop design. */
 @media (max-width: 860px) {

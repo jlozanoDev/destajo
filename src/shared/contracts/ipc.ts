@@ -210,6 +210,7 @@ export interface TaskIncidence {
   taskId: string
   title: string
   details: string
+  code?: string
   done: boolean
   links: BugLink[]
   images: string[]
@@ -230,6 +231,7 @@ export interface TaskIncidenceCreateRequest {
   taskId: string
   title: string
   details?: string
+  code?: string
   links?: Array<BugLink | string>
   images?: BugImageInput[]
 }
@@ -237,6 +239,7 @@ export interface TaskIncidenceCreateRequest {
 export interface TaskIncidenceChanges {
   title?: string
   details?: string
+  code?: string
   links?: Array<BugLink | string>
   done?: boolean
 }

@@ -20,6 +20,7 @@ const els = {
   addLinkBtn: document.getElementById('addLinkBtn'),
   linkChips: document.getElementById('linkChips'),
   linkError: document.getElementById('linkError'),
+  code: document.getElementById('codeInput'),
   dropZone: document.getElementById('dropZone'),
   imageStrip: document.getElementById('imageStrip'),
   dropHint: document.getElementById('dropHint'),
@@ -35,6 +36,7 @@ const state = {
   taskId: '',
   links: [],
   images: [],
+  code: '',
   saving: false,
   loadingTasks: false,
 };
@@ -173,9 +175,11 @@ function resetForm() {
   for (const image of state.images) URL.revokeObjectURL(image.objectUrl);
   state.links = [];
   state.images = [];
+  state.code = '';
   els.title.value = '';
   els.details.value = '';
   els.link.value = '';
+  els.code.value = '';
   els.imageInput.value = '';
   showError(els.titleError, '');
   showError(els.linkError, '');
@@ -355,6 +359,7 @@ async function save() {
       taskId: state.taskId,
       title,
       details: els.details.value,
+      code: els.code.value,
       links: state.links,
       images: state.images.map((image) => ({ type: image.type, bytes: image.bytes })),
     });

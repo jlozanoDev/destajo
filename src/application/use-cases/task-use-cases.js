@@ -5,6 +5,7 @@ const {
   newTaskIncidenceId,
   normalizeTask,
   normalizeTaskIncidence,
+  MAX_TASK_INCIDENCE_CODE,
 } = require('../../domain/entities/task');
 const { bugToMarkdown } = require('../../domain/entities/bug');
 
@@ -183,6 +184,7 @@ class CreateTaskIncidence {
         taskId,
         title,
         details: input.details,
+        code: input.code,
         done: false,
         links: input.links,
         images: [],
@@ -248,6 +250,9 @@ class UpdateTaskIncidence {
     }
     if (patch.details !== undefined) {
       incidence.details = String(patch.details || '').slice(0, 20000);
+    }
+    if (patch.code !== undefined) {
+      incidence.code = String(patch.code || '').slice(0, MAX_TASK_INCIDENCE_CODE);
     }
     if (patch.links !== undefined) {
       // normalizeBugLinks is re-exported via task.js through bug.js
