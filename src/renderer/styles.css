@@ -1420,6 +1420,70 @@ input[readonly] {
   background: var(--red-bg);
 }
 
+/* Task incidence rows (arreglos de tarea) inside the task detail. */
+.task-incidence-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border-bottom: 1px solid var(--border);
+  cursor: default;
+}
+
+.task-incidence-row:last-child {
+  border-bottom: none;
+}
+
+.task-incidence-row:hover {
+  background: var(--surface-hover);
+}
+
+.task-incidence-row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.task-incidence-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.task-incidence-content .bug-item-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.task-incidence-details {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--text-subtle);
+}
+
+.task-incidence-meta {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  color: var(--text-subtle);
+}
+
+.task-incidence-actions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 6px;
+}
+
 /* Tailwind owns the spacing; these breakpoints keep the wide modals usable
    when the window is narrower than the desktop design. */
 @media (max-width: 860px) {

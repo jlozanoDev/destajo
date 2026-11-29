@@ -2926,40 +2926,46 @@ async function loadTaskIncidences(taskId) {
     const li = document.createElement('li');
     li.className = 'bug-item task-incidence-row';
 
-    const content = document.createElement('div');
-    const title = document.createElement('span');
-    title.className = 'bug-item-title';
-    title.textContent = incidence.title;
-    content.appendChild(title);
-    if (incidence.details) {
-      const details = document.createElement('p');
-      details.className = 'copy-note';
-      details.textContent = incidence.details;
-      content.appendChild(details);
-    }
-    const date = document.createElement('span');
-    date.className = 'bug-item-meta';
-    date.textContent = formatDate(incidence.createdAt) || '';
-    content.appendChild(date);
-
-    const actions = document.createElement('div');
-    actions.className = 'bug-actions';
-    const label = document.createElement('label');
-    label.className = 'copy-option';
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.checked = Boolean(incidence.done);
     checkbox.setAttribute('aria-label', 'Marcar como realizada: ' + incidence.title);
-    const labelText = document.createElement('span');
-    labelText.textContent = incidence.done ? 'Realizada' : 'Pendiente';
-    label.append(checkbox, labelText);
+
+    const content = document.createElement('div');
+    content.className = 'task-incidence-content';
+
+    const title = document.createElement('span');
+    title.className = 'bug-item-title';
+    title.textContent = incidence.title;
+    content.appendChild(title);
+
+    if (incidence.details) {
+      const details = document.createElement('p');
+      details.className = 'task-incidence-details';
+      details.textContent = incidence.details;
+      content.appendChild(details);
+    }
+
+    const meta = document.createElement('span');
+    meta.className = 'task-incidence-meta';
+    meta.textContent = incidence.done
+      ? 'Realizada · ' + (formatDate(incidence.updatedAt) || '')
+      : 'Pendiente · ' + (formatDate(incidence.createdAt) || '');
+    content.appendChild(meta);
+
+    const actions = document.createElement('div');
+    actions.className = 'task-incidence-actions';
     const deleteBtn = document.createElement('button');
     deleteBtn.type = 'button';
     deleteBtn.className = 'btn btn-ghost btn-danger';
     deleteBtn.textContent = 'Eliminar';
-    actions.append(label, deleteBtn);
+    deleteBtn.title = 'Eliminar arreglo';
+    actions.appendChild(deleteBtn);
 
-    li.append(content, actions);
+    li.appendChild(checkbox);
+    li.appendChild(content);
+    li.appendChild(actions);
+
     checkbox.addEventListener('change', () => {
       toggleTaskIncidenceDone(incidence.id, checkbox.checked);
     });
