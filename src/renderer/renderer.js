@@ -177,7 +177,8 @@ function normalizeBaseUrl(url) {
 
 // El atajo se muestra con etiquetas cortas y se envia en la forma que espera
 // globalShortcut; main.js aplica las mismas reglas de normalizacion.
-const DEFAULT_BUG_HOTKEY = 'Control+Alt+J';
+const DEFAULT_BUG_HOTKEY = 'Control+Alt+B';
+const DEFAULT_SEARCH_HOTKEY = 'Control+Alt+T';
 const HOTKEY_KEY_PATTERN = /^[A-Za-z0-9]{1,10}$/;
 
 function normalizeAccelerator(value) {
@@ -2660,6 +2661,9 @@ function applyTheme(theme) {
 async function init() {
   if (window.api && typeof window.api.onUpdaterStatus === 'function') {
     window.api.onUpdaterStatus(handleUpdaterStatus);
+  }
+  if (window.api && typeof window.api.onSearchToggle === 'function') {
+    window.api.onSearchToggle(openSearchModal);
   }
   loadAppVersion();
   const config = await window.api.getConfig();

@@ -61,6 +61,13 @@ const api: DesTajoApi = {
       ipcRenderer.removeListener('updater:status', listener)
     }
   },
+  onSearchToggle: (callback) => {
+    const listener = (): void => callback()
+    ipcRenderer.on('search:toggle', listener)
+    return () => {
+      ipcRenderer.removeListener('search:toggle', listener)
+    }
+  },
 }
 
 contextBridge.exposeInMainWorld('api', api)

@@ -296,6 +296,7 @@ export type IpcResponse<C extends IpcChannel> = IpcChannelMap[C]['response']
 export interface IpcPushChannelMap {
   'updater:status': UpdaterStatus
   'capture:shown': void
+  'search:toggle': void
 }
 
 export type IpcPushChannel = keyof IpcPushChannelMap

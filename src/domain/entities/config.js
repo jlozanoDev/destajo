@@ -7,7 +7,8 @@
  * @typedef {import('../../shared/contracts/ipc').AppConfigInput} AppConfigInput
  */
 
-const DEFAULT_BUG_HOTKEY = 'Control+Alt+J'
+const DEFAULT_BUG_HOTKEY = 'Control+Alt+B'
+const DEFAULT_SEARCH_HOTKEY = 'Control+Alt+T'
 const DEFAULT_THEME = 'light'
 
 /**
@@ -150,6 +151,7 @@ function hotkeyLabel(accelerator) {
 
 module.exports = {
   DEFAULT_BUG_HOTKEY,
+  DEFAULT_SEARCH_HOTKEY,
   DEFAULT_THEME,
   hotkeyLabel,
   normalizeAccelerator,

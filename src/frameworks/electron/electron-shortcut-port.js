@@ -1,4 +1,8 @@
-const { normalizeAccelerator, hotkeyLabel } = require('../../domain/entities/config');
+const {
+  DEFAULT_BUG_HOTKEY,
+  normalizeAccelerator,
+  hotkeyLabel,
+} = require('../../domain/entities/config');
 
 /**
  * @typedef {import('../../application/ports/config-repository').ShortcutPort} ShortcutPort
@@ -28,7 +32,7 @@ class ElectronShortcutPort {
    * @returns {ShortcutRegistration}
    */
   apply(accelerator) {
-    const target = normalizeAccelerator(accelerator) || 'Control+Alt+J';
+    const target = normalizeAccelerator(accelerator) || DEFAULT_BUG_HOTKEY;
     if (!this.globalShortcut || typeof this.globalShortcut.register !== 'function') {
       this.activeAccelerator = '';
       return { ok: true, accelerator: target };
