@@ -421,6 +421,7 @@ function createWindow() {
     height: 780,
     minWidth: 720,
     minHeight: 520,
+    maximized: true,
     title: 'desTajo',
     backgroundColor: '#0b0f0d',
     icon: path.join(
