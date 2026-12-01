@@ -19,6 +19,8 @@ export interface AppConfig {
   githubToken: string
   bugHotkey: string
   bugStartAtLogin: boolean
+  taskHotkey: string
+  taskShortcutActive: boolean
   bugShortcutActive: boolean
 }
 
@@ -193,6 +195,69 @@ export interface BugChanges {
   jiraKey?: string
 }
 
+export type TaskState = 'active' | 'archived'
+
+export interface Task {
+  id: string
+  title: string
+  state: TaskState
+  description?: string
+  priority?: 'low' | 'medium' | 'high'
+  dueDate?: string
+  assignee?: string
+  labels?: string[]
+  notes?: string
+  incidenceCount?: number
+  doneIncidenceCount?: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface TaskIncidence {
+  id: string
+  taskId: string
+  title: string
+  details: string
+  code?: string
+  done: boolean
+  links: BugLink[]
+  images: string[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface TaskCreateRequest {
+  title: string
+}
+
+export interface TaskChanges {
+  title?: string
+  state?: TaskState
+  description?: string
+  priority?: 'low' | 'medium' | 'high'
+  dueDate?: string
+  assignee?: string
+  labels?: string[]
+  notes?: string
+}
+
+export interface TaskIncidenceCreateRequest {
+  taskId: string
+  title: string
+  details?: string
+  code?: string
+  links?: Array<BugLink | string>
+  images?: BugImageInput[]
+}
+
+export interface TaskIncidenceChanges {
+  title?: string
+  details?: string
+  code?: string
+  links?: Array<BugLink | string>
+  done?: boolean
+}
+
 export interface UpdaterStatus {
   phase: 'available' | 'progress' | 'downloaded' | 'error'
   version?: string
@@ -281,6 +346,51 @@ export interface IpcChannelMap {
   'bugs:draft:get': { request: void; response: Result<{ draft: BugDraft | null }> }
   'bugs:draft:save': { request: BugDraft; response: Result<{ saved: boolean }> }
   'bugs:draft:clear': { request: void; response: Result<never> }
+  'tasks:list': { request: void; response: Result<{ items: Task[] }> }
+  'tasks:create': { request: TaskCreateRequest; response: Result<{ item: Task }> }
+  'tasks:update': {
+    request: { id: string; changes: TaskChanges }
+    response: Result<{ item: Task }>
+  }
+  'tasks:delete': { request: { id: string }; response: Result<never> }
+  'tasks:incidences:list': {
+    request: { taskId: string }
+    response: Result<{ items: TaskIncidence[] }>
+  }
+  'tasks:incidences:create': {
+    request: TaskIncidenceCreateRequest
+    response: Result<{ item: TaskIncidence; failed: number }>
+  }
+  'tasks:incidences:update': {
+    request: { id: string; changes: TaskIncidenceChanges }
+    response: Result<{ item: TaskIncidence }>
+  }
+  'tasks:incidences:delete': {
+    request: { id: string }
+    response: Result<never>
+  }
+  'tasks:incidences:image:add': {
+    request: { id: string; image: BugImageInput }
+    response: Result<{ item: TaskIncidence }>
+  }
+  'tasks:incidences:image:read': {
+    request: { id: string; filename: string }
+    response: Result<{ dataUrl: string }>
+  }
+  'tasks:incidences:image:delete': {
+    request: { id: string; filename: string }
+    response: Result<{ item: TaskIncidence }>
+  }
+  'tasks:incidences:markdown': {
+    request: { id: string }
+    response: Result<{ markdown: string }>
+  }
+  'tasks:incidences:copyMarkdown': {
+    request: { id: string }
+    response: Result<{ chars: number }>
+  }
+  'tasks:openCapture': { request: void; response: Result<never> }
+  'tasks:close': { request: void; response: Result<never> }
   'clipboard:writeText': { request: string; response: boolean }
   'shell:openExternal': { request: string; response: boolean }
   notify: { request: NotificationPayload; response: boolean }

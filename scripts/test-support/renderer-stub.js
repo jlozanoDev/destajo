@@ -19,6 +19,11 @@ const INITIALLY_HIDDEN = new Set([
   'copyAttachmentsNote',
   'searchResults',
   'statusBar',
+  'tasksModal',
+  'taskDetailModal',
+  'taskImageViewer',
+  'taskNewForm',
+  'taskNewIncidenceForm',
 ]);
 
 function makeElement(id, tag) {
@@ -33,6 +38,7 @@ function makeElement(id, tag) {
     dataset: {},
     children: [],
     listeners: {},
+    style: {},
     _classes: new Set(),
     _html: '',
   };

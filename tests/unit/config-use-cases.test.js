@@ -50,6 +50,36 @@ function createShortcuts({ registerOk = true, active = '' } = {}) {
   }
 }
 
+/**
+ * @returns {any} a task shortcut port double
+ */
+function createTaskShortcuts({ registerOk = true, active = '' } = {}) {
+  return {
+    activeAccelerator: active,
+    registerOk,
+    applied: [],
+    restored: [],
+    apply(accelerator) {
+      this.applied.push(accelerator)
+      if (!this.registerOk) {
+        return { ok: false, accelerator: this.activeAccelerator, error: 'ocupado' }
+      }
+      this.activeAccelerator = accelerator
+      return { ok: true, accelerator }
+    },
+    restore(accelerator) {
+      this.restored.push(accelerator)
+      this.activeAccelerator = accelerator
+    },
+    active() {
+      return this.activeAccelerator
+    },
+    isActive() {
+      return Boolean(this.activeAccelerator)
+    },
+  }
+}
+
 function createEnvironment() {
   return {
     updaterCalls: 0,
@@ -65,7 +95,11 @@ function createEnvironment() {
 
 describe('GetConfig', () => {
   it('returns null when nothing is stored', () => {
-    const useCase = new GetConfig(createRepository(null), createShortcuts())
+    const useCase = new GetConfig(
+      createRepository(null),
+      createShortcuts(),
+      createTaskShortcuts()
+    )
     expect(useCase.execute()).toBeNull()
   })
 
@@ -83,7 +117,11 @@ describe('GetConfig', () => {
       bugStartAtLogin: true,
     })
     const shortcuts = createShortcuts({ active: 'Control+Alt+K' })
-    const result = new GetConfig(repository, shortcuts).execute()
+    const result = new GetConfig(
+      repository,
+      shortcuts,
+      createTaskShortcuts()
+    ).execute()
 
     expect(result).toMatchObject({
       baseUrl: 'https://jira.example',
@@ -96,7 +134,11 @@ describe('GetConfig', () => {
 
   it('falls back to the default hotkey when the stored one is missing', () => {
     const repository = createRepository({})
-    const result = new GetConfig(repository, createShortcuts()).execute()
+    const result = new GetConfig(
+      repository,
+      createShortcuts(),
+      createTaskShortcuts()
+    ).execute()
     expect(result.bugHotkey).toBe('Control+Alt+J')
     expect(result.bugStartAtLogin).toBe(false)
   })
@@ -123,7 +165,12 @@ describe('SaveConfig', () => {
     })
     shortcuts = createShortcuts({ active: 'Control+Alt+J' })
     environment = createEnvironment()
-    saveConfig = new SaveConfig({ repository, shortcuts, environment })
+    saveConfig = new SaveConfig({
+      repository,
+      shortcuts,
+      taskShortcuts: createTaskShortcuts(),
+      environment,
+    })
   })
 
   it('rejects an invalid GitLab URL without writing anything', () => {

@@ -14,7 +14,10 @@ const {
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
-const { DEFAULT_BUG_HOTKEY } = require('../domain/entities/config');
+const {
+  DEFAULT_BUG_HOTKEY,
+  DEFAULT_TASK_HOTKEY,
+} = require('../domain/entities/config');
 const { GetConfig, SaveConfig } = require('../application/use-cases/config-use-cases');
 const { IssueContext } = require('../application/services/issue-context');
 const { IssueCopyCache } = require('../application/services/issue-copy-cache');
@@ -45,6 +48,23 @@ const {
 } = require('../application/use-cases/bug-use-cases');
 const { JsonConfigRepository } = require('../frameworks/drivers/json-config-repository');
 const { JsonBugRepository } = require('../frameworks/drivers/json-bug-repository');
+const { JsonTaskRepository } = require('../frameworks/drivers/json-task-repository');
+const {
+  ListTasks,
+  CreateTask,
+  UpdateTask,
+  DeleteTask,
+  ListTaskIncidences,
+  CreateTaskIncidence,
+  UpdateTaskIncidence,
+  DeleteTaskIncidence,
+  AddTaskIncidenceImage,
+  ReadTaskIncidenceImage,
+  RemoveTaskIncidenceImage,
+  BuildTaskIncidenceMarkdown,
+  CopyTaskIncidenceMarkdown,
+} = require('../application/use-cases/task-use-cases');
+const { registerTaskHandlers } = require('../interface-adapters/ipc/task-handlers');
 const { GitLabApiClient } = require('../frameworks/drivers/gitlab-client');
 const { GitHubApiClient } = require('../frameworks/drivers/github-client');
 const { JiraApiClient } = require('../frameworks/drivers/jira-client');
@@ -156,6 +176,7 @@ const getIssueCopyData = new GetIssueCopyData(getCachedIssueCopyRaw);
 // ---------------------------------------------------------------------------
 
 let captureWindow = null;
+let taskCaptureWindow = null;
 let tray = null;
 let isQuitting = false;
 
@@ -195,6 +216,30 @@ const getBugDraft = new GetBugDraft(bugRepository);
 const saveBugDraft = new SaveBugDraft(bugRepository);
 const clearBugDraft = new ClearBugDraft(bugRepository);
 const getBugContext = new GetBugContext({ issueContext, clipboard: clipboardPort });
+
+// ---------------------------------------------------------------------------
+// Tareas (captura rapida vinculada a una tarea)
+// ---------------------------------------------------------------------------
+
+const tasksRoot = path.join(app.getPath('userData'), 'tasks');
+const taskRepository = new JsonTaskRepository(tasksRoot);
+
+const listTasks = new ListTasks({ repository: taskRepository });
+const createTask = new CreateTask({ repository: taskRepository });
+const updateTask = new UpdateTask({ repository: taskRepository });
+const deleteTask = new DeleteTask({ repository: taskRepository });
+const listTaskIncidences = new ListTaskIncidences({ repository: taskRepository });
+const createTaskIncidence = new CreateTaskIncidence({ repository: taskRepository });
+const updateTaskIncidence = new UpdateTaskIncidence({ repository: taskRepository });
+const deleteTaskIncidence = new DeleteTaskIncidence({ repository: taskRepository });
+const addTaskIncidenceImage = new AddTaskIncidenceImage({ repository: taskRepository });
+const readTaskIncidenceImage = new ReadTaskIncidenceImage({ repository: taskRepository });
+const removeTaskIncidenceImage = new RemoveTaskIncidenceImage({ repository: taskRepository });
+const buildTaskIncidenceMarkdown = new BuildTaskIncidenceMarkdown({ repository: taskRepository });
+const copyTaskIncidenceMarkdown = new CopyTaskIncidenceMarkdown({
+  repository: taskRepository,
+  clipboard: clipboardPort,
+});
 
 // ---------------------------------------------------------------------------
 // Servicios de escritorio (portapapeles, enlaces, notificaciones y updates)
@@ -300,6 +345,69 @@ function showCaptureWindow() {
   }
 }
 
+function showTaskCaptureWindow() {
+  if (!taskCaptureWindow || taskCaptureWindow.isDestroyed()) {
+    taskCaptureWindow = new BrowserWindow({
+      width: 720,
+      height: 850,
+      minWidth: 560,
+      minHeight: 640,
+      frame: false,
+      resizable: true,
+      minimizable: false,
+      maximizable: false,
+      fullscreenable: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      autoHideMenuBar: true,
+      show: false,
+      title: 'Capturar tarea',
+      backgroundColor: '#0b0f0d',
+      webPreferences: {
+        preload: path.join(__dirname, '..', 'preload', 'task-capture.js'),
+        contextIsolation: true,
+        nodeIntegration: false,
+      },
+    });
+    const taskCaptureDevUrl = rendererDevUrl('task-capture/index.html');
+    if (taskCaptureDevUrl) {
+      taskCaptureWindow.loadURL(taskCaptureDevUrl);
+    } else {
+      taskCaptureWindow.loadFile(
+        path.join(__dirname, '..', 'renderer', 'task-capture', 'index.html')
+      );
+    }
+    taskCaptureWindow.on('closed', () => {
+      taskCaptureWindow = null;
+    });
+  }
+
+  const wasVisible = taskCaptureWindow.isVisible();
+
+  try {
+    const point = screen.getCursorScreenPoint();
+    const area = screen.getDisplayNearestPoint(point).workArea;
+    const [width, height] = taskCaptureWindow.getSize();
+    taskCaptureWindow.setPosition(
+      Math.round(area.x + (area.width - width) / 2),
+      Math.round(area.y + (area.height - height) / 3)
+    );
+  } catch (err) {
+    /* sin informacion de pantalla, se deja la posicion por defecto */
+  }
+
+  taskCaptureWindow.show();
+  taskCaptureWindow.focus();
+
+  if (
+    !wasVisible &&
+    taskCaptureWindow.webContents &&
+    !taskCaptureWindow.webContents.isLoading()
+  ) {
+    taskCaptureWindow.webContents.send('task-capture:shown');
+  }
+}
+
 function createTray() {
   if (!Tray || !nativeImage) return;
   try {
@@ -336,6 +444,11 @@ const shortcutPort = new ElectronShortcutPort({
   onActivate: () => showCaptureWindow(),
 });
 
+const taskShortcutPort = new ElectronShortcutPort({
+  globalShortcut,
+  onActivate: () => showTaskCaptureWindow(),
+});
+
 const appEnvironment = new ElectronAppEnvironment({
   app,
   configureUpdaterFeed: () => updater.configureFeed(storedUpdateUrl()),
@@ -343,10 +456,11 @@ const appEnvironment = new ElectronAppEnvironment({
 
 registerConfigHandlers({
   ipcMain,
-  getConfig: new GetConfig(configRepository, shortcutPort),
+  getConfig: new GetConfig(configRepository, shortcutPort, taskShortcutPort),
   saveConfig: new SaveConfig({
     repository: configRepository,
     shortcuts: shortcutPort,
+    taskShortcuts: taskShortcutPort,
     environment: appEnvironment,
   }),
 });
@@ -391,6 +505,28 @@ registerBugHandlers({
   openCaptureWindow: () => showCaptureWindow(),
   closeCaptureWindow: () => {
     if (captureWindow && !captureWindow.isDestroyed()) captureWindow.hide();
+  },
+});
+
+registerTaskHandlers({
+  ipcMain,
+  listTasks,
+  createTask,
+  updateTask,
+  deleteTask,
+  listTaskIncidences,
+  createTaskIncidence,
+  updateTaskIncidence,
+  deleteTaskIncidence,
+  addTaskIncidenceImage,
+  readTaskIncidenceImage,
+  removeTaskIncidenceImage,
+  buildTaskIncidenceMarkdown,
+  copyTaskIncidenceMarkdown,
+  closeCaptureWindow: () => {
+    if (taskCaptureWindow && !taskCaptureWindow.isDestroyed()) {
+      taskCaptureWindow.hide();
+    }
   },
 });
 
@@ -471,6 +607,9 @@ app.whenReady().then(() => {
   }
   const config = configRepository.read();
   shortcutPort.apply((config && config.bugHotkey) || DEFAULT_BUG_HOTKEY);
+  taskShortcutPort.apply(
+    (config && config.taskHotkey) || DEFAULT_TASK_HOTKEY
+  );
   createWindow();
   updater.setup();
   createTray();
