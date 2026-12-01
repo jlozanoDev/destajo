@@ -148,6 +148,9 @@ The app is also a scratch pad for bugs found while developing. It never writes t
 - `state.bugSettingsLoaded` gates the `bugHotkey`/`bugStartAtLogin` keys in `currentFormConfig()`: a payload that omits them makes `main.js` keep what is stored. `openModal()` always sets it to true (and paints the defaults when there is no stored config), otherwise the very first save of a fresh install would throw away the combination the user just captured.
 - `copy:issue` is the only channel whose preload **flattens** the configuration: `copyIssue(config, payload)` invokes `{ ...config, ...payload }`, so the handler must read the config from `payload.config` **or** from the payload itself. Reading only `payload.config` left the config `undefined` and the GitLab diff failed with "Falta la URL de GitLab" even though the repository and branch lists had loaded (they use the nested `{ config, search }` shape).
 - `scripts/check-bug-inbox.js` keeps process-wide state between its checks: `stub.__shortcuts` and the module-level shortcut state in `src/main/index.js` survive `stub.__reset()`, so shortcut assertions must be relative to what the check itself saved.
+- The task screen is two overlays: `#tasksModal` lists the tasks and `#taskDetailModal` opens on top of it with the subtareas of the selected task. Both are siblings of `#taskImageViewer`, never nested inside each other, so the detail modal can be centred over the whole window.
+- Task element IDs must stay unique in `src/renderer/index.html`: a duplicated "Nuevo arreglo" block once made `getElementById` bind to the first copy and broke the whole screen. `npm run check:tasks` fails on any duplicate ID.
+- Task progress (`incidenceCount` / `doneIncidenceCount`) comes from `listTasks`, but `tasks:update` answers with the saved task only, so the renderer keeps the previous counters when it replaces the task in the list.
 
 ## Packaging
 

@@ -50,6 +50,28 @@ const api: DesTajoApi = {
   getBugDraft: () => invoke('bugs:draft:get'),
   saveBugDraft: (draft) => invoke('bugs:draft:save', draft),
   clearBugDraft: () => invoke('bugs:draft:clear'),
+
+  // Tasks
+  listTasks: () => invoke('tasks:list'),
+  createTask: (payload) => invoke('tasks:create', payload),
+  updateTask: (id, changes) => invoke('tasks:update', { id, changes }),
+  deleteTask: (id) => invoke('tasks:delete', { id }),
+  listTaskIncidences: (taskId) => invoke('tasks:incidences:list', { taskId }),
+  createTaskIncidence: (payload) => invoke('tasks:incidences:create', payload),
+  updateTaskIncidence: (id, changes) =>
+    invoke('tasks:incidences:update', { id, changes }),
+  deleteTaskIncidence: (id) => invoke('tasks:incidences:delete', { id }),
+  addTaskIncidenceImage: (id, image) =>
+    invoke('tasks:incidences:image:add', { id, image }),
+  readTaskIncidenceImage: (id, filename) =>
+    invoke('tasks:incidences:image:read', { id, filename }),
+  deleteTaskIncidenceImage: (id, filename) =>
+    invoke('tasks:incidences:image:delete', { id, filename }),
+  getTaskIncidenceMarkdown: (id) => invoke('tasks:incidences:markdown', { id }),
+  copyTaskIncidenceMarkdown: (id) => invoke('tasks:incidences:copyMarkdown', { id }),
+  openTaskCapture: () => invoke('tasks:openCapture'),
+  closeTaskCapture: () => invoke('tasks:close'),
+
   writeClipboard: (text) => invoke('clipboard:writeText', text),
 
   // Updater

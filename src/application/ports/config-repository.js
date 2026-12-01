@@ -14,6 +14,7 @@
  * @property {string} bugHotkey
  * @property {boolean} bugStartAtLogin
  * @property {'light' | 'dark'} theme
+ * @property {string} taskHotkey
  */
 
 /**

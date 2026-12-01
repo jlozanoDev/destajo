@@ -6,7 +6,7 @@ desTajo (antes **NotiJira**) es una aplicación de escritorio para Windows con h
 
 Hasta la versión 1.2.0 la aplicación se llamó **NotiJira**. A partir de la versión 2.0.0, la aplicación pasa a ser **desTajo** y los instaladores se publican como `desTajo-Setup-<versión>.exe` y `desTajo-<versión>.exe`.
 
-[Descargar desTajo v2.3.1 en GitHub](https://github.com/jlozanoDev/destajo/releases/tag/v2.3.1). En **Assets**, elige `desTajo-Setup-2.3.0.exe` para instalar o `desTajo-2.3.0.exe` para usar la versión portable. La página de la [última versión](https://github.com/jlozanoDev/destajo/releases/latest) siempre apunta a la release más reciente.
+[Descargar desTajo v2.3.2 en GitHub](https://github.com/jlozanoDev/destajo/releases/tag/v2.3.2). En **Assets**, elige `desTajo-Setup-2.3.2.exe` para instalar o `desTajo-2.3.2.exe` para usar la versión portable. La página de la [última versión](https://github.com/jlozanoDev/destajo/releases/latest) siempre apunta a la release más reciente.
 
 ## Ruta rápida
 
@@ -87,7 +87,7 @@ El atajo es configurable: en **Configuracion → Captura rapida** pulsas la comb
 | Buscar y copiar | Buscador de tareas por clave o texto y copia al portapapeles, en Markdown, de las pestañas y comentarios elegidos, con imágenes y archivos descargados localmente |
 | Diff de GitLab / GitHub | Al activar **Obtener diff (MR / PR)**, eliges el proveedor (si hay dos) y buscas el proyecto/repositorio y las ramas con sugerencias; añade la comparación al final de la copia |
 | Capturar incidencias | Ventana propia abierta con atajo global desde cualquier aplicación: título, detalles, enlaces clasificados (Slack, Jira, web), imágenes pegadas o arrastradas y borrador al cerrar |
-| Bandeja de incidencias | Listado local con pestañas Pendientes / Creadas / Todas, buscador, contador en la barra, copia como Markdown y registro de la clave de Jira al crear la tarea a mano |
+| Bandeja de incidencias | Listado local con pestañas Pendientes / Creadas / Todas, buscador, contador en la barra, copia como Markdown y registro de la clave de Jira al crear la tarea a mano | Gestión de tareas | Listado de tareas con estado y progreso de subtareas, detalle con tachado instantáneo, copia de arreglos por tarea y por arreglo, y atajo rápido configurable (Ctrl+Alt+K por defecto) |
 | Actualizaciones | Comprobación automática cada 6 horas en la versión empaquetada y botón **Buscar actualizaciones** en **Configuracion → Actualizaciones** |
 
 ## Scripts
@@ -110,6 +110,7 @@ El atajo es configurable: en **Configuracion → Captura rapida** pulsas la comb
 | `npm run check:renderer` | Comprueba los comboboxes de GitLab de la modal de copia con el `renderer.js` real y un DOM simulado (27 aserciones) |
 | `npm run check:search` | Comprueba el combo de búsqueda de Jira con el `renderer.js` real y un reloj simulado (10 aserciones) |
 | `npm run check:bugs` | Comprueba la captura, el almacenamiento local y la bandeja de incidencias con los stubs headless (45 aserciones) |
+| `npm run check:tasks` | Comprueba la pantalla de tareas: listado de tarjetas, modal de detalle, flujos de copia y metadatos con el `renderer.js` real y un DOM simulado (8 aserciones) |
 | `npm run check:rename` | Comprueba que el renombrado conserva la configuración, las incidencias y las copias anteriores (7 aserciones) |
 | `npm run check:updater` | Comprueba el botón **Buscar actualizaciones**: versión ya instalada, versión nueva, feed anterior y error del actualizador (10 aserciones) |
 | `npm run check:updater-ui` | Comprueba el panel de actualizaciones de **Configuracion** (5 aserciones) |

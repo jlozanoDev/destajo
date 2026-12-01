@@ -1,7 +1,7 @@
 {
   "name": "destajo",
   "productName": "desTajo",
-  "version": "2.3.1",
+  "version": "2.3.2",
   "description": "Herramientas de desarrollo: avisos de menciones de Jira, copia de tareas a Markdown y captura rapida de incidencias",
   "main": "out/main/index.js",
   "scripts": {
@@ -23,6 +23,7 @@
     "check:settings": "node scripts/check-settings-connections.js",
     "check:search": "node scripts/check-search-suggestions.js",
     "check:bugs": "node scripts/check-bug-inbox.js",
+    "check:tasks": "node scripts/check-tasks.js",
     "check:rename": "node scripts/check-rename-migration.js",
     "check:updater": "node scripts/check-updater.js",
     "check:updater-ui": "node scripts/check-updater-ui.js",

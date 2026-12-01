@@ -5,6 +5,7 @@ import type {
   BugCreateRequest,
   BugDraft,
   BugImageInput,
+  BugLink,
   BugNote,
   CopyIssueRequest,
   GitHubBranch,
@@ -17,6 +18,13 @@ import type {
   NotificationPayload,
   Result,
   SaveConfigResult,
+  Task,
+  TaskChanges,
+  TaskCreateRequest,
+  TaskIncidence,
+  TaskIncidenceChanges,
+  TaskIncidenceCreateRequest,
+  TaskState,
   UpdaterCheckResult,
   UpdaterStatus,
 } from './ipc'
@@ -77,6 +85,37 @@ export interface DesTajoApi {
   getBugDraft(): Promise<Result<{ draft: BugDraft | null }>>
   saveBugDraft(draft: BugDraft): Promise<Result<{ saved: boolean }>>
   clearBugDraft(): Promise<Result<never>>
+
+  // Tasks
+  listTasks(): Promise<Result<{ items: Task[] }>>
+  createTask(payload: TaskCreateRequest): Promise<Result<{ item: Task }>>
+  updateTask(id: string, changes: TaskChanges): Promise<Result<{ item: Task }>>
+  deleteTask(id: string): Promise<Result<never>>
+
+  // Task incidences
+  listTaskIncidences(taskId: string): Promise<Result<{ items: TaskIncidence[] }>>
+  createTaskIncidence(
+    payload: TaskIncidenceCreateRequest
+  ): Promise<Result<{ item: TaskIncidence; failed: number }>>
+  updateTaskIncidence(
+    id: string,
+    changes: TaskIncidenceChanges
+  ): Promise<Result<{ item: TaskIncidence }>>
+  deleteTaskIncidence(id: string): Promise<Result<never>>
+  addTaskIncidenceImage(id: string, image: BugImageInput): Promise<Result<{ item: TaskIncidence }>>
+  readTaskIncidenceImage(
+    id: string,
+    filename: string
+  ): Promise<Result<{ dataUrl: string }>>
+  deleteTaskIncidenceImage(
+    id: string,
+    filename: string
+  ): Promise<Result<{ item: TaskIncidence }>>
+  getTaskIncidenceMarkdown(id: string): Promise<Result<{ markdown: string }>>
+  copyTaskIncidenceMarkdown(id: string): Promise<Result<{ chars: number }>>
+  openTaskCapture(): Promise<Result<never>>
+  closeTaskCapture(): Promise<Result<never>>
+
   writeClipboard(text: string): Promise<boolean>
 
   checkForUpdates(): Promise<UpdaterCheckResult>

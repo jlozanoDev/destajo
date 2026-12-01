@@ -18,6 +18,10 @@ export default defineConfig({
         input: {
           index: resolve(__dirname, 'src/preload/index.ts'),
           capture: resolve(__dirname, 'src/preload/capture.ts'),
+          'task-capture': resolve(
+            __dirname,
+            'src/preload/task-capture.ts'
+          ),
         },
       },
     },
@@ -30,6 +34,10 @@ export default defineConfig({
         input: {
           index: resolve(__dirname, 'src/renderer/index.html'),
           capture: resolve(__dirname, 'src/renderer/capture/index.html'),
+          'task-capture': resolve(
+            __dirname,
+            'src/renderer/task-capture/index.html'
+          ),
         },
       },
     },

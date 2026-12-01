@@ -111,6 +111,63 @@ const els = {
   bugHotkey: document.getElementById('bugHotkey'),
   bugStartAtLogin: document.getElementById('bugStartAtLogin'),
   themeToggle: document.getElementById('themeToggle'),
+
+  // Tareas
+  taskHotkey: document.getElementById('taskHotkey'),
+  tasksBtn: document.getElementById('tasksBtn'),
+  tasksCount: document.getElementById('tasksCount'),
+  tasksModal: document.getElementById('tasksModal'),
+  tasksCloseBtn: document.getElementById('tasksCloseBtn'),
+  taskNewBtn: document.getElementById('taskNewBtn'),
+  taskNewForm: document.getElementById('taskNewForm'),
+  taskNewTitleInput: document.getElementById('taskNewTitleInput'),
+  taskNewConfirmBtn: document.getElementById('taskNewConfirmBtn'),
+  taskNewCancelBtn: document.getElementById('taskNewCancelBtn'),
+  taskTabActive: document.getElementById('taskTabActive'),
+  taskTabArchived: document.getElementById('taskTabArchived'),
+  taskTabAll: document.getElementById('taskTabAll'),
+  taskCountActive: document.getElementById('taskCountActive'),
+  taskCountArchived: document.getElementById('taskCountArchived'),
+  taskCountAll: document.getElementById('taskCountAll'),
+  taskSearch: document.getElementById('taskSearch'),
+  taskList: document.getElementById('taskList'),
+  taskListMessage: document.getElementById('taskListMessage'),
+  taskDetailModal: document.getElementById('taskDetailModal'),
+  taskDetailTitle: document.getElementById('taskDetailTitle'),
+  taskDetailBadges: document.getElementById('taskDetailBadges'),
+  taskDetailCloseBtn: document.getElementById('taskDetailCloseBtn'),
+  taskDetailCloseFooterBtn: document.getElementById('taskDetailCloseFooterBtn'),
+  taskTitleInput: document.getElementById('taskTitleInput'),
+  taskDescriptionInput: document.getElementById('taskDescriptionInput'),
+  taskPrioritySelect: document.getElementById('taskPrioritySelect'),
+  taskDueDateInput: document.getElementById('taskDueDateInput'),
+  taskAssigneeInput: document.getElementById('taskAssigneeInput'),
+  taskLabelsInput: document.getElementById('taskLabelsInput'),
+  taskNotesInput: document.getElementById('taskNotesInput'),
+  taskIncidenceNewBtn: document.getElementById('taskIncidenceNewBtn'),
+  taskIncidenceTitleInput: document.getElementById('taskIncidenceTitleInput'),
+  taskIncidenceDetailsInput: document.getElementById('taskIncidenceDetailsInput'),
+  taskIncidenceCodeInput: document.getElementById('taskIncidenceCodeInput'),
+  taskIncidenceImageInput: document.getElementById('taskIncidenceImageInput'),
+  taskIncidenceImageStrip: document.getElementById('taskIncidenceImageStrip'),
+  taskIncidenceDropZone: document.getElementById('taskIncidenceDropZone'),
+  taskIncidenceDropHint: document.getElementById('taskIncidenceDropHint'),
+  taskIncidenceImageError: document.getElementById('taskIncidenceImageError'),
+  taskIncidenceList: document.getElementById('taskIncidenceList'),
+  taskIncidenceEmpty: document.getElementById('taskIncidenceEmpty'),
+  taskSaveBtn: document.getElementById('taskSaveBtn'),
+  taskCopyIncidencesBtn: document.getElementById('taskCopyIncidencesBtn'),
+  taskArchiveBtn: document.getElementById('taskArchiveBtn'),
+  taskDeleteBtn: document.getElementById('taskDeleteBtn'),
+  taskMessage: document.getElementById('taskMessage'),
+  taskNewIncidenceForm: document.getElementById('taskNewIncidenceForm'),
+  taskToggleNewIncidenceBtn: document.getElementById('taskToggleNewIncidenceBtn'),
+  taskIncidencesCount: document.getElementById('taskIncidencesCount'),
+  imageViewer: document.getElementById('taskImageViewer'),
+  imageViewerClose: document.getElementById('imageViewerClose'),
+  imageViewerImg: document.getElementById('imageViewerImg'),
+  imageViewerName: document.getElementById('imageViewerName'),
+  imageViewerDownload: document.getElementById('imageViewerDownload'),
 };
 
 const POLL_INTERVAL_MS = 5 * 60 * 1000;
@@ -158,6 +215,14 @@ const state = {
   bugLinks: [],
   bugDeleteArmed: false,
   bugSettingsLoaded: false,
+  tasks: [],
+  taskFilter: 'active',
+  taskSearch: '',
+  taskSelectedId: null,
+  taskLinks: [],
+  taskDeleteArmed: false,
+  newTaskIncidenceImages: [],
+  currentIncidenceForImage: null,
   updater: {
     phase: 'idle',
     version: '',
@@ -249,6 +314,7 @@ function currentFormConfig() {
   if (state.bugSettingsLoaded) {
     config.bugHotkey = normalizeAccelerator(els.bugHotkey.value) || DEFAULT_BUG_HOTKEY;
     config.bugStartAtLogin = els.bugStartAtLogin.checked;
+    config.taskHotkey = normalizeAccelerator(els.taskHotkey.value) || DEFAULT_TASK_HOTKEY;
   }
   return config;
 }
@@ -2129,6 +2195,7 @@ function activeBugHotkeyLabel() {
 function applyBugConfigToForm(config) {
   els.bugHotkey.value = hotkeyLabel((config && config.bugHotkey) || DEFAULT_BUG_HOTKEY);
   els.bugStartAtLogin.checked = Boolean(config && config.bugStartAtLogin);
+  els.taskHotkey.value = hotkeyLabel((config && config.taskHotkey) || DEFAULT_TASK_HOTKEY);
 }
 
 // El campo es de solo lectura: la combinacion se captura pulsandola, no
@@ -2160,6 +2227,38 @@ els.bugHotkey.addEventListener('keydown', (event) => {
     return;
   }
   els.bugHotkey.value = hotkeyLabel(accelerator);
+  setFormMessage('', '');
+});
+
+// El atajo de tareas sigue el mismo patron que el de incidencias: se captura
+// pulsando la combinacion, no escribiendola.
+els.taskHotkey.addEventListener('focus', () => {
+  els.taskHotkey.dataset.previous = els.taskHotkey.value;
+  els.taskHotkey.value = HOTKEY_PROMPT;
+});
+
+els.taskHotkey.addEventListener('blur', () => {
+  if (els.taskHotkey.value !== HOTKEY_PROMPT) return;
+  els.taskHotkey.value = els.taskHotkey.dataset.previous || hotkeyLabel(DEFAULT_TASK_HOTKEY);
+});
+
+els.taskHotkey.addEventListener('keydown', (event) => {
+  event.preventDefault();
+  if (event.key === 'Escape') {
+    els.taskHotkey.value = hotkeyLabel(DEFAULT_TASK_HOTKEY);
+    setFormMessage('', '');
+    return;
+  }
+  if (['Control', 'Alt', 'Shift', 'Meta'].indexOf(event.key) !== -1) return;
+  const parsed = acceleratorFromEvent(event);
+  const accelerator = normalizeAccelerator(
+    parsed.modifiers.concat(parsed.key).join('+')
+  );
+  if (!accelerator) {
+    setFormMessage('Combina Ctrl, Alt o Shift con una letra, un digito o una tecla F.', 'error');
+    return;
+  }
+  els.taskHotkey.value = hotkeyLabel(accelerator);
   setFormMessage('', '');
 });
 
@@ -2638,7 +2737,10 @@ for (const entry of bugFilterTabs) {
 // Las capturas hechas mientras la ventana estaba oculta se ven al volver: el
 // contador tiene que reflejarlas aunque la modal este cerrada.
 if (typeof window.addEventListener === 'function') {
-  window.addEventListener('focus', () => loadBugs());
+  window.addEventListener('focus', () => {
+    loadBugs();
+    loadTasks();
+  });
 }
 
 async function loadAppVersion() {
@@ -2659,6 +2761,7 @@ function applyTheme(theme) {
 }
 
 async function init() {
+  setupTaskView();
   if (window.api && typeof window.api.onUpdaterStatus === 'function') {
     window.api.onUpdaterStatus(handleUpdaterStatus);
   }
@@ -2668,6 +2771,7 @@ async function init() {
   loadAppVersion();
   const config = await window.api.getConfig();
   loadBugs();
+  loadTasks();
   if (!config || !config.baseUrl || !config.apiToken) {
     showNotConfigured();
     openModal();
@@ -2679,6 +2783,1047 @@ async function init() {
   await connectAndLoad();
 }
 
+const TASK_PRIORITY_LABELS = {
+  low: 'Baja',
+  medium: 'Media',
+  high: 'Alta',
+};
+
+function setupTaskView() {
+  if (!els.tasksBtn || !els.tasksModal) return;
+
+  els.tasksBtn.addEventListener('click', () => {
+    setTaskMessage('', 'list');
+    setTaskMessage('', 'detail');
+    openTaskModal();
+    loadTasks();
+  });
+
+  els.tasksCloseBtn.addEventListener('click', closeTaskModal);
+  els.tasksModal.addEventListener('click', (event) => {
+    if (event.target === els.tasksModal) closeTaskModal();
+  });
+
+  els.taskNewBtn.addEventListener('click', () => {
+    const hidden = els.taskNewForm.classList.contains('hidden');
+    els.taskNewForm.classList.toggle('hidden', !hidden);
+    if (hidden) {
+      els.taskNewTitleInput.focus();
+    } else {
+      els.taskNewTitleInput.value = '';
+    }
+  });
+  els.taskNewConfirmBtn.addEventListener('click', createNewTask);
+  els.taskNewCancelBtn.addEventListener('click', hideNewTaskForm);
+  els.taskNewTitleInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      createNewTask();
+    }
+  });
+
+  els.taskDetailCloseBtn.addEventListener('click', closeTaskDetail);
+  els.taskDetailCloseFooterBtn.addEventListener('click', closeTaskDetail);
+  els.taskDetailModal.addEventListener('click', (event) => {
+    if (event.target === els.taskDetailModal) closeTaskDetail();
+  });
+
+  els.taskIncidenceNewBtn.addEventListener('click', createNewTaskIncidence);
+  els.taskSaveBtn.addEventListener('click', saveTask);
+  els.taskCopyIncidencesBtn.addEventListener('click', () => copyTaskIncidences());
+  els.taskArchiveBtn.addEventListener('click', archiveSelectedTask);
+  els.taskDeleteBtn.addEventListener('click', deleteSelectedTask);
+
+  for (const button of [els.taskTabActive, els.taskTabArchived, els.taskTabAll]) {
+    button.addEventListener('click', () => {
+      state.taskFilter = button.dataset.taskFilter;
+      renderTaskList();
+    });
+  }
+
+  els.taskSearch.addEventListener('input', () => {
+    state.taskSearch = els.taskSearch.value;
+    renderTaskList();
+  });
+
+  els.taskTitleInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      saveTask();
+    }
+  });
+
+  // Esc cierra la capa mas reciente: visor, formulario, detalle o listado.
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (!els.imageViewer.classList.contains('hidden')) {
+      event.preventDefault();
+      closeImageViewer();
+      return;
+    }
+    if (!els.taskNewIncidenceForm.classList.contains('hidden')) {
+      event.preventDefault();
+      hideNewIncidenceForm();
+      return;
+    }
+    if (!els.taskNewForm.classList.contains('hidden')) {
+      event.preventDefault();
+      hideNewTaskForm();
+      return;
+    }
+    if (!els.taskDetailModal.classList.contains('hidden')) {
+      event.preventDefault();
+      closeTaskDetail();
+      return;
+    }
+    if (!els.tasksModal.classList.contains('hidden')) {
+      event.preventDefault();
+      closeTaskModal();
+    }
+  });
+
+  els.taskToggleNewIncidenceBtn.addEventListener('click', () => {
+    const hidden = els.taskNewIncidenceForm.classList.contains('hidden');
+    if (hidden) {
+      els.taskNewIncidenceForm.classList.remove('hidden');
+      els.taskToggleNewIncidenceBtn.textContent = 'Ocultar nuevo arreglo';
+      els.taskIncidenceTitleInput.focus();
+    } else {
+      hideNewIncidenceForm();
+    }
+  });
+
+  els.taskIncidenceImageInput.addEventListener('change', async () => {
+    const files = els.taskIncidenceImageInput.files;
+    if (state.currentIncidenceForImage) {
+      await addImageToExistingIncidence(state.currentIncidenceForImage, files);
+      state.currentIncidenceForImage = null;
+    } else {
+      await addNewTaskIncidenceImage(files);
+    }
+    els.taskIncidenceImageInput.value = '';
+  });
+  els.taskIncidenceDropZone.addEventListener('click', () => {
+    els.taskIncidenceImageInput.click();
+  });
+  els.taskIncidenceDropZone.addEventListener('dragover', (event) => {
+    event.preventDefault();
+    els.taskIncidenceDropZone.classList.add('dragging');
+  });
+  els.taskIncidenceDropZone.addEventListener('dragleave', () => {
+    els.taskIncidenceDropZone.classList.remove('dragging');
+  });
+  els.taskIncidenceDropZone.addEventListener('drop', async (event) => {
+    event.preventDefault();
+    els.taskIncidenceDropZone.classList.remove('dragging');
+    if (event.dataTransfer && event.dataTransfer.files) {
+      await addNewTaskIncidenceImage(event.dataTransfer.files);
+    }
+  });
+
+  els.imageViewerClose.addEventListener('click', closeImageViewer);
+  els.imageViewer.addEventListener('click', (event) => {
+    if (event.target === els.imageViewer) closeImageViewer();
+  });
+  els.imageViewerDownload.addEventListener('click', () => {
+    const src = els.imageViewerImg.src;
+    if (!src) return;
+    const link = document.createElement('a');
+    link.href = src;
+    link.download = els.imageViewerName.textContent || 'imagen.png';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  });
+}
+
+function setTaskMessage(text, scope) {
+  const target = scope === 'list' ? els.taskListMessage : els.taskMessage;
+  if (target) target.textContent = text || '';
+}
+
+function hideNewTaskForm() {
+  els.taskNewForm.classList.add('hidden');
+  els.taskNewTitleInput.value = '';
+}
+
+function hideNewIncidenceForm() {
+  els.taskNewIncidenceForm.classList.add('hidden');
+  els.taskToggleNewIncidenceBtn.textContent = '+ Nuevo arreglo';
+}
+
+function closeTaskModal() {
+  els.tasksModal.classList.add('hidden');
+  closeTaskDetail();
+  state.taskSelectedId = null;
+  state.taskDeleteArmed = false;
+  state.newTaskIncidenceImages = [];
+  state.currentIncidenceForImage = null;
+  closeImageViewer();
+  els.taskIncidenceImageStrip.textContent = '';
+  els.taskIncidenceDropHint.textContent = 'Suelta imágenes o haz clic para elegir';
+  els.taskIncidenceDropZone.classList.remove('has-images');
+  hideNewTaskForm();
+}
+
+function openTaskModal() {
+  els.tasksModal.classList.remove('hidden');
+  renderTaskList();
+}
+
+function closeTaskDetail() {
+  if (els.taskDetailModal) els.taskDetailModal.classList.add('hidden');
+}
+
+function visibleTasks() {
+  const term = state.taskSearch.trim().toLowerCase();
+  return state.tasks.filter((task) => {
+    if (state.taskFilter !== 'all' && task.state !== state.taskFilter) return false;
+    if (!term) return true;
+    const haystack = [
+      task.title,
+      task.description,
+      task.assignee,
+      task.notes,
+      (task.labels || []).join(' '),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return haystack.indexOf(term) !== -1;
+  });
+}
+
+function formatDateOnly(value) {
+  if (!value) return '';
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
+  const date = iso
+    ? new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]))
+    : new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('es-ES', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function taskStatusBadge(task) {
+  if (task.state === 'archived') return { key: 'archived', label: 'Archivada' };
+  const total = Number(task.incidenceCount || 0);
+  const done = Number(task.doneIncidenceCount || 0);
+  if (!total) return { key: 'pending', label: 'Pendiente' };
+  if (done >= total) return { key: 'done', label: 'Completada' };
+  return { key: 'progress', label: 'En progreso' };
+}
+
+function isTaskOverdue(task) {
+  if (!task.dueDate || task.state === 'archived') return false;
+  const total = Number(task.incidenceCount || 0);
+  const done = Number(task.doneIncidenceCount || 0);
+  if (total && done >= total) return false;
+  const now = new Date();
+  const today =
+    now.getFullYear() +
+    '-' +
+    String(now.getMonth() + 1).padStart(2, '0') +
+    '-' +
+    String(now.getDate()).padStart(2, '0');
+  return String(task.dueDate) < today;
+}
+
+async function createNewTask() {
+  const title = String(els.taskNewTitleInput.value || '').trim();
+  if (!title) {
+    setTaskMessage('Escribe el titulo de la nueva tarea.', 'list');
+    return;
+  }
+  const result = await window.api.createTask({ title });
+  if (!result || !result.ok) {
+    setTaskMessage('No se pudo crear la tarea.', 'list');
+    return;
+  }
+  hideNewTaskForm();
+  state.tasks.unshift(result.item);
+  state.taskFilter = 'active';
+  state.taskSelectedId = result.item.id;
+  renderTaskList();
+  await selectTask(result.item.id);
+  setTaskMessage('Tarea creada.', 'list');
+}
+
+async function createNewTaskIncidence() {
+  const taskId = state.taskSelectedId;
+  if (!taskId) return;
+  const title = String(els.taskIncidenceTitleInput.value || '').trim();
+  if (!title) {
+    setTaskMessage('Escribe el titulo del arreglo.', 'detail');
+    return;
+  }
+  const details = String(els.taskIncidenceDetailsInput.value || '').trim();
+  const code = String(els.taskIncidenceCodeInput.value || '').trim();
+  const images = state.newTaskIncidenceImages;
+  const result = await window.api.createTaskIncidence({
+    taskId,
+    title,
+    details,
+    code,
+    images: images.map((image) => ({ type: image.type, bytes: image.bytes })),
+  });
+  if (!result || !result.ok) {
+    setTaskMessage('No se pudo crear el arreglo.', 'detail');
+    return;
+  }
+  els.taskIncidenceTitleInput.value = '';
+  els.taskIncidenceDetailsInput.value = '';
+  els.taskIncidenceCodeInput.value = '';
+  state.newTaskIncidenceImages = [];
+  els.taskIncidenceImageStrip.textContent = '';
+  els.taskIncidenceDropHint.textContent = 'Suelta imágenes o haz clic para elegir';
+  els.taskIncidenceDropZone.classList.remove('has-images');
+  els.taskIncidenceImageError.textContent = '';
+  els.taskIncidenceImageError.classList.add('hidden');
+  hideNewIncidenceForm();
+  await loadTaskIncidences(taskId);
+  setTaskMessage('Arreglo creado.', 'detail');
+}
+
+async function saveTask() {
+  const taskId = state.taskSelectedId;
+  if (!taskId) return;
+  const title = String(els.taskTitleInput.value || '').trim();
+  if (!title) {
+    setTaskMessage('Escribe el titulo de la tarea.', 'detail');
+    return;
+  }
+  const labels = String(els.taskLabelsInput.value || '')
+    .split(',')
+    .map((label) => label.trim())
+    .filter(Boolean);
+  const result = await window.api.updateTask(taskId, {
+    title,
+    description: String(els.taskDescriptionInput.value || '').trim(),
+    priority: els.taskPrioritySelect.value || 'medium',
+    dueDate: String(els.taskDueDateInput.value || ''),
+    assignee: String(els.taskAssigneeInput.value || '').trim(),
+    labels,
+    notes: String(els.taskNotesInput.value || '').trim(),
+  });
+  if (!result || !result.ok) {
+    setTaskMessage('No se pudo guardar la tarea.', 'detail');
+    return;
+  }
+  replaceTask(result.item);
+  renderTaskList();
+  fillTaskDetail(result.item);
+  setTaskMessage('Tarea guardada.', 'detail');
+}
+
+async function archiveSelectedTask() {
+  const taskId = state.taskSelectedId;
+  if (!taskId) return;
+  const task = state.tasks.find((item) => item.id === taskId);
+  if (!task) return;
+  const nextState = task.state === 'archived' ? 'active' : 'archived';
+  const result = await window.api.updateTask(taskId, { state: nextState });
+  if (!result || !result.ok) {
+    setTaskMessage('No se pudo actualizar la tarea.', 'detail');
+    return;
+  }
+  replaceTask(result.item);
+  renderTaskList();
+  fillTaskDetail(result.item);
+  setTaskMessage(
+    nextState === 'archived' ? 'Tarea archivada.' : 'Tarea restaurada.',
+    'detail'
+  );
+}
+
+async function deleteSelectedTask() {
+  const taskId = state.taskSelectedId;
+  if (!taskId) return;
+  if (!state.taskDeleteArmed) {
+    state.taskDeleteArmed = true;
+    els.taskDeleteBtn.textContent = 'Confirmar eliminacion';
+    setTaskMessage(
+      'Se borran tambien los arreglos. Pulsa otra vez para confirmar.',
+      'detail'
+    );
+    return;
+  }
+  const result = await window.api.deleteTask(taskId);
+  state.taskDeleteArmed = false;
+  if (!result || !result.ok) {
+    els.taskDeleteBtn.textContent = 'Eliminar tarea';
+    setTaskMessage('No se pudo eliminar la tarea.', 'detail');
+    return;
+  }
+  state.tasks = state.tasks.filter((item) => item.id !== taskId);
+  state.taskSelectedId = null;
+  closeTaskDetail();
+  renderTaskList();
+  setTaskMessage('Tarea eliminada.', 'list');
+}
+
+function renderNewTaskIncidenceImages() {
+  els.taskIncidenceImageStrip.textContent = '';
+  els.taskIncidenceDropZone.classList.toggle(
+    'has-images',
+    state.newTaskIncidenceImages.length > 0
+  );
+  els.taskIncidenceDropHint.textContent = state.newTaskIncidenceImages.length
+    ? `${state.newTaskIncidenceImages.length}/20 imágenes seleccionadas`
+    : 'Suelta imágenes o haz clic para elegir';
+  for (const image of state.newTaskIncidenceImages) {
+    const thumb = document.createElement('div');
+    thumb.className = 'thumb';
+    thumb.title = image.name || 'Imagen';
+    const preview = document.createElement('img');
+    preview.src = image.objectUrl;
+    preview.alt = image.name || 'Vista previa de imagen';
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'thumb-remove';
+    remove.textContent = '×';
+    remove.title = 'Quitar imagen';
+    remove.addEventListener('click', (event) => {
+      event.stopPropagation();
+      URL.revokeObjectURL(image.objectUrl);
+      state.newTaskIncidenceImages = state.newTaskIncidenceImages.filter(
+        (item) => item !== image
+      );
+      renderNewTaskIncidenceImages();
+    });
+    thumb.append(preview, remove);
+    els.taskIncidenceImageStrip.appendChild(thumb);
+  }
+}
+
+async function addNewTaskIncidenceImage(files) {
+  const list = Array.from(files || []);
+  const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp'];
+  const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+  const MAX_IMAGES = 20;
+  let rejected = 0;
+  let overflow = 0;
+  const messages = [];
+  for (const file of list) {
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type) || file.size > MAX_IMAGE_BYTES) { rejected += 1; continue; }
+    if (state.newTaskIncidenceImages.length >= MAX_IMAGES) { overflow += 1; continue; }
+    const bytes = await file.arrayBuffer();
+    state.newTaskIncidenceImages.push({
+      name: file.name,
+      type: file.type,
+      bytes,
+      objectUrl: URL.createObjectURL(file),
+    });
+  }
+  if (rejected) { messages.push((rejected === 1 ? 'Se rechazo 1 archivo' : 'Se rechazaron ' + rejected + ' archivos') + ': usa PNG, JPG, GIF o WebP de hasta 10 MB.'); }
+  if (overflow) { messages.push('Cada incidencia admite un maximo de ' + MAX_IMAGES + ' imagenes.'); }
+  if (messages.length) { els.taskIncidenceImageError.textContent = messages.join(' '); els.taskIncidenceImageError.classList.remove('hidden'); } else { els.taskIncidenceImageError.textContent = ''; els.taskIncidenceImageError.classList.add('hidden'); }
+  renderNewTaskIncidenceImages();
+}
+
+function renderTaskList() {
+  els.taskList.textContent = '';
+  for (const button of [els.taskTabActive, els.taskTabArchived, els.taskTabAll]) {
+    const active = button.dataset.taskFilter === state.taskFilter;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', active ? 'true' : 'false');
+  }
+  const items = visibleTasks();
+  if (!items.length) {
+    const empty = document.createElement('div');
+    empty.className = 'task-list-empty';
+    empty.setAttribute('role', 'note');
+    empty.textContent = state.taskSearch.trim()
+      ? 'Ninguna tarea coincide con la busqueda.'
+      : state.taskFilter === 'active'
+        ? 'No hay tareas activas.'
+        : state.taskFilter === 'archived'
+          ? 'No hay tareas archivadas.'
+          : 'No hay tareas.';
+    els.taskList.appendChild(empty);
+    return;
+  }
+  for (const task of items) {
+    els.taskList.appendChild(renderTaskCard(task));
+  }
+}
+
+function renderTaskCard(task) {
+  const status = taskStatusBadge(task);
+  const total = Number(task.incidenceCount || 0);
+  const done = Number(task.doneIncidenceCount || 0);
+  const percent = total ? Math.round((done / total) * 100) : 0;
+
+  const card = document.createElement('div');
+  card.className = 'task-card';
+  card.setAttribute('role', 'listitem');
+
+  const open = document.createElement('button');
+  open.type = 'button';
+  open.className = 'task-card-open';
+  open.dataset.taskId = task.id;
+  open.setAttribute('aria-label', 'Abrir la tarea ' + task.title);
+
+  const top = document.createElement('span');
+  top.className = 'task-card-top';
+
+  const title = document.createElement('span');
+  title.className = 'task-card-title';
+  title.textContent = task.title;
+
+  const statusBadge = document.createElement('span');
+  statusBadge.className = 'task-status task-status-' + status.key;
+  statusBadge.textContent = status.label;
+
+  top.append(title, statusBadge);
+
+  const progress = document.createElement('span');
+  progress.className = 'task-card-progress';
+
+  const track = document.createElement('span');
+  track.className = 'task-progress-track';
+  const fill = document.createElement('span');
+  fill.className = 'task-progress-fill';
+  fill.style.width = percent + '%';
+  track.appendChild(fill);
+
+  const progressLabel = document.createElement('span');
+  progressLabel.className = 'task-progress-label';
+  progressLabel.textContent = total
+    ? done + '/' + total + ' completadas'
+    : 'Sin arreglos';
+
+  progress.append(track, progressLabel);
+
+  const meta = document.createElement('span');
+  meta.className = 'task-card-meta';
+
+  const priority = document.createElement('span');
+  priority.className =
+    'task-priority task-priority-' + (task.priority || 'medium');
+  priority.textContent =
+    'Prioridad ' + (TASK_PRIORITY_LABELS[task.priority] || 'Media');
+  meta.appendChild(priority);
+
+  if (task.dueDate) {
+    const due = document.createElement('span');
+    const overdue = isTaskOverdue(task);
+    due.className = 'task-due' + (overdue ? ' task-due-overdue' : '');
+    due.textContent =
+      (overdue ? 'Vencio ' : 'Vence ') + formatDateOnly(task.dueDate);
+    meta.appendChild(due);
+  }
+
+  if (task.assignee) {
+    const assignee = document.createElement('span');
+    assignee.className = 'task-assignee';
+    assignee.textContent = task.assignee;
+    meta.appendChild(assignee);
+  }
+
+  for (const labelText of task.labels || []) {
+    const chip = document.createElement('span');
+    chip.className = 'task-label-chip';
+    chip.textContent = labelText;
+    meta.appendChild(chip);
+  }
+
+  open.append(top, progress, meta);
+  open.addEventListener('click', () => selectTask(task.id));
+
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.className = 'btn btn-ghost task-card-copy';
+  copyBtn.textContent = 'Copiar';
+  copyBtn.title = 'Copiar los arreglos de esta tarea al portapapeles';
+  copyBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    copyTaskIncidences(task.id);
+  });
+
+  card.append(open, copyBtn);
+  return card;
+}
+
+function replaceTask(item) {
+  if (!item || !item.id) return;
+  for (let index = 0; index < state.tasks.length; index++) {
+    if (state.tasks[index].id !== item.id) continue;
+    const previous = state.tasks[index];
+    state.tasks[index] = Object.assign({}, item, {
+      incidenceCount:
+        item.incidenceCount === undefined
+          ? previous.incidenceCount
+          : item.incidenceCount,
+      doneIncidenceCount:
+        item.doneIncidenceCount === undefined
+          ? previous.doneIncidenceCount
+          : item.doneIncidenceCount,
+    });
+    return;
+  }
+}
+
+async function patchTask(id, changes, successMessage) {
+  if (!id) return null;
+  const result = await window.api.updateTask(id, changes);
+  if (!result || !result.ok) {
+    setTaskMessage('Error: ' + ((result && result.error) || 'desconocido'), 'detail');
+    return null;
+  }
+  replaceTask(result.item);
+  renderTaskList();
+  if (result.item.id === state.taskSelectedId) {
+    fillTaskDetail(result.item);
+  }
+  if (successMessage) setTaskMessage(successMessage, 'detail');
+  return result.item;
+}
+
+async function loadTasks() {
+  if (typeof window.api.listTasks !== 'function') return;
+  const result = await window.api.listTasks();
+  if (!result || !result.ok) {
+    setTaskMessage('No se pudieron cargar las tareas.', 'list');
+    return;
+  }
+  state.tasks = result.items || [];
+  const selectedExists = state.tasks.some(
+    (task) => task.id === state.taskSelectedId
+  );
+  if (!selectedExists) {
+    state.taskSelectedId = null;
+  }
+  renderTaskList();
+  const detailOpen =
+    state.taskSelectedId &&
+    !els.taskDetailModal.classList.contains('hidden');
+  if (detailOpen) {
+    await selectTask(state.taskSelectedId);
+  }
+}
+
+function fillTaskDetail(task) {
+  els.taskDetailTitle.textContent = task.title || '';
+  els.taskDetailBadges.textContent = '';
+
+  const status = taskStatusBadge(task);
+  const statusBadge = document.createElement('span');
+  statusBadge.className = 'task-status task-status-' + status.key;
+  statusBadge.textContent = status.label;
+  els.taskDetailBadges.appendChild(statusBadge);
+
+  const priority = document.createElement('span');
+  priority.className =
+    'task-priority task-priority-' + (task.priority || 'medium');
+  priority.textContent =
+    'Prioridad ' + (TASK_PRIORITY_LABELS[task.priority] || 'Media');
+  els.taskDetailBadges.appendChild(priority);
+
+  if (task.dueDate) {
+    const due = document.createElement('span');
+    const overdue = isTaskOverdue(task);
+    due.className = 'task-due' + (overdue ? ' task-due-overdue' : '');
+    due.textContent =
+      (overdue ? 'Vencio ' : 'Vence ') + formatDateOnly(task.dueDate);
+    els.taskDetailBadges.appendChild(due);
+  }
+
+  const created = document.createElement('span');
+  created.className = 'task-detail-created';
+  created.textContent =
+    'Creada ' + (formatDateOnly(task.createdAt) || 'sin fecha');
+  els.taskDetailBadges.appendChild(created);
+
+  els.taskTitleInput.value = task.title || '';
+  els.taskDescriptionInput.value = task.description || '';
+  els.taskPrioritySelect.value = task.priority || 'medium';
+  els.taskDueDateInput.value = task.dueDate || '';
+  els.taskAssigneeInput.value = task.assignee || '';
+  els.taskLabelsInput.value = (task.labels || []).join(', ');
+  els.taskNotesInput.value = task.notes || '';
+  els.taskArchiveBtn.textContent =
+    task.state === 'archived' ? 'Restaurar' : 'Archivar';
+  els.taskDeleteBtn.textContent = state.taskDeleteArmed
+    ? 'Confirmar eliminacion'
+    : 'Eliminar tarea';
+}
+
+async function selectTask(taskId) {
+  const task = state.tasks.find((item) => item.id === taskId);
+  if (!task) {
+    closeTaskDetail();
+    return;
+  }
+  state.taskSelectedId = taskId;
+  state.taskDeleteArmed = false;
+  renderTaskList();
+  fillTaskDetail(task);
+  els.taskDetailModal.classList.remove('hidden');
+  await loadTaskIncidences(taskId);
+}
+
+function updateTaskCounts(taskId, total, done) {
+  const task = state.tasks.find((item) => item.id === taskId);
+  if (!task) return;
+  task.incidenceCount = total;
+  task.doneIncidenceCount = done;
+  renderTaskList();
+}
+
+function renderTaskIncidenceActions(fullId, incidence) {
+  const actions = document.createElement('div');
+  actions.className = 'task-incidence-actions';
+
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.className = 'btn btn-ghost';
+  copyBtn.textContent = 'Copiar';
+  copyBtn.title = 'Copiar este arreglo al portapapeles';
+  copyBtn.addEventListener('click', () => copySingleTaskIncidence(fullId, incidence));
+
+  const imageBtn = document.createElement('button');
+  imageBtn.type = 'button';
+  imageBtn.className = 'btn btn-ghost';
+  imageBtn.textContent = 'Añadir imagen';
+  imageBtn.title = 'Añadir imagen al arreglo';
+  imageBtn.addEventListener('click', () => {
+    state.currentIncidenceForImage = fullId;
+    els.taskIncidenceImageInput.click();
+  });
+
+  const deleteBtn = document.createElement('button');
+  deleteBtn.type = 'button';
+  deleteBtn.className = 'btn btn-ghost btn-danger';
+  deleteBtn.textContent = 'Eliminar';
+  deleteBtn.title = 'Eliminar arreglo';
+  deleteBtn.addEventListener('click', () => {
+    deleteSelectedTaskIncidence(fullId);
+  });
+
+  actions.appendChild(copyBtn);
+  actions.appendChild(imageBtn);
+  actions.appendChild(deleteBtn);
+  return actions;
+}
+
+async function copySingleTaskIncidence(fullId, incidence) {
+  const blocks = [];
+  blocks.push('# ' + incidence.title);
+  blocks.push('');
+  if (incidence.details) {
+    blocks.push(incidence.details);
+    blocks.push('');
+  }
+  if (incidence.code) {
+    blocks.push('```');
+    blocks.push(incidence.code);
+    blocks.push('```');
+    blocks.push('');
+  }
+  if (incidence.images && incidence.images.length) {
+    blocks.push('Imágenes:');
+    blocks.push('');
+    const slash = fullId.indexOf('/');
+    if (slash !== -1) {
+      const taskId = fullId.slice(0, slash);
+      const iId = fullId.slice(slash + 1);
+      for (const imageName of incidence.images) {
+        try {
+          const r = await window.api.readTaskIncidenceImage(taskId + '/' + iId, imageName);
+          if (r && r.ok && r.dataUrl) {
+            blocks.push('![' + imageName + '](' + r.dataUrl + ')');
+            blocks.push('');
+          } else {
+            blocks.push('(No se pudo leer la imagen: ' + imageName + ')');
+            blocks.push('');
+          }
+        } catch (err) {
+          blocks.push('(No se pudo leer la imagen: ' + imageName + ')');
+          blocks.push('');
+        }
+      }
+    }
+  }
+  const markdown = blocks.join('\n').trim();
+  await window.api.writeClipboard(markdown);
+  setTaskMessage('Arreglo copiado al portapapeles.', 'detail');
+}
+
+async function loadTaskIncidences(taskId) {
+  const result = await window.api.listTaskIncidences(taskId);
+  els.taskIncidenceList.textContent = '';
+  if (!result || !result.ok) {
+    setTaskMessage('No se pudieron cargar los arreglos.', 'detail');
+    els.taskIncidenceEmpty.classList.add('hidden');
+    return;
+  }
+  const incidences = result.items || [];
+  const doneCount = incidences.filter((item) => item.done).length;
+  updateTaskCounts(taskId, incidences.length, doneCount);
+  if (!incidences.length) {
+    els.taskIncidenceEmpty.classList.remove('hidden');
+    els.taskIncidencesCount.textContent = '0';
+    return;
+  }
+  els.taskIncidenceEmpty.classList.add('hidden');
+
+  const pendingCount = incidences.length - doneCount;
+  els.taskIncidencesCount.textContent = pendingCount
+    ? incidences.length + ' · ' + pendingCount + ' pendientes'
+    : incidences.length + ' · todas realizadas';
+
+  for (const incidence of incidences) {
+    const fullId = taskId + '/' + incidence.id;
+
+    const card = document.createElement('article');
+    card.className = 'task-incidence-card' + (incidence.done ? ' done' : '');
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = Boolean(incidence.done);
+    checkbox.setAttribute('aria-label', 'Marcar como realizada: ' + incidence.title);
+    checkbox.addEventListener('change', async () => {
+      const done = checkbox.checked;
+      // Feedback inmediato: el tachado no espera al disco.
+      card.classList.toggle('done', done);
+      const saved = await toggleTaskIncidenceDone(fullId, done);
+      if (!saved) card.classList.toggle('done', !done);
+    });
+
+    const body = document.createElement('div');
+    body.className = 'task-incidence-body';
+
+    const header = document.createElement('div');
+    header.className = 'task-incidence-header';
+
+    const title = document.createElement('h3');
+    title.className = 'task-incidence-title';
+    title.textContent = incidence.title;
+    header.appendChild(title);
+
+    body.appendChild(header);
+
+    if (incidence.details) {
+      const details = document.createElement('p');
+      details.className = 'task-incidence-details';
+      details.textContent = incidence.details;
+      body.appendChild(details);
+    }
+
+    if (incidence.code) {
+      const codeBlock = document.createElement('div');
+      codeBlock.className = 'task-incidence-code';
+      const codeLabel = document.createElement('span');
+      codeLabel.className = 'task-incidence-code-label';
+      codeLabel.textContent = 'Código';
+      const codeText = document.createElement('pre');
+      codeText.className = 'task-incidence-code-text';
+      codeText.textContent = incidence.code;
+      codeBlock.appendChild(codeLabel);
+      codeBlock.appendChild(codeText);
+      body.appendChild(codeBlock);
+    }
+
+    if (incidence.images && incidence.images.length) {
+      const imageLabel = document.createElement('span');
+      imageLabel.className = 'task-incidence-images-label';
+      imageLabel.textContent = 'Imágenes';
+      body.appendChild(imageLabel);
+
+      const imageStrip = document.createElement('div');
+      imageStrip.className = 'task-incidence-image-strip';
+      for (const imageName of incidence.images) {
+        const thumb = document.createElement('div');
+        thumb.className = 'task-incidence-thumb';
+
+        const preview = document.createElement('img');
+        preview.src = '';
+        preview.alt = imageName;
+        preview.title = imageName;
+        preview.style.cursor = 'pointer';
+        (async () => {
+          try {
+            const slash = fullId.indexOf('/');
+            if (slash !== -1) {
+              const tId = fullId.slice(0, slash);
+              const iId = fullId.slice(slash + 1);
+              const result = await window.api.readTaskIncidenceImage(tId + '/' + iId, imageName);
+              if (result && result.ok) preview.src = result.dataUrl;
+            }
+          } catch (err) { /* ignore */ }
+        })();
+        preview.addEventListener('click', () => openImageViewer(preview.src, imageName));
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'task-incidence-thumb-remove';
+        removeBtn.textContent = '×';
+        removeBtn.title = 'Quitar imagen';
+        removeBtn.addEventListener('click', (event) => {
+          event.stopPropagation();
+          deleteIncidenceImage(fullId, imageName);
+        });
+
+        thumb.appendChild(preview);
+        thumb.appendChild(removeBtn);
+        imageStrip.appendChild(thumb);
+      }
+      body.appendChild(imageStrip);
+    }
+
+    const meta = document.createElement('div');
+    meta.className = 'task-incidence-meta';
+    meta.textContent = incidence.done
+      ? 'Realizada · ' + (formatDate(incidence.updatedAt) || '')
+      : 'Pendiente · ' + (formatDate(incidence.createdAt) || '');
+    body.appendChild(meta);
+
+    card.appendChild(checkbox);
+    card.appendChild(body);
+    card.appendChild(renderTaskIncidenceActions(fullId, incidence));
+
+    els.taskIncidenceList.appendChild(card);
+  }
+}
+
+async function deleteIncidenceImage(fullId, fileName) {
+  const slash = fullId.indexOf('/');
+  if (slash === -1) return;
+  const taskId = fullId.slice(0, slash);
+  const incidenceId = fullId.slice(slash + 1);
+  try {
+    const result = await window.api.deleteTaskIncidenceImage(taskId + '/' + incidenceId, fileName);
+    if (!result || !result.ok) {
+      setTaskMessage('No se pudo quitar la imagen.', 'detail');
+      return;
+    }
+  } catch (err) {
+    setTaskMessage('No se pudo quitar la imagen.', 'detail');
+    return;
+  }
+  await loadTaskIncidences(taskId);
+}
+
+async function copyTaskIncidences(taskIdOverride) {
+  const taskId = taskIdOverride || state.taskSelectedId;
+  if (!taskId) return;
+  const scope = taskIdOverride ? 'list' : 'detail';
+  const result = await window.api.listTaskIncidences(taskId);
+  if (!result || !result.ok) {
+    setTaskMessage('No se pudieron cargar los arreglos.', scope);
+    return;
+  }
+  const incidences = result.items || [];
+  if (!incidences.length) {
+    setTaskMessage('No hay arreglos que copiar.', scope);
+    return;
+  }
+  const blocks = [];
+  blocks.push('# Arreglos de la tarea');
+  blocks.push('');
+  for (const incidence of incidences) {
+    blocks.push('## ' + incidence.title);
+    blocks.push('');
+    if (incidence.details) {
+      blocks.push(incidence.details);
+      blocks.push('');
+    }
+    if (incidence.code) {
+      blocks.push('```');
+      blocks.push(incidence.code);
+      blocks.push('```');
+      blocks.push('');
+    }
+    if (incidence.images && incidence.images.length) {
+      blocks.push('Imágenes:');
+      blocks.push('');
+      for (const imageName of incidence.images) {
+        try {
+          const r = await window.api.readTaskIncidenceImage(taskId + '/' + incidence.id, imageName);
+          if (r && r.ok && r.dataUrl) {
+            blocks.push('![' + imageName + '](' + r.dataUrl + ')');
+            blocks.push('');
+          } else {
+            blocks.push('(No se pudo leer la imagen: ' + imageName + ')');
+            blocks.push('');
+          }
+        } catch (err) {
+          blocks.push('(No se pudo leer la imagen: ' + imageName + ')');
+          blocks.push('');
+        }
+      }
+    }
+    blocks.push('---');
+    blocks.push('');
+  }
+  const markdown = blocks.join('\n').trim();
+  await window.api.writeClipboard(markdown);
+  const task = state.tasks.find((item) => item.id === taskId);
+  setTaskMessage(
+    'Arreglos de "' + (task ? task.title : '') + '" copiados al portapapeles.',
+    scope
+  );
+}
+
+async function addImageToExistingIncidence(fullId, files) {
+  const list = Array.from(files || []);
+  const ACCEPTED_IMAGE_TYPES = ['image/png','image/jpeg','image/jpg','image/gif','image/webp'];
+  const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+  const MAX_IMAGES = 20;
+  let rejected = 0;
+  let overflow = 0;
+  const messages = [];
+  for (const file of list) {
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type) || file.size > MAX_IMAGE_BYTES) { rejected += 1; continue; }
+    if (overflow) continue;
+    const bytes = await file.arrayBuffer();
+    const result = await window.api.addTaskIncidenceImage(fullId, { type: file.type, bytes });
+    if (!result || !result.ok) { rejected += 1; continue; }
+  }
+  if (rejected) { messages.push((rejected === 1 ? 'Se rechazo 1 archivo' : 'Se rechazaron ' + rejected + ' archivos') + ': usa PNG, JPG, GIF o WebP de hasta 10 MB.'); }
+  if (overflow) { messages.push('Cada incidencia admite un maximo de ' + MAX_IMAGES + ' imagenes.'); }
+  if (messages.length) { els.taskIncidenceImageError.textContent = messages.join(' '); els.taskIncidenceImageError.classList.remove('hidden'); } else { els.taskIncidenceImageError.textContent = ''; els.taskIncidenceImageError.classList.add('hidden'); }
+  const taskId = fullId.split('/')[0];
+  await loadTaskIncidences(taskId);
+}
+
+function openImageViewer(src, name) {
+  if (!src) return;
+  els.imageViewerImg.src = src;
+  els.imageViewerName.textContent = name || '';
+  els.imageViewer.classList.remove('hidden');
+}
+
+function closeImageViewer() {
+  els.imageViewer.classList.add('hidden');
+  els.imageViewerImg.src = '';
+  els.imageViewerName.textContent = '';
+}
+
+async function toggleTaskIncidenceDone(fullId, done) {
+  const result = await window.api.updateTaskIncidence(fullId, { done });
+  if (!result || !result.ok) {
+    setTaskMessage('No se pudo actualizar el arreglo.', 'detail');
+    return false;
+  }
+  const taskId = fullId.split('/')[0];
+  await loadTaskIncidences(taskId);
+  return true;
+}
+
+async function deleteSelectedTaskIncidence(fullId) {
+  const taskId = fullId.split('/')[0];
+  const result = await window.api.deleteTaskIncidence(fullId);
+  if (!result || !result.ok) {
+    setTaskMessage('No se pudo eliminar el arreglo.', 'detail');
+    return;
+  }
+  await loadTaskIncidences(taskId);
+}
 init();
 
 // Interruptor de modo claro/oscuro: aplica el tema al instante y lo persiste.
