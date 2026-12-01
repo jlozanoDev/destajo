@@ -57,10 +57,10 @@ T8: Task capture window (distinct title/style) bound to a task; task selector (e
 T9: Main window task list UI (tasks + incidences, done checkbox, archive/restore, filter) — delegated writer (parallel unit with T8) — S5,S6 — commit pending
 T10: Focused unit + integration tests for tasks and task-incidences — inline — S2,S3,S4,S5 — commit pending
 T11: Legacy check scripts green; typecheck; build; pack — inline — S8 — commit pending
-T12: Task metadata in the model (descripción, prioridad, fecha límite, responsable, etiquetas, notas) + progress counters in `listTasks` — inline — S9,S10 — commit pending
-T13: Task list redesign (cards with status, progress bar, metadata, hover, keyboard and ARIA) — inline — S9 — commit pending
-T14: Task detail modal (heading with the task name, extended info form, subtareas with instant checkbox feedback, X / backdrop / ESC / Cerrar) — inline — S10,S11 — commit pending
-T15: `npm run check:tasks` regression script for the task screen + docs — inline — S12 — commit pending
+T12: Task metadata in the model (descripción, prioridad, fecha límite, responsable, etiquetas, notas) + progress counters in `listTasks` — inline — S9,S10 — done — 6198e62
+T13: Task list redesign (cards with status, progress bar, metadata, hover, keyboard and ARIA) — inline — S9 — done — 88d0729
+T14: Task detail modal (heading with the task name, extended info form, subtareas with instant checkbox feedback, X / backdrop / ESC / Cerrar) — inline — S10,S11 — done — 88d0729
+T15: `npm run check:tasks` regression script for the task screen + docs — inline — S12 — done — aa229d1
 
 ## Log
 
