@@ -16,6 +16,7 @@ const { classifyLink, normalizeBugLinks } = require('./bug');
  */
 
 const TASK_STATES = /** @type {TaskState[]} */ (['active', 'archived']);
+const TASK_PRIORITIES = ['low', 'medium', 'high'];
 const MAX_TASK_TITLE = 300;
 const MAX_TASK_INCIDENCE_TITLE = 300;
 const MAX_TASK_INCIDENCE_DETAILS = 20000;
@@ -67,12 +68,27 @@ function normalizeTask(raw, trustedId) {
     typeof task.createdAt === 'string' && task.createdAt
       ? task.createdAt
       : new Date().toISOString();
+  /** @type {string[]} */
+  const rawLabels = Array.isArray(task.labels) ? task.labels : [];
+  const labels = [
+    ...new Set(
+      rawLabels
+        .map((label) => String(label || '').trim().slice(0, 40))
+        .filter(Boolean)
+    ),
+  ].slice(0, 10);
   return {
     id: String(
       trustedId || (TASK_ID_PATTERN.test(String(task.id || '')) ? task.id : '')
     ),
     title: String(task.title || '').slice(0, MAX_TASK_TITLE),
     state: TASK_STATES.includes(task.state) ? task.state : 'active',
+    description: String(task.description || '').slice(0, 20000),
+    priority: TASK_PRIORITIES.includes(task.priority) ? task.priority : 'medium',
+    dueDate: /^\d{4}-\d{2}-\d{2}$/.test(String(task.dueDate || '')) ? task.dueDate : '',
+    assignee: String(task.assignee || '').slice(0, 100),
+    labels,
+    notes: String(task.notes || '').slice(0, 20000),
     createdAt,
     updatedAt:
       typeof task.updatedAt === 'string' && task.updatedAt ? task.updatedAt : createdAt,

@@ -201,6 +201,14 @@ export interface Task {
   id: string
   title: string
   state: TaskState
+  description?: string
+  priority?: 'low' | 'medium' | 'high'
+  dueDate?: string
+  assignee?: string
+  labels?: string[]
+  notes?: string
+  incidenceCount?: number
+  doneIncidenceCount?: number
   createdAt: string
   updatedAt: string
 }
@@ -225,6 +233,12 @@ export interface TaskCreateRequest {
 export interface TaskChanges {
   title?: string
   state?: TaskState
+  description?: string
+  priority?: 'low' | 'medium' | 'high'
+  dueDate?: string
+  assignee?: string
+  labels?: string[]
+  notes?: string
 }
 
 export interface TaskIncidenceCreateRequest {

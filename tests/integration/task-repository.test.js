@@ -73,6 +73,33 @@ describe('JsonTaskRepository', () => {
     expect(items[1].id).toBe(older.id)
   })
 
+  it('lists tasks with completed and total incidence counts', () => {
+    repository.writeTask({
+      id: VALID_TASK_ID,
+      title: 'Tarea',
+      state: 'active',
+      createdAt: '2026-11-28T10:00:00.000Z',
+      updatedAt: '2026-11-28T10:00:00.000Z',
+    })
+    for (const [id, done] of [['i-20261128120000-abcd', true], ['i-20261128120001-abce', false], ['i-20261128120002-abcf', true]]) {
+      repository.writeTaskIncidence({
+        id,
+        taskId: VALID_TASK_ID,
+        title: 'Arreglo ' + id,
+        details: '',
+        done,
+        links: [],
+        images: [],
+        createdAt: '2026-11-28T10:00:00.000Z',
+        updatedAt: '2026-11-28T10:00:00.000Z',
+      })
+    }
+
+    const items = repository.listTasks()
+    expect(items[0].incidenceCount).toBe(3)
+    expect(items[0].doneIncidenceCount).toBe(2)
+  })
+
   it('archives and restores a task', () => {
     repository.writeTask({
       id: VALID_TASK_ID,

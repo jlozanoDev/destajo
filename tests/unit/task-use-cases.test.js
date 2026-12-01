@@ -128,6 +128,30 @@ describe('UpdateTask', () => {
     expect(restored.state).toBe('active')
   })
 
+  it('updates extended task metadata', () => {
+    const repository = createRepository()
+    repository.writeTask(baseTask())
+    const useCase = new UpdateTask({ repository })
+
+    const updated = useCase.execute(VALID_TASK_ID, {
+      description: 'Revisar los cambios de la IA',
+      priority: 'high',
+      dueDate: '2026-12-31',
+      assignee: 'Ana',
+      labels: ['frontend', 'revision'],
+      notes: 'Copiar pendientes a la IA al terminar',
+    })
+
+    expect(updated).toMatchObject({
+      description: 'Revisar los cambios de la IA',
+      priority: 'high',
+      dueDate: '2026-12-31',
+      assignee: 'Ana',
+      labels: ['frontend', 'revision'],
+      notes: 'Copiar pendientes a la IA al terminar',
+    })
+  })
+
   it('rejects invalid state', () => {
     const repository = createRepository()
     repository.writeTask(baseTask())

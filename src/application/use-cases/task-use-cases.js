@@ -105,6 +105,23 @@ class UpdateTask {
       task.state = patch.state;
     }
 
+    if (patch.description !== undefined) task.description = String(patch.description || '').slice(0, 20000);
+    if (patch.priority !== undefined) {
+      if (!['low', 'medium', 'high'].includes(patch.priority)) throw new Error('Prioridad no valida');
+      task.priority = patch.priority;
+    }
+    if (patch.dueDate !== undefined) {
+      const dueDate = String(patch.dueDate || '');
+      if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw new Error('Fecha no valida');
+      task.dueDate = dueDate;
+    }
+    if (patch.assignee !== undefined) task.assignee = String(patch.assignee || '').slice(0, 100);
+    if (patch.labels !== undefined) {
+      const labels = Array.isArray(patch.labels) ? patch.labels : [];
+      task.labels = [...new Set(labels.map((label) => String(label || '').trim().slice(0, 40)).filter(Boolean))].slice(0, 10);
+    }
+    if (patch.notes !== undefined) task.notes = String(patch.notes || '').slice(0, 20000);
+
     task.updatedAt = this.clock();
     this.repository.writeTask(task);
     return task;

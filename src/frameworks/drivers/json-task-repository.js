@@ -66,7 +66,11 @@ class JsonTaskRepository {
     for (const entry of entries) {
       if (!entry.isDirectory() || !TASK_ID_PATTERN.test(entry.name)) continue;
       try {
-        items.push(this.readTask(entry.name));
+        const task = this.readTask(entry.name);
+        const incidences = this.listTaskIncidences(entry.name);
+        task.incidenceCount = incidences.length;
+        task.doneIncidenceCount = incidences.filter((item) => item.done).length;
+        items.push(task);
       } catch (err) {
         // A corrupted folder does not invalidate the rest of the task list.
       }
