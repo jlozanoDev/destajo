@@ -110,6 +110,7 @@ const els = {
   bugCountAll: document.getElementById('bugCountAll'),
   bugHotkey: document.getElementById('bugHotkey'),
   bugStartAtLogin: document.getElementById('bugStartAtLogin'),
+  themeToggle: document.getElementById('themeToggle'),
 };
 
 const POLL_INTERVAL_MS = 5 * 60 * 1000;
@@ -2649,6 +2650,13 @@ async function loadAppVersion() {
   }
 }
 
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme || 'light';
+  if (els.themeToggle) {
+    els.themeToggle.checked = theme === 'light';
+  }
+}
+
 async function init() {
   if (window.api && typeof window.api.onUpdaterStatus === 'function') {
     window.api.onUpdaterStatus(handleUpdaterStatus);
@@ -2662,8 +2670,24 @@ async function init() {
     return;
   }
   state.config = config;
+  applyTheme(config.theme);
   els.refreshBtn.disabled = false;
   await connectAndLoad();
 }
 
 init();
+
+// Interruptor de modo claro/oscuro: aplica el tema al instante y lo persiste.
+if (els.themeToggle) {
+  els.themeToggle.addEventListener('change', async () => {
+    const theme = els.themeToggle.checked ? 'light' : 'dark';
+    applyTheme(theme);
+    if (state.config) {
+      try {
+        await window.api.saveConfig({ ...state.config, theme });
+      } catch (err) {
+        // El tema ya se aplicó en pantalla; un fallo de persistencia no bloquea la UI.
+      }
+    }
+  });
+}

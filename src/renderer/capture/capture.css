@@ -382,4 +382,36 @@ textarea {
   background: var(--surface-hover);
 }
 
+/* Modo claro de la ventana de captura: se activa con data-theme="light" en <html>. */
+[data-theme="light"] {
+  --color-bg: #f7faf8;
+  --color-surface: #ffffff;
+  --color-surface-hover: #f2f5f3;
+  --color-surface-active: #e9eeea;
+  --color-border: #c9d6cf;
+  --color-border-strong: #a8bdab;
+  --color-text: #12231b;
+  --color-text-dim: #4a6358;
+  --color-text-subtle: #6e8579;
+  --color-primary: #2e8540;
+  --color-primary-hover: #449e57;
+  --color-on-primary: #ffffff;
+  --color-red-bg: rgba(211, 47, 47, 0.12);
+  --color-red-text: #c0392b;
+  --color-focus: #2e8540;
+  --color-hover-1: rgba(0, 0, 0, 0.04);
+  --color-hover-2: rgba(0, 0, 0, 0.08);
+  --color-bg-hover: rgba(46, 133, 64, 0.10);
+  --color-input-bg: #ffffff;
+  --color-drop-bg: #ffffff;
+  --color-thumb-bg: #ffffff;
+  --shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.10);
+
+  body {
+    border-color: var(--border-strong);
+  }
+
+  .thumb-remove {
+    background: rgba(0, 0, 0, 0.55);
+  }
 }

@@ -1,9 +1,11 @@
 const {
   DEFAULT_BUG_HOTKEY,
+  DEFAULT_THEME,
   normalizeAccelerator,
   normalizeBaseUrl,
   normalizeGitHubBaseUrl,
   normalizeGitLabBaseUrl,
+  normalizeTheme,
 } = require('../../domain/entities/config');
 
 /**
@@ -56,6 +58,7 @@ class GetConfig {
       bugHotkey: config.bugHotkey || DEFAULT_BUG_HOTKEY,
       bugStartAtLogin: config.bugStartAtLogin === true,
       bugShortcutActive: this.shortcuts.isActive(),
+      theme: config.theme === undefined ? DEFAULT_THEME : config.theme,
     };
   }
 }
@@ -162,6 +165,7 @@ class SaveConfig {
         githubToken,
         bugHotkey: shortcut.ok ? bugHotkey : this.shortcuts.active() || bugHotkey,
         bugStartAtLogin,
+        theme: incoming.theme !== undefined ? normalizeTheme(incoming.theme) : stored.theme || DEFAULT_THEME,
       });
       this.repository.write(next);
       this.environment.configureUpdater();

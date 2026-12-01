@@ -1420,6 +1420,70 @@ input[readonly] {
   background: var(--red-bg);
 }
 
+/* Modo claro: se activa con data-theme="light" en <html>. */
+[data-theme="light"] {
+  --color-bg: #f7faf8;
+  --color-surface: #ffffff;
+  --color-surface-hover: #f2f5f3;
+  --color-surface-active: #e9eeea;
+  --color-border: #c9d6cf;
+  --color-border-strong: #a8bdab;
+  --color-text: #12231b;
+  --color-text-dim: #4a6358;
+  --color-text-subtle: #6e8579;
+  --color-primary: #2e8540;
+  --color-primary-hover: #449e57;
+  --color-primary-pressed: #1f6d30;
+  --color-on-primary: #ffffff;
+  --color-link: #2e8540;
+  --color-mark-bg: #2e8540;
+  --color-mark-ink: #ffffff;
+  --color-blue-bg: rgba(46, 133, 64, 0.12);
+  --color-blue-text: #1f6d30;
+  --color-green-bg: rgba(46, 133, 64, 0.10);
+  --color-green-text: #3a7d4c;
+  --color-green-border: rgba(46, 133, 64, 0.40);
+  --color-red-bg: rgba(211, 47, 47, 0.12);
+  --color-red-text: #c0392b;
+  --color-red-border: rgba(211, 47, 47, 0.45);
+  --color-yellow-bg: rgba(245, 158, 11, 0.12);
+  --color-yellow-text: #b45309;
+  --color-yellow-border: rgba(180, 83, 9, 0.45);
+  --color-purple-bg: rgba(124, 58, 237, 0.12);
+  --color-purple-text: #6d28d9;
+  --color-purple-border: rgba(109, 40, 217, 0.45);
+  --color-hover-1: rgba(0, 0, 0, 0.04);
+  --color-hover-2: rgba(0, 0, 0, 0.08);
+  --color-bg-hover: rgba(46, 133, 64, 0.10);
+  --color-focus-ring: rgba(46, 133, 64, 0.45);
+  --color-track: rgba(0, 0, 0, 0.10);
+  --color-overlay: rgba(0, 0, 0, 0.45);
+  --color-thumb-bg: #ffffff;
+  --color-scroll-thumb: #a8bdab;
+  --color-scroll-thumb-hover: #8ab0a1;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.10);
+  --shadow-3: 0 12px 32px -8px rgba(0, 0, 0, 0.14);
+
+  .settings-sidebar {
+    background: #eef3f0;
+  }
+
+  .about-logo {
+    background: #f7faf8;
+    color: #2e8540;
+    border-color: #2e8540;
+  }
+
+  input[readonly] {
+    background: rgba(0, 0, 0, 0.08);
+  }
+
+  .thumb-remove {
+    background: rgba(0, 0, 0, 0.55);
+  }
+}
+
 /* Tailwind owns the spacing; these breakpoints keep the wide modals usable
    when the window is narrower than the desktop design. */
 @media (max-width: 860px) {

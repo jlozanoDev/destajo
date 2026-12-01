@@ -20,6 +20,7 @@ export interface AppConfig {
   bugHotkey: string
   bugStartAtLogin: boolean
   bugShortcutActive: boolean
+  theme: 'light' | 'dark'
 }
 
 export type AppConfigInput = Partial<Omit<AppConfig, 'bugShortcutActive'>>
