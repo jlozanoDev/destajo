@@ -31,6 +31,7 @@ The legacy regression scripts are plain Node + `assert` and still gate the areas
 | `npm run check:renderer` | Renderer GitLab comboboxes (27 assertions) |
 | `npm run check:search` | Jira search combobox (10 assertions) |
 | `npm run check:bugs` | Bug capture, storage and tray (45 assertions) |
+| `npm run check:tasks` | Task list, task detail modal, copy flows and task metadata (8 assertions) |
 | `npm run check:rename` | User data migration (7 assertions) |
 | `npm run check:updater` | Updater button (10 assertions) |
 | `npm run check:updater-ui` | Updater panel in Settings (5 assertions) |
