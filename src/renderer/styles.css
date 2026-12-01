@@ -1501,6 +1501,7 @@ input[readonly] {
     width: 190px;
     min-width: 180px;
   }
+}
 
 /* Task screen: list of task cards (main view). */
 .tasks-header {
