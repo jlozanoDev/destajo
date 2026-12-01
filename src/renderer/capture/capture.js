@@ -23,6 +23,19 @@ const els = {
   closeBtn: document.getElementById('closeBtn'),
 };
 
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme || 'light';
+}
+
+async function applyStoredTheme() {
+  try {
+    const config = await window.api.getConfig();
+    applyTheme((config && config.theme) || 'light');
+  } catch (err) {
+    applyTheme('light');
+  }
+}
+
 const state = {
   links: [],
   images: [],
@@ -367,5 +380,11 @@ document.addEventListener('drop', async (event) => {
   if (files && files.length) await addFiles(files);
 });
 
-window.api.onShown(() => refresh());
-refresh();
+window.api.onShown(async () => {
+  await applyStoredTheme();
+  refresh();
+});
+;(async () => {
+  await applyStoredTheme();
+  refresh();
+})();

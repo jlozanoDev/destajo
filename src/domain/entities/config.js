@@ -7,8 +7,20 @@
  * @typedef {import('../../shared/contracts/ipc').AppConfigInput} AppConfigInput
  */
 
-const DEFAULT_BUG_HOTKEY = 'Control+Alt+J'
-const DEFAULT_TASK_HOTKEY = 'Control+Alt+K'
+const DEFAULT_BUG_HOTKEY = 'Control+Alt+B'
+const DEFAULT_TASK_CAPTURE_HOTKEY = 'Control+Alt+T'
+const DEFAULT_SEARCH_HOTKEY = 'Control+Alt+F'
+const DEFAULT_THEME = 'light'
+
+/**
+ * Normalizes and validates a theme preference.
+ * @param {string | null | undefined} value
+ * @returns {'light' | 'dark'}
+ */
+function normalizeTheme(value) {
+  const theme = String(value || '').trim().toLowerCase()
+  return theme === 'light' ? 'light' : 'dark'
+}
 
 /**
  * Normalizes a Jira base URL: trims trailing slashes and adds https when the
@@ -140,10 +152,13 @@ function hotkeyLabel(accelerator) {
 
 module.exports = {
   DEFAULT_BUG_HOTKEY,
-  DEFAULT_TASK_HOTKEY,
+  DEFAULT_TASK_CAPTURE_HOTKEY,
+  DEFAULT_SEARCH_HOTKEY,
+  DEFAULT_THEME,
   hotkeyLabel,
   normalizeAccelerator,
   normalizeBaseUrl,
   normalizeGitHubBaseUrl,
   normalizeGitLabBaseUrl,
+  normalizeTheme,
 };

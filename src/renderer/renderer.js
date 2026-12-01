@@ -110,10 +110,10 @@ const els = {
   bugCountAll: document.getElementById('bugCountAll'),
   bugHotkey: document.getElementById('bugHotkey'),
   bugStartAtLogin: document.getElementById('bugStartAtLogin'),
-  taskHotkey: document.getElementById('taskHotkey'),
+  themeToggle: document.getElementById('themeToggle'),
 
   // Tareas
-  // Tareas
+  taskHotkey: document.getElementById('taskHotkey'),
   tasksBtn: document.getElementById('tasksBtn'),
   tasksCount: document.getElementById('tasksCount'),
   tasksModal: document.getElementById('tasksModal'),
@@ -242,8 +242,9 @@ function normalizeBaseUrl(url) {
 
 // El atajo se muestra con etiquetas cortas y se envia en la forma que espera
 // globalShortcut; main.js aplica las mismas reglas de normalizacion.
-const DEFAULT_BUG_HOTKEY = 'Control+Alt+J';
-const DEFAULT_TASK_HOTKEY = 'Control+Alt+K';
+const DEFAULT_BUG_HOTKEY = 'Control+Alt+B';
+const DEFAULT_TASK_CAPTURE_HOTKEY = 'Control+Alt+T';
+const DEFAULT_SEARCH_HOTKEY = 'Control+Alt+F';
 const HOTKEY_KEY_PATTERN = /^[A-Za-z0-9]{1,10}$/;
 
 function normalizeAccelerator(value) {
@@ -2753,13 +2754,27 @@ async function loadAppVersion() {
   }
 }
 
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme || 'light';
+  if (els.themeToggle) {
+    els.themeToggle.checked = theme === 'light';
+  }
+}
+
 async function init() {
   setupTaskView();
   if (window.api && typeof window.api.onUpdaterStatus === 'function') {
     window.api.onUpdaterStatus(handleUpdaterStatus);
   }
+  if (window.api && typeof window.api.onSearchToggle === 'function') {
+    window.api.onSearchToggle(openSearchModal);
+  }
+  if (window.api && typeof window.api.onTaskCapture === 'function') {
+    window.api.onTaskCapture(openTaskModal);
+  }
   loadAppVersion();
   const config = await window.api.getConfig();
+  applyTheme((config && config.theme) || 'light');
   loadBugs();
   loadTasks();
   if (!config || !config.baseUrl || !config.apiToken) {
@@ -3814,3 +3829,18 @@ async function deleteSelectedTaskIncidence(fullId) {
   await loadTaskIncidences(taskId);
 }
 init();
+
+// Interruptor de modo claro/oscuro: aplica el tema al instante y lo persiste.
+if (els.themeToggle) {
+  els.themeToggle.addEventListener('change', async () => {
+    const theme = els.themeToggle.checked ? 'light' : 'dark';
+    applyTheme(theme);
+    if (state.config) {
+      try {
+        await window.api.saveConfig({ ...state.config, theme });
+      } catch (err) {
+        // El tema ya se aplicó en pantalla; un fallo de persistencia no bloquea la UI.
+      }
+    }
+  });
+}

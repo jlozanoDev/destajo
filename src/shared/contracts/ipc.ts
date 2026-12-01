@@ -22,6 +22,7 @@ export interface AppConfig {
   taskHotkey: string
   taskShortcutActive: boolean
   bugShortcutActive: boolean
+  theme: 'light' | 'dark'
 }
 
 export type AppConfigInput = Partial<Omit<AppConfig, 'bugShortcutActive'>>
@@ -405,6 +406,8 @@ export type IpcResponse<C extends IpcChannel> = IpcChannelMap[C]['response']
 export interface IpcPushChannelMap {
   'updater:status': UpdaterStatus
   'capture:shown': void
+  'search:toggle': void
+  'task:capture': void
 }
 
 export type IpcPushChannel = keyof IpcPushChannelMap

@@ -1,10 +1,11 @@
 const {
   DEFAULT_BUG_HOTKEY,
-  DEFAULT_TASK_HOTKEY,
+  DEFAULT_THEME,
   normalizeAccelerator,
   normalizeBaseUrl,
   normalizeGitHubBaseUrl,
   normalizeGitLabBaseUrl,
+  normalizeTheme,
 } = require('../../domain/entities/config');
 
 /**
@@ -65,6 +66,7 @@ class GetConfig {
       taskHotkey: config.taskHotkey || DEFAULT_TASK_HOTKEY,
       taskShortcutActive: this.taskShortcuts.isActive(),
       bugShortcutActive: this.shortcuts.isActive(),
+      theme: config.theme === undefined ? DEFAULT_THEME : config.theme,
     };
   }
 }
@@ -193,6 +195,7 @@ class SaveConfig {
         bugHotkey: shortcut.ok ? bugHotkey : this.shortcuts.active() || bugHotkey,
         taskHotkey: taskShortcut.ok ? taskHotkey : this.taskShortcuts.active() || taskHotkey,
         bugStartAtLogin,
+        theme: incoming.theme !== undefined ? normalizeTheme(incoming.theme) : stored.theme || DEFAULT_THEME,
       });
       this.repository.write(next);
       this.environment.configureUpdater();
