@@ -315,7 +315,7 @@ function currentFormConfig() {
   if (state.bugSettingsLoaded) {
     config.bugHotkey = normalizeAccelerator(els.bugHotkey.value) || DEFAULT_BUG_HOTKEY;
     config.bugStartAtLogin = els.bugStartAtLogin.checked;
-    config.taskHotkey = normalizeAccelerator(els.taskHotkey.value) || DEFAULT_TASK_HOTKEY;
+    config.taskHotkey = normalizeAccelerator(els.taskHotkey.value) || DEFAULT_TASK_CAPTURE_HOTKEY;
   }
   return config;
 }
@@ -2196,7 +2196,7 @@ function activeBugHotkeyLabel() {
 function applyBugConfigToForm(config) {
   els.bugHotkey.value = hotkeyLabel((config && config.bugHotkey) || DEFAULT_BUG_HOTKEY);
   els.bugStartAtLogin.checked = Boolean(config && config.bugStartAtLogin);
-  els.taskHotkey.value = hotkeyLabel((config && config.taskHotkey) || DEFAULT_TASK_HOTKEY);
+  els.taskHotkey.value = hotkeyLabel((config && config.taskHotkey) || DEFAULT_TASK_CAPTURE_HOTKEY);
 }
 
 // El campo es de solo lectura: la combinacion se captura pulsandola, no
@@ -2240,13 +2240,13 @@ els.taskHotkey.addEventListener('focus', () => {
 
 els.taskHotkey.addEventListener('blur', () => {
   if (els.taskHotkey.value !== HOTKEY_PROMPT) return;
-  els.taskHotkey.value = els.taskHotkey.dataset.previous || hotkeyLabel(DEFAULT_TASK_HOTKEY);
+  els.taskHotkey.value = els.taskHotkey.dataset.previous || hotkeyLabel(DEFAULT_TASK_CAPTURE_HOTKEY);
 });
 
 els.taskHotkey.addEventListener('keydown', (event) => {
   event.preventDefault();
   if (event.key === 'Escape') {
-    els.taskHotkey.value = hotkeyLabel(DEFAULT_TASK_HOTKEY);
+    els.taskHotkey.value = hotkeyLabel(DEFAULT_TASK_CAPTURE_HOTKEY);
     setFormMessage('', '');
     return;
   }
