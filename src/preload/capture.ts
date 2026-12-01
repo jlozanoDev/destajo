@@ -22,6 +22,7 @@ const api: CaptureApi = {
   saveBugDraft: (draft) => invoke('bugs:draft:save', draft),
   clearBugDraft: () => invoke('bugs:draft:clear'),
   closeBugCapture: () => invoke('bugs:close'),
+  getConfig: () => invoke('config:get'),
   onShown: (handler) => {
     const listener = (): void => handler()
     ipcRenderer.on('capture:shown', listener)

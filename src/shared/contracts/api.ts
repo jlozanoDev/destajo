@@ -88,6 +88,7 @@ export interface CaptureApi {
   createBug(payload: BugCreateRequest): Promise<Result<{ item: BugNote; failed: number }>>
   getBugContext(): Promise<Result<{ issueKey: string; clipboardUrl: string }>>
   getBugDraft(): Promise<Result<{ draft: BugDraft | null }>>
+  getConfig(): Promise<AppConfig | null>
   saveBugDraft(draft: BugDraft): Promise<Result<{ saved: boolean }>>
   clearBugDraft(): Promise<Result<never>>
   closeBugCapture(): Promise<Result<never>>
