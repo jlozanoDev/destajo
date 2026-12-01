@@ -29,8 +29,8 @@ function applyTheme(theme) {
 
 async function applyStoredTheme() {
   try {
-    const result = await window.api.getConfig();
-    applyTheme((result && result.ok && result.theme) || 'light');
+    const config = await window.api.getConfig();
+    applyTheme((config && config.theme) || 'light');
   } catch (err) {
     applyTheme('light');
   }

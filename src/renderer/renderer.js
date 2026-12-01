@@ -2774,6 +2774,7 @@ async function init() {
   }
   loadAppVersion();
   const config = await window.api.getConfig();
+  applyTheme((config && config.theme) || 'light');
   loadBugs();
   loadTasks();
   if (!config || !config.baseUrl || !config.apiToken) {
@@ -2782,7 +2783,6 @@ async function init() {
     return;
   }
   state.config = config;
-  applyTheme(config.theme);
   els.refreshBtn.disabled = false;
   await connectAndLoad();
 }
