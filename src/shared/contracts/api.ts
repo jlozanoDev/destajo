@@ -121,6 +121,7 @@ export interface DesTajoApi {
   checkForUpdates(): Promise<UpdaterCheckResult>
   onUpdaterStatus(callback: (status: UpdaterStatus) => void): () => void
   onSearchToggle(callback: () => void): () => void
+  onTaskCapture(callback: () => void): () => void
 }
 
 /** Minimal bridge exposed to the standalone capture window. */

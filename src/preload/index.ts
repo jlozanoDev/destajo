@@ -90,6 +90,13 @@ const api: DesTajoApi = {
       ipcRenderer.removeListener('search:toggle', listener)
     }
   },
+  onTaskCapture: (callback) => {
+    const listener = (): void => callback()
+    ipcRenderer.on('task:capture', listener)
+    return () => {
+      ipcRenderer.removeListener('task:capture', listener)
+    }
+  },
 }
 
 contextBridge.exposeInMainWorld('api', api)

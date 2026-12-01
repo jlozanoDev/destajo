@@ -407,6 +407,7 @@ export interface IpcPushChannelMap {
   'updater:status': UpdaterStatus
   'capture:shown': void
   'search:toggle': void
+  'task:capture': void
 }
 
 export type IpcPushChannel = keyof IpcPushChannelMap

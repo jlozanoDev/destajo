@@ -14,7 +14,11 @@ const {
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
-const { DEFAULT_BUG_HOTKEY, DEFAULT_SEARCH_HOTKEY } = require('../domain/entities/config');
+const {
+  DEFAULT_BUG_HOTKEY,
+  DEFAULT_TASK_CAPTURE_HOTKEY,
+  DEFAULT_SEARCH_HOTKEY,
+} = require('../domain/entities/config');
 const { GetConfig, SaveConfig } = require('../application/use-cases/config-use-cases');
 const { IssueContext } = require('../application/services/issue-context');
 const { IssueCopyCache } = require('../application/services/issue-copy-cache');
@@ -606,6 +610,11 @@ app.whenReady().then(() => {
   const config = configRepository.read();
   shortcutPort.apply((config && config.bugHotkey) || DEFAULT_BUG_HOTKEY);
   if (globalShortcut && typeof globalShortcut.register === 'function') {
+    globalShortcut.register(DEFAULT_TASK_CAPTURE_HOTKEY, () => {
+      if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
+        mainWindow.webContents.send('task:capture');
+      }
+    });
     globalShortcut.register(DEFAULT_SEARCH_HOTKEY, () => {
       if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
         mainWindow.webContents.send('search:toggle');
