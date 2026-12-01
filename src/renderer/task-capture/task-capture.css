@@ -409,3 +409,44 @@ textarea {
   color: var(--error);
   font-weight: 700;
 }
+
+/* Modo claro de la ventana de capturar tarea: se activa con data-theme="light" en <html>. */
+[data-theme="light"] {
+  --bg: #f7faf8;
+  --surface: #ffffff;
+  --surface-hover: #f2f5f3;
+  --border: #c9d6cf;
+  --border-strong: #a8bdab;
+  --text: #12231b;
+  --text-dim: #4a6358;
+  --text-subtle: #6e8579;
+  --accent: #2e8540;
+  --accent-hover: #449e57;
+  --accent-on: #ffffff;
+  --error: #c0392b;
+  --input-bg: #ffffff;
+
+  .task-picker {
+    background: #eef3f0;
+  }
+
+  .section-mark {
+    background: rgba(46, 133, 64, 0.16);
+  }
+
+  .chip {
+    background: #eef3f0;
+  }
+
+  .thumb {
+    background: #e8eceb;
+  }
+
+  .thumb-remove {
+    background: rgba(0, 0, 0, 0.55);
+  }
+
+  .incidence-row {
+    background: #eef3f0;
+  }
+}

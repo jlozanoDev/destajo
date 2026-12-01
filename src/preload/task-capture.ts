@@ -41,6 +41,7 @@ const api = {
   getTaskIncidenceMarkdown: (id: string) => invoke('tasks:incidences:markdown', { id }),
   copyTaskIncidenceMarkdown: (id: string) => invoke('tasks:incidences:copyMarkdown', { id }),
   closeTaskCapture: () => invoke('tasks:close'),
+  getConfig: () => invoke('config:get'),
   onShown: (handler: () => void) => {
     const listener = (): void => handler()
     ipcRenderer.on('task-capture:shown', listener)

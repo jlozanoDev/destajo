@@ -41,6 +41,19 @@ const state = {
   loadingTasks: false,
 };
 
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme || 'light';
+}
+
+async function applyStoredTheme() {
+  try {
+    const config = await window.api.getConfig();
+    applyTheme((config && config.theme) || 'light');
+  } catch (err) {
+    applyTheme('light');
+  }
+}
+
 function setStatus(text, isError = false) {
   els.status.textContent = text || '';
   els.status.classList.toggle('error', Boolean(isError));
@@ -506,5 +519,11 @@ document.addEventListener('drop', async (event) => {
   }
 });
 
-window.api.onShown(() => loadTasks(state.taskId));
-loadTasks();
+window.api.onShown(async () => {
+  await applyStoredTheme();
+  loadTasks(state.taskId);
+});
+(async () => {
+  await applyStoredTheme();
+  loadTasks();
+})();
