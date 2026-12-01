@@ -445,11 +445,6 @@ const shortcutPort = new ElectronShortcutPort({
   onActivate: () => showCaptureWindow(),
 });
 
-const taskShortcutPort = new ElectronShortcutPort({
-  globalShortcut,
-  onActivate: () => showTaskCaptureWindow(),
-});
-
 const appEnvironment = new ElectronAppEnvironment({
   app,
   configureUpdaterFeed: () => updater.configureFeed(storedUpdateUrl()),
@@ -457,11 +452,10 @@ const appEnvironment = new ElectronAppEnvironment({
 
 registerConfigHandlers({
   ipcMain,
-  getConfig: new GetConfig(configRepository, shortcutPort, taskShortcutPort),
+  getConfig: new GetConfig(configRepository, shortcutPort),
   saveConfig: new SaveConfig({
     repository: configRepository,
     shortcuts: shortcutPort,
-    taskShortcuts: taskShortcutPort,
     environment: appEnvironment,
   }),
 });

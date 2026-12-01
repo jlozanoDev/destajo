@@ -38,12 +38,10 @@ class GetConfig {
   /**
    * @param {ConfigRepository} repository
    * @param {ShortcutPort} shortcuts
-   * @param {ShortcutPort} taskShortcuts
    */
-  constructor(repository, shortcuts, taskShortcuts) {
+  constructor(repository, shortcuts) {
     this.repository = repository;
     this.shortcuts = shortcuts;
-    this.taskShortcuts = taskShortcuts;
   }
 
   /**
@@ -63,8 +61,6 @@ class GetConfig {
       githubToken: config.githubToken || '',
       bugHotkey: config.bugHotkey || DEFAULT_BUG_HOTKEY,
       bugStartAtLogin: config.bugStartAtLogin === true,
-      taskHotkey: config.taskHotkey || DEFAULT_TASK_HOTKEY,
-      taskShortcutActive: this.taskShortcuts.isActive(),
       bugShortcutActive: this.shortcuts.isActive(),
       theme: config.theme === undefined ? DEFAULT_THEME : config.theme,
     };
@@ -82,13 +78,11 @@ class SaveConfig {
    * @param {Object} dependencies
    * @param {ConfigRepository} dependencies.repository
    * @param {ShortcutPort} dependencies.shortcuts
-   * @param {ShortcutPort} dependencies.taskShortcuts
    * @param {AppEnvironmentPort} dependencies.environment
    */
-  constructor({ repository, shortcuts, taskShortcuts, environment }) {
+  constructor({ repository, shortcuts, environment }) {
     this.repository = repository;
     this.shortcuts = shortcuts;
-    this.taskShortcuts = taskShortcuts;
     this.environment = environment;
   }
 
@@ -150,29 +144,10 @@ class SaveConfig {
         ? incoming.bugStartAtLogin === true
         : stored.bugStartAtLogin === true;
 
-    const explicitTaskHotkey =
-      incoming.taskHotkey !== undefined && String(incoming.taskHotkey).trim()
-        ? String(incoming.taskHotkey).trim()
-        : '';
-    const requestedTaskHotkey =
-      explicitTaskHotkey || stored.taskHotkey || DEFAULT_TASK_HOTKEY;
-    const taskHotkey =
-      normalizeAccelerator(requestedTaskHotkey) ||
-      (explicitTaskHotkey ? '' : DEFAULT_TASK_HOTKEY);
-    if (!taskHotkey) {
-      return {
-        ok: false,
-        error: 'El atajo de tareas no es valido: usa al menos un modificador y una tecla.',
-      };
-    }
-
     const hotkeyBefore = this.shortcuts.active();
-    const taskHotkeyBefore = this.taskShortcuts.active();
     let shortcut = null;
-    let taskShortcut = null;
     try {
       shortcut = this.shortcuts.apply(bugHotkey);
-      taskShortcut = this.taskShortcuts.apply(taskHotkey);
       const next = /** @type {StoredConfig} */ ({
         baseUrl: normalizeBaseUrl(incoming.baseUrl),
         email: (incoming.email || '').trim(),
@@ -193,29 +168,20 @@ class SaveConfig {
             : stored.githubUrl || '',
         githubToken,
         bugHotkey: shortcut.ok ? bugHotkey : this.shortcuts.active() || bugHotkey,
-        taskHotkey: taskShortcut.ok ? taskHotkey : this.taskShortcuts.active() || taskHotkey,
         bugStartAtLogin,
         theme: incoming.theme !== undefined ? normalizeTheme(incoming.theme) : stored.theme || DEFAULT_THEME,
       });
       this.repository.write(next);
       this.environment.configureUpdater();
       this.environment.setStartAtLogin(bugStartAtLogin);
-      return shortcut.ok && taskShortcut.ok
+      return shortcut.ok
         ? { ok: true }
-        : { ok: true, hotkeyError: shortcut.error || taskShortcut.error };
+        : { ok: true, hotkeyError: shortcut.error };
     } catch (err) {
       // The shortcut was already registered when the write failed: it must not
       // stay active when it could not be stored.
       if (shortcut && shortcut.ok && hotkeyBefore && hotkeyBefore !== bugHotkey) {
         this.shortcuts.restore(hotkeyBefore);
-      }
-      if (
-        taskShortcut &&
-        taskShortcut.ok &&
-        taskHotkeyBefore &&
-        taskHotkeyBefore !== taskHotkey
-      ) {
-        this.taskShortcuts.restore(taskHotkeyBefore);
       }
       return { ok: false, error: errorMessage(err) };
     }
