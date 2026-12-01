@@ -113,11 +113,16 @@ const els = {
   taskHotkey: document.getElementById('taskHotkey'),
 
   // Tareas
+  // Tareas
   tasksBtn: document.getElementById('tasksBtn'),
   tasksCount: document.getElementById('tasksCount'),
   tasksModal: document.getElementById('tasksModal'),
-  taskNewBtn: document.getElementById('taskNewBtn'),
   tasksCloseBtn: document.getElementById('tasksCloseBtn'),
+  taskNewBtn: document.getElementById('taskNewBtn'),
+  taskNewForm: document.getElementById('taskNewForm'),
+  taskNewTitleInput: document.getElementById('taskNewTitleInput'),
+  taskNewConfirmBtn: document.getElementById('taskNewConfirmBtn'),
+  taskNewCancelBtn: document.getElementById('taskNewCancelBtn'),
   taskTabActive: document.getElementById('taskTabActive'),
   taskTabArchived: document.getElementById('taskTabArchived'),
   taskTabAll: document.getElementById('taskTabAll'),
@@ -126,10 +131,19 @@ const els = {
   taskCountAll: document.getElementById('taskCountAll'),
   taskSearch: document.getElementById('taskSearch'),
   taskList: document.getElementById('taskList'),
-  taskEmpty: document.getElementById('taskEmpty'),
-  taskDetailBody: document.getElementById('taskDetailBody'),
+  taskListMessage: document.getElementById('taskListMessage'),
+  taskDetailModal: document.getElementById('taskDetailModal'),
+  taskDetailTitle: document.getElementById('taskDetailTitle'),
+  taskDetailBadges: document.getElementById('taskDetailBadges'),
+  taskDetailCloseBtn: document.getElementById('taskDetailCloseBtn'),
+  taskDetailCloseFooterBtn: document.getElementById('taskDetailCloseFooterBtn'),
   taskTitleInput: document.getElementById('taskTitleInput'),
-  taskMeta: document.getElementById('taskMeta'),
+  taskDescriptionInput: document.getElementById('taskDescriptionInput'),
+  taskPrioritySelect: document.getElementById('taskPrioritySelect'),
+  taskDueDateInput: document.getElementById('taskDueDateInput'),
+  taskAssigneeInput: document.getElementById('taskAssigneeInput'),
+  taskLabelsInput: document.getElementById('taskLabelsInput'),
+  taskNotesInput: document.getElementById('taskNotesInput'),
   taskIncidenceNewBtn: document.getElementById('taskIncidenceNewBtn'),
   taskIncidenceTitleInput: document.getElementById('taskIncidenceTitleInput'),
   taskIncidenceDetailsInput: document.getElementById('taskIncidenceDetailsInput'),
@@ -2758,11 +2772,18 @@ async function init() {
   await connectAndLoad();
 }
 
+const TASK_PRIORITY_LABELS = {
+  low: 'Baja',
+  medium: 'Media',
+  high: 'Alta',
+};
+
 function setupTaskView() {
   if (!els.tasksBtn || !els.tasksModal) return;
 
   els.tasksBtn.addEventListener('click', () => {
-    els.taskMessage.textContent = '';
+    setTaskMessage('', 'list');
+    setTaskMessage('', 'detail');
     openTaskModal();
     loadTasks();
   });
@@ -2772,10 +2793,33 @@ function setupTaskView() {
     if (event.target === els.tasksModal) closeTaskModal();
   });
 
-  els.taskNewBtn.addEventListener('click', createNewTask);
+  els.taskNewBtn.addEventListener('click', () => {
+    const hidden = els.taskNewForm.classList.contains('hidden');
+    els.taskNewForm.classList.toggle('hidden', !hidden);
+    if (hidden) {
+      els.taskNewTitleInput.focus();
+    } else {
+      els.taskNewTitleInput.value = '';
+    }
+  });
+  els.taskNewConfirmBtn.addEventListener('click', createNewTask);
+  els.taskNewCancelBtn.addEventListener('click', hideNewTaskForm);
+  els.taskNewTitleInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      createNewTask();
+    }
+  });
+
+  els.taskDetailCloseBtn.addEventListener('click', closeTaskDetail);
+  els.taskDetailCloseFooterBtn.addEventListener('click', closeTaskDetail);
+  els.taskDetailModal.addEventListener('click', (event) => {
+    if (event.target === els.taskDetailModal) closeTaskDetail();
+  });
+
   els.taskIncidenceNewBtn.addEventListener('click', createNewTaskIncidence);
   els.taskSaveBtn.addEventListener('click', saveTask);
-  els.taskCopyIncidencesBtn.addEventListener('click', copyTaskIncidences);
+  els.taskCopyIncidencesBtn.addEventListener('click', () => copyTaskIncidences());
   els.taskArchiveBtn.addEventListener('click', archiveSelectedTask);
   els.taskDeleteBtn.addEventListener('click', deleteSelectedTask);
 
@@ -2798,16 +2842,32 @@ function setupTaskView() {
     }
   });
 
-  // Esc cierra el formulario de nuevo arreglo sin perder el modal.
+  // Esc cierra la capa mas reciente: visor, formulario, detalle o listado.
   document.addEventListener('keydown', (event) => {
-    if (
-      event.key === 'Escape' &&
-      !els.taskNewIncidenceForm.classList.contains('hidden') &&
-      !els.tasksModal.classList.contains('hidden')
-    ) {
+    if (event.key !== 'Escape') return;
+    if (!els.imageViewer.classList.contains('hidden')) {
       event.preventDefault();
-      els.taskNewIncidenceForm.classList.add('hidden');
-      els.taskToggleNewIncidenceBtn.textContent = '+ Nuevo arreglo';
+      closeImageViewer();
+      return;
+    }
+    if (!els.taskNewIncidenceForm.classList.contains('hidden')) {
+      event.preventDefault();
+      hideNewIncidenceForm();
+      return;
+    }
+    if (!els.taskNewForm.classList.contains('hidden')) {
+      event.preventDefault();
+      hideNewTaskForm();
+      return;
+    }
+    if (!els.taskDetailModal.classList.contains('hidden')) {
+      event.preventDefault();
+      closeTaskDetail();
+      return;
+    }
+    if (!els.tasksModal.classList.contains('hidden')) {
+      event.preventDefault();
+      closeTaskModal();
     }
   });
 
@@ -2818,18 +2878,14 @@ function setupTaskView() {
       els.taskToggleNewIncidenceBtn.textContent = 'Ocultar nuevo arreglo';
       els.taskIncidenceTitleInput.focus();
     } else {
-      els.taskNewIncidenceForm.classList.add('hidden');
-      els.taskToggleNewIncidenceBtn.textContent = '+ Nuevo arreglo';
+      hideNewIncidenceForm();
     }
   });
 
   els.taskIncidenceImageInput.addEventListener('change', async () => {
     const files = els.taskIncidenceImageInput.files;
     if (state.currentIncidenceForImage) {
-      await addImageToExistingIncidence(
-        state.currentIncidenceForImage,
-        files
-      );
+      await addImageToExistingIncidence(state.currentIncidenceForImage, files);
       state.currentIncidenceForImage = null;
     } else {
       await addNewTaskIncidenceImage(files);
@@ -2870,8 +2926,24 @@ function setupTaskView() {
   });
 }
 
+function setTaskMessage(text, scope) {
+  const target = scope === 'list' ? els.taskListMessage : els.taskMessage;
+  if (target) target.textContent = text || '';
+}
+
+function hideNewTaskForm() {
+  els.taskNewForm.classList.add('hidden');
+  els.taskNewTitleInput.value = '';
+}
+
+function hideNewIncidenceForm() {
+  els.taskNewIncidenceForm.classList.add('hidden');
+  els.taskToggleNewIncidenceBtn.textContent = '+ Nuevo arreglo';
+}
+
 function closeTaskModal() {
   els.tasksModal.classList.add('hidden');
+  closeTaskDetail();
   state.taskSelectedId = null;
   state.taskDeleteArmed = false;
   state.newTaskIncidenceImages = [];
@@ -2880,6 +2952,7 @@ function closeTaskModal() {
   els.taskIncidenceImageStrip.textContent = '';
   els.taskIncidenceDropHint.textContent = 'Suelta imágenes o haz clic para elegir';
   els.taskIncidenceDropZone.classList.remove('has-images');
+  hideNewTaskForm();
 }
 
 function openTaskModal() {
@@ -2887,29 +2960,85 @@ function openTaskModal() {
   renderTaskList();
 }
 
+function closeTaskDetail() {
+  if (els.taskDetailModal) els.taskDetailModal.classList.add('hidden');
+}
+
 function visibleTasks() {
   const term = state.taskSearch.trim().toLowerCase();
   return state.tasks.filter((task) => {
     if (state.taskFilter !== 'all' && task.state !== state.taskFilter) return false;
     if (!term) return true;
-    return String(task.title || '').toLowerCase().indexOf(term) !== -1;
+    const haystack = [
+      task.title,
+      task.description,
+      task.assignee,
+      task.notes,
+      (task.labels || []).join(' '),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return haystack.indexOf(term) !== -1;
   });
 }
 
+function formatDateOnly(value) {
+  if (!value) return '';
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
+  const date = iso
+    ? new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]))
+    : new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('es-ES', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function taskStatusBadge(task) {
+  if (task.state === 'archived') return { key: 'archived', label: 'Archivada' };
+  const total = Number(task.incidenceCount || 0);
+  const done = Number(task.doneIncidenceCount || 0);
+  if (!total) return { key: 'pending', label: 'Pendiente' };
+  if (done >= total) return { key: 'done', label: 'Completada' };
+  return { key: 'progress', label: 'En progreso' };
+}
+
+function isTaskOverdue(task) {
+  if (!task.dueDate || task.state === 'archived') return false;
+  const total = Number(task.incidenceCount || 0);
+  const done = Number(task.doneIncidenceCount || 0);
+  if (total && done >= total) return false;
+  const now = new Date();
+  const today =
+    now.getFullYear() +
+    '-' +
+    String(now.getMonth() + 1).padStart(2, '0') +
+    '-' +
+    String(now.getDate()).padStart(2, '0');
+  return String(task.dueDate) < today;
+}
+
 async function createNewTask() {
-  const title = prompt('Titulo de la nueva tarea');
-  if (!title || !title.trim()) return;
-  const result = await window.api.createTask({ title: title.trim() });
-  if (!result || !result.ok) {
-    els.taskMessage.textContent = 'No se pudo crear la tarea.';
+  const title = String(els.taskNewTitleInput.value || '').trim();
+  if (!title) {
+    setTaskMessage('Escribe el titulo de la nueva tarea.', 'list');
     return;
   }
+  const result = await window.api.createTask({ title });
+  if (!result || !result.ok) {
+    setTaskMessage('No se pudo crear la tarea.', 'list');
+    return;
+  }
+  hideNewTaskForm();
   state.tasks.unshift(result.item);
   state.taskFilter = 'active';
   state.taskSelectedId = result.item.id;
   renderTaskList();
-  selectTask(result.item.id);
-  els.taskMessage.textContent = 'Tarea creada.';
+  await selectTask(result.item.id);
+  setTaskMessage('Tarea creada.', 'list');
 }
 
 async function createNewTaskIncidence() {
@@ -2917,7 +3046,7 @@ async function createNewTaskIncidence() {
   if (!taskId) return;
   const title = String(els.taskIncidenceTitleInput.value || '').trim();
   if (!title) {
-    els.taskMessage.textContent = 'Escribe el titulo del arreglo.';
+    setTaskMessage('Escribe el titulo del arreglo.', 'detail');
     return;
   }
   const details = String(els.taskIncidenceDetailsInput.value || '').trim();
@@ -2931,7 +3060,7 @@ async function createNewTaskIncidence() {
     images: images.map((image) => ({ type: image.type, bytes: image.bytes })),
   });
   if (!result || !result.ok) {
-    els.taskMessage.textContent = 'No se pudo crear el arreglo.';
+    setTaskMessage('No se pudo crear el arreglo.', 'detail');
     return;
   }
   els.taskIncidenceTitleInput.value = '';
@@ -2943,10 +3072,9 @@ async function createNewTaskIncidence() {
   els.taskIncidenceDropZone.classList.remove('has-images');
   els.taskIncidenceImageError.textContent = '';
   els.taskIncidenceImageError.classList.add('hidden');
-  els.taskNewIncidenceForm.classList.add('hidden');
-  els.taskToggleNewIncidenceBtn.textContent = '+ Nuevo arreglo';
+  hideNewIncidenceForm();
   await loadTaskIncidences(taskId);
-  els.taskMessage.textContent = 'Arreglo creado.';
+  setTaskMessage('Arreglo creado.', 'detail');
 }
 
 async function saveTask() {
@@ -2954,18 +3082,30 @@ async function saveTask() {
   if (!taskId) return;
   const title = String(els.taskTitleInput.value || '').trim();
   if (!title) {
-    els.taskMessage.textContent = 'Escribe el titulo de la tarea.';
+    setTaskMessage('Escribe el titulo de la tarea.', 'detail');
     return;
   }
-  const result = await window.api.updateTask(taskId, { title });
+  const labels = String(els.taskLabelsInput.value || '')
+    .split(',')
+    .map((label) => label.trim())
+    .filter(Boolean);
+  const result = await window.api.updateTask(taskId, {
+    title,
+    description: String(els.taskDescriptionInput.value || '').trim(),
+    priority: els.taskPrioritySelect.value || 'medium',
+    dueDate: String(els.taskDueDateInput.value || ''),
+    assignee: String(els.taskAssigneeInput.value || '').trim(),
+    labels,
+    notes: String(els.taskNotesInput.value || '').trim(),
+  });
   if (!result || !result.ok) {
-    els.taskMessage.textContent = 'No se pudo guardar la tarea.';
+    setTaskMessage('No se pudo guardar la tarea.', 'detail');
     return;
   }
-  state.tasks = state.tasks.map((item) => item.id === taskId ? result.item : item);
+  replaceTask(result.item);
   renderTaskList();
-  selectTask(taskId);
-  els.taskMessage.textContent = 'Tarea guardada.';
+  fillTaskDetail(result.item);
+  setTaskMessage('Tarea guardada.', 'detail');
 }
 
 async function archiveSelectedTask() {
@@ -2976,13 +3116,16 @@ async function archiveSelectedTask() {
   const nextState = task.state === 'archived' ? 'active' : 'archived';
   const result = await window.api.updateTask(taskId, { state: nextState });
   if (!result || !result.ok) {
-    els.taskMessage.textContent = 'No se pudo actualizar la tarea.';
+    setTaskMessage('No se pudo actualizar la tarea.', 'detail');
     return;
   }
-  state.tasks = state.tasks.map((item) => item.id === taskId ? result.item : item);
+  replaceTask(result.item);
   renderTaskList();
-  selectTask(taskId);
-  els.taskMessage.textContent = nextState === 'archived' ? 'Tarea archivada.' : 'Tarea restaurada.';
+  fillTaskDetail(result.item);
+  setTaskMessage(
+    nextState === 'archived' ? 'Tarea archivada.' : 'Tarea restaurada.',
+    'detail'
+  );
 }
 
 async function deleteSelectedTask() {
@@ -2991,22 +3134,24 @@ async function deleteSelectedTask() {
   if (!state.taskDeleteArmed) {
     state.taskDeleteArmed = true;
     els.taskDeleteBtn.textContent = 'Confirmar eliminacion';
-    els.taskMessage.textContent = 'Se borran tambien los arreglos. Pulsa otra vez para confirmar.';
+    setTaskMessage(
+      'Se borran tambien los arreglos. Pulsa otra vez para confirmar.',
+      'detail'
+    );
     return;
   }
   const result = await window.api.deleteTask(taskId);
   state.taskDeleteArmed = false;
-  els.taskMessage.textContent = '';
   if (!result || !result.ok) {
     els.taskDeleteBtn.textContent = 'Eliminar tarea';
-    els.taskMessage.textContent = 'No se pudo eliminar la tarea.';
+    setTaskMessage('No se pudo eliminar la tarea.', 'detail');
     return;
   }
   state.tasks = state.tasks.filter((item) => item.id !== taskId);
   state.taskSelectedId = null;
-  showNoTaskSelected();
+  closeTaskDetail();
   renderTaskList();
-  els.taskMessage.textContent = 'Tarea eliminada.';
+  setTaskMessage('Tarea eliminada.', 'list');
 }
 
 function renderNewTaskIncidenceImages() {
@@ -3052,40 +3197,19 @@ async function addNewTaskIncidenceImage(files) {
   let overflow = 0;
   const messages = [];
   for (const file of list) {
-    if (
-      !ACCEPTED_IMAGE_TYPES.includes(file.type) ||
-      file.size > MAX_IMAGE_BYTES
-    ) {
-      rejected += 1;
-      continue;
-    }
-    if (state.newTaskIncidenceImages.length >= MAX_IMAGES) {
-      overflow += 1;
-      continue;
-    }
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type) || file.size > MAX_IMAGE_BYTES) { rejected += 1; continue; }
+    if (state.newTaskIncidenceImages.length >= MAX_IMAGES) { overflow += 1; continue; }
     const bytes = await file.arrayBuffer();
     state.newTaskIncidenceImages.push({
-      name: file.name || '',
+      name: file.name,
       type: file.type,
       bytes,
       objectUrl: URL.createObjectURL(file),
     });
   }
-  if (rejected) {
-    messages.push(
-      `${rejected === 1 ? 'Se rechazó 1 archivo' : `Se rechazaron ${rejected} archivos`}: usa PNG, JPG, GIF o WebP de hasta 10 MB.`
-    );
-  }
-  if (overflow) {
-    messages.push(`Cada incidencia admite un máximo de ${MAX_IMAGES} imágenes.`);
-  }
-  if (messages.length) {
-    els.taskIncidenceImageError.textContent = messages.join(' ');
-    els.taskIncidenceImageError.classList.remove('hidden');
-  } else {
-    els.taskIncidenceImageError.textContent = '';
-    els.taskIncidenceImageError.classList.add('hidden');
-  }
+  if (rejected) { messages.push((rejected === 1 ? 'Se rechazo 1 archivo' : 'Se rechazaron ' + rejected + ' archivos') + ': usa PNG, JPG, GIF o WebP de hasta 10 MB.'); }
+  if (overflow) { messages.push('Cada incidencia admite un maximo de ' + MAX_IMAGES + ' imagenes.'); }
+  if (messages.length) { els.taskIncidenceImageError.textContent = messages.join(' '); els.taskIncidenceImageError.classList.remove('hidden'); } else { els.taskIncidenceImageError.textContent = ''; els.taskIncidenceImageError.classList.add('hidden'); }
   renderNewTaskIncidenceImages();
 }
 
@@ -3094,67 +3218,141 @@ function renderTaskList() {
   for (const button of [els.taskTabActive, els.taskTabArchived, els.taskTabAll]) {
     const active = button.dataset.taskFilter === state.taskFilter;
     button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', active ? 'true' : 'false');
   }
   const items = visibleTasks();
   if (!items.length) {
-    const li = document.createElement('li');
-    li.className = 'bug-list-empty';
-    li.textContent = state.taskFilter === 'active'
-      ? 'No hay tareas activas.'
-      : state.taskFilter === 'archived'
-        ? 'No hay tareas archivadas.'
-        : 'No hay tareas.';
-    els.taskList.appendChild(li);
+    const empty = document.createElement('div');
+    empty.className = 'task-list-empty';
+    empty.setAttribute('role', 'note');
+    empty.textContent = state.taskSearch.trim()
+      ? 'Ninguna tarea coincide con la busqueda.'
+      : state.taskFilter === 'active'
+        ? 'No hay tareas activas.'
+        : state.taskFilter === 'archived'
+          ? 'No hay tareas archivadas.'
+          : 'No hay tareas.';
+    els.taskList.appendChild(empty);
     return;
   }
   for (const task of items) {
-    const li = document.createElement('li');
-    li.className = 'bug-item' + (task.id === state.taskSelectedId ? ' active' : '');
-
-    const rowContent = document.createElement('div');
-    rowContent.className = 'task-list-row';
-
-    const title = document.createElement('span');
-    title.className = 'bug-item-title';
-    title.textContent = task.title;
-
-    const meta = document.createElement('span');
-    meta.className = 'bug-item-meta';
-    const status = document.createElement('span');
-    status.className = 'bug-state bug-state-' + task.state;
-    status.textContent = task.state === 'archived' ? 'Archivada' : 'Activa';
-    const date = document.createElement('span');
-    date.textContent = formatDate(task.createdAt) || 'Sin fecha';
-    meta.append(status, date);
-
-    const actions = document.createElement('div');
-    actions.className = 'task-list-actions';
-
-    const copyBtn = document.createElement('button');
-    copyBtn.type = 'button';
-    copyBtn.className = 'btn btn-ghost';
-    copyBtn.textContent = 'Copiar';
-    copyBtn.title = 'Copiar los arreglos de esta tarea al portapapeles';
-    copyBtn.addEventListener('click', (event) => {
-      event.stopPropagation();
-      copyTaskIncidences(task.id);
-    });
-
-    actions.appendChild(copyBtn);
-    rowContent.append(title, meta, actions);
-
-    li.appendChild(rowContent);
-    li.addEventListener('click', () => selectTask(task.id));
-    els.taskList.appendChild(li);
+    els.taskList.appendChild(renderTaskCard(task));
   }
 }
 
+function renderTaskCard(task) {
+  const status = taskStatusBadge(task);
+  const total = Number(task.incidenceCount || 0);
+  const done = Number(task.doneIncidenceCount || 0);
+  const percent = total ? Math.round((done / total) * 100) : 0;
+
+  const card = document.createElement('div');
+  card.className = 'task-card';
+  card.setAttribute('role', 'listitem');
+
+  const open = document.createElement('button');
+  open.type = 'button';
+  open.className = 'task-card-open';
+  open.dataset.taskId = task.id;
+  open.setAttribute('aria-label', 'Abrir la tarea ' + task.title);
+
+  const top = document.createElement('span');
+  top.className = 'task-card-top';
+
+  const title = document.createElement('span');
+  title.className = 'task-card-title';
+  title.textContent = task.title;
+
+  const statusBadge = document.createElement('span');
+  statusBadge.className = 'task-status task-status-' + status.key;
+  statusBadge.textContent = status.label;
+
+  top.append(title, statusBadge);
+
+  const progress = document.createElement('span');
+  progress.className = 'task-card-progress';
+
+  const track = document.createElement('span');
+  track.className = 'task-progress-track';
+  const fill = document.createElement('span');
+  fill.className = 'task-progress-fill';
+  fill.style.width = percent + '%';
+  track.appendChild(fill);
+
+  const progressLabel = document.createElement('span');
+  progressLabel.className = 'task-progress-label';
+  progressLabel.textContent = total
+    ? done + '/' + total + ' completadas'
+    : 'Sin arreglos';
+
+  progress.append(track, progressLabel);
+
+  const meta = document.createElement('span');
+  meta.className = 'task-card-meta';
+
+  const priority = document.createElement('span');
+  priority.className =
+    'task-priority task-priority-' + (task.priority || 'medium');
+  priority.textContent =
+    'Prioridad ' + (TASK_PRIORITY_LABELS[task.priority] || 'Media');
+  meta.appendChild(priority);
+
+  if (task.dueDate) {
+    const due = document.createElement('span');
+    const overdue = isTaskOverdue(task);
+    due.className = 'task-due' + (overdue ? ' task-due-overdue' : '');
+    due.textContent =
+      (overdue ? 'Vencio ' : 'Vence ') + formatDateOnly(task.dueDate);
+    meta.appendChild(due);
+  }
+
+  if (task.assignee) {
+    const assignee = document.createElement('span');
+    assignee.className = 'task-assignee';
+    assignee.textContent = task.assignee;
+    meta.appendChild(assignee);
+  }
+
+  for (const labelText of task.labels || []) {
+    const chip = document.createElement('span');
+    chip.className = 'task-label-chip';
+    chip.textContent = labelText;
+    meta.appendChild(chip);
+  }
+
+  open.append(top, progress, meta);
+  open.addEventListener('click', () => selectTask(task.id));
+
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.className = 'btn btn-ghost task-card-copy';
+  copyBtn.textContent = 'Copiar';
+  copyBtn.title = 'Copiar los arreglos de esta tarea al portapapeles';
+  copyBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    copyTaskIncidences(task.id);
+  });
+
+  card.append(open, copyBtn);
+  return card;
+}
+
 function replaceTask(item) {
+  if (!item || !item.id) return;
   for (let index = 0; index < state.tasks.length; index++) {
-    if (state.tasks[index].id === item.id) {
-      state.tasks[index] = item;
-      return;
-    }
+    if (state.tasks[index].id !== item.id) continue;
+    const previous = state.tasks[index];
+    state.tasks[index] = Object.assign({}, item, {
+      incidenceCount:
+        item.incidenceCount === undefined
+          ? previous.incidenceCount
+          : item.incidenceCount,
+      doneIncidenceCount:
+        item.doneIncidenceCount === undefined
+          ? previous.doneIncidenceCount
+          : item.doneIncidenceCount,
+    });
+    return;
   }
 }
 
@@ -3162,15 +3360,15 @@ async function patchTask(id, changes, successMessage) {
   if (!id) return null;
   const result = await window.api.updateTask(id, changes);
   if (!result || !result.ok) {
-    els.taskMessage.textContent = 'Error: ' + ((result && result.error) || 'desconocido');
+    setTaskMessage('Error: ' + ((result && result.error) || 'desconocido'), 'detail');
     return null;
   }
   replaceTask(result.item);
   renderTaskList();
   if (result.item.id === state.taskSelectedId) {
-    selectTask(result.item.id);
+    fillTaskDetail(result.item);
   }
-  if (successMessage) els.taskMessage.textContent = successMessage;
+  if (successMessage) setTaskMessage(successMessage, 'detail');
   return result.item;
 }
 
@@ -3178,46 +3376,91 @@ async function loadTasks() {
   if (typeof window.api.listTasks !== 'function') return;
   const result = await window.api.listTasks();
   if (!result || !result.ok) {
-    els.taskMessage.textContent = 'No se pudieron cargar las tareas.';
+    setTaskMessage('No se pudieron cargar las tareas.', 'list');
     return;
   }
   state.tasks = result.items || [];
-  const selectedExists = state.tasks.some((task) => task.id === state.taskSelectedId);
+  const selectedExists = state.tasks.some(
+    (task) => task.id === state.taskSelectedId
+  );
   if (!selectedExists) {
     state.taskSelectedId = null;
   }
   renderTaskList();
-  if (state.taskSelectedId) {
-    selectTask(state.taskSelectedId);
-  } else {
-    showNoTaskSelected();
+  const detailOpen =
+    state.taskSelectedId &&
+    !els.taskDetailModal.classList.contains('hidden');
+  if (detailOpen) {
+    await selectTask(state.taskSelectedId);
   }
 }
 
-function showNoTaskSelected() {
-  els.taskEmpty.classList.remove('hidden');
-  els.taskDetailBody.classList.add('hidden');
-  els.taskEmpty.textContent = 'Selecciona una tarea.';
+function fillTaskDetail(task) {
+  els.taskDetailTitle.textContent = task.title || '';
+  els.taskDetailBadges.textContent = '';
+
+  const status = taskStatusBadge(task);
+  const statusBadge = document.createElement('span');
+  statusBadge.className = 'task-status task-status-' + status.key;
+  statusBadge.textContent = status.label;
+  els.taskDetailBadges.appendChild(statusBadge);
+
+  const priority = document.createElement('span');
+  priority.className =
+    'task-priority task-priority-' + (task.priority || 'medium');
+  priority.textContent =
+    'Prioridad ' + (TASK_PRIORITY_LABELS[task.priority] || 'Media');
+  els.taskDetailBadges.appendChild(priority);
+
+  if (task.dueDate) {
+    const due = document.createElement('span');
+    const overdue = isTaskOverdue(task);
+    due.className = 'task-due' + (overdue ? ' task-due-overdue' : '');
+    due.textContent =
+      (overdue ? 'Vencio ' : 'Vence ') + formatDateOnly(task.dueDate);
+    els.taskDetailBadges.appendChild(due);
+  }
+
+  const created = document.createElement('span');
+  created.className = 'task-detail-created';
+  created.textContent =
+    'Creada ' + (formatDateOnly(task.createdAt) || 'sin fecha');
+  els.taskDetailBadges.appendChild(created);
+
+  els.taskTitleInput.value = task.title || '';
+  els.taskDescriptionInput.value = task.description || '';
+  els.taskPrioritySelect.value = task.priority || 'medium';
+  els.taskDueDateInput.value = task.dueDate || '';
+  els.taskAssigneeInput.value = task.assignee || '';
+  els.taskLabelsInput.value = (task.labels || []).join(', ');
+  els.taskNotesInput.value = task.notes || '';
+  els.taskArchiveBtn.textContent =
+    task.state === 'archived' ? 'Restaurar' : 'Archivar';
+  els.taskDeleteBtn.textContent = state.taskDeleteArmed
+    ? 'Confirmar eliminacion'
+    : 'Eliminar tarea';
 }
 
 async function selectTask(taskId) {
+  const task = state.tasks.find((item) => item.id === taskId);
+  if (!task) {
+    closeTaskDetail();
+    return;
+  }
   state.taskSelectedId = taskId;
   state.taskDeleteArmed = false;
   renderTaskList();
-  const task = state.tasks.find((item) => item.id === taskId);
-  if (!task) {
-    showNoTaskSelected();
-    return;
-  }
-  els.taskEmpty.classList.add('hidden');
-  els.taskDetailBody.classList.remove('hidden');
-  els.taskTitleInput.value = task.title || '';
-  els.taskMeta.textContent =
-    (task.state === 'archived' ? 'Archivada' : 'Activa') +
-    ' · ' + (formatDate(task.createdAt) || 'Sin fecha');
-  els.taskArchiveBtn.textContent = task.state === 'archived' ? 'Restaurar' : 'Archivar';
-  els.taskDeleteBtn.textContent = state.taskDeleteArmed ? 'Confirmar eliminacion' : 'Eliminar tarea';
+  fillTaskDetail(task);
+  els.taskDetailModal.classList.remove('hidden');
   await loadTaskIncidences(taskId);
+}
+
+function updateTaskCounts(taskId, total, done) {
+  const task = state.tasks.find((item) => item.id === taskId);
+  if (!task) return;
+  task.incidenceCount = total;
+  task.doneIncidenceCount = done;
+  renderTaskList();
 }
 
 function renderTaskIncidenceActions(fullId, incidence) {
@@ -3296,30 +3539,31 @@ async function copySingleTaskIncidence(fullId, incidence) {
   }
   const markdown = blocks.join('\n').trim();
   await window.api.writeClipboard(markdown);
-  els.taskMessage.textContent = 'Arreglo copiado al portapapeles.';
+  setTaskMessage('Arreglo copiado al portapapeles.', 'detail');
 }
 
 async function loadTaskIncidences(taskId) {
   const result = await window.api.listTaskIncidences(taskId);
   els.taskIncidenceList.textContent = '';
   if (!result || !result.ok) {
-    els.taskMessage.textContent = 'No se pudieron cargar los arreglos.';
+    setTaskMessage('No se pudieron cargar los arreglos.', 'detail');
     els.taskIncidenceEmpty.classList.add('hidden');
     return;
   }
   const incidences = result.items || [];
+  const doneCount = incidences.filter((item) => item.done).length;
+  updateTaskCounts(taskId, incidences.length, doneCount);
   if (!incidences.length) {
     els.taskIncidenceEmpty.classList.remove('hidden');
+    els.taskIncidencesCount.textContent = '0';
     return;
   }
   els.taskIncidenceEmpty.classList.add('hidden');
 
-  // Contador de arreglos junto al encabezado de la seccion.
-  const pendingCount = incidences.filter((item) => !item.done).length;
-  els.taskIncidencesCount.textContent =
-    incidences.length === 1
-      ? '1'
-      : incidences.length + ' (' + pendingCount + ' pendientes)';
+  const pendingCount = incidences.length - doneCount;
+  els.taskIncidencesCount.textContent = pendingCount
+    ? incidences.length + ' · ' + pendingCount + ' pendientes'
+    : incidences.length + ' · todas realizadas';
 
   for (const incidence of incidences) {
     const fullId = taskId + '/' + incidence.id;
@@ -3331,8 +3575,12 @@ async function loadTaskIncidences(taskId) {
     checkbox.type = 'checkbox';
     checkbox.checked = Boolean(incidence.done);
     checkbox.setAttribute('aria-label', 'Marcar como realizada: ' + incidence.title);
-    checkbox.addEventListener('change', () => {
-      toggleTaskIncidenceDone(fullId, checkbox.checked);
+    checkbox.addEventListener('change', async () => {
+      const done = checkbox.checked;
+      // Feedback inmediato: el tachado no espera al disco.
+      card.classList.toggle('done', done);
+      const saved = await toggleTaskIncidenceDone(fullId, done);
+      if (!saved) card.classList.toggle('done', !done);
     });
 
     const body = document.createElement('div');
@@ -3342,7 +3590,6 @@ async function loadTaskIncidences(taskId) {
     header.className = 'task-incidence-header';
 
     const title = document.createElement('h3');
-    header.className = 'task-incidence-header';
     title.className = 'task-incidence-title';
     title.textContent = incidence.title;
     header.appendChild(title);
@@ -3440,11 +3687,11 @@ async function deleteIncidenceImage(fullId, fileName) {
   try {
     const result = await window.api.deleteTaskIncidenceImage(taskId + '/' + incidenceId, fileName);
     if (!result || !result.ok) {
-      els.taskMessage.textContent = 'No se pudo quitar la imagen.';
+      setTaskMessage('No se pudo quitar la imagen.', 'detail');
       return;
     }
   } catch (err) {
-    els.taskMessage.textContent = 'No se pudo quitar la imagen.';
+    setTaskMessage('No se pudo quitar la imagen.', 'detail');
     return;
   }
   await loadTaskIncidences(taskId);
@@ -3453,14 +3700,15 @@ async function deleteIncidenceImage(fullId, fileName) {
 async function copyTaskIncidences(taskIdOverride) {
   const taskId = taskIdOverride || state.taskSelectedId;
   if (!taskId) return;
+  const scope = taskIdOverride ? 'list' : 'detail';
   const result = await window.api.listTaskIncidences(taskId);
   if (!result || !result.ok) {
-    els.taskMessage.textContent = 'No se pudieron cargar los arreglos.';
+    setTaskMessage('No se pudieron cargar los arreglos.', scope);
     return;
   }
   const incidences = result.items || [];
   if (!incidences.length) {
-    els.taskMessage.textContent = 'No hay arreglos que copiar.';
+    setTaskMessage('No hay arreglos que copiar.', scope);
     return;
   }
   const blocks = [];
@@ -3504,7 +3752,10 @@ async function copyTaskIncidences(taskIdOverride) {
   const markdown = blocks.join('\n').trim();
   await window.api.writeClipboard(markdown);
   const task = state.tasks.find((item) => item.id === taskId);
-  els.taskMessage.textContent = 'Arreglos de "' + task.title + '" copiados al portapapeles.';
+  setTaskMessage(
+    'Arreglos de "' + (task ? task.title : '') + '" copiados al portapapeles.',
+    scope
+  );
 }
 
 async function addImageToExistingIncidence(fullId, files) {
@@ -3544,15 +3795,22 @@ function closeImageViewer() {
 
 async function toggleTaskIncidenceDone(fullId, done) {
   const result = await window.api.updateTaskIncidence(fullId, { done });
-  if (!result || !result.ok) { els.taskMessage.textContent = 'No se pudo actualizar el arreglo.'; return; }
+  if (!result || !result.ok) {
+    setTaskMessage('No se pudo actualizar el arreglo.', 'detail');
+    return false;
+  }
   const taskId = fullId.split('/')[0];
   await loadTaskIncidences(taskId);
+  return true;
 }
 
 async function deleteSelectedTaskIncidence(fullId) {
   const taskId = fullId.split('/')[0];
   const result = await window.api.deleteTaskIncidence(fullId);
-  if (!result || !result.ok) { els.taskMessage.textContent = 'No se pudo eliminar el arreglo.'; return; }
+  if (!result || !result.ok) {
+    setTaskMessage('No se pudo eliminar el arreglo.', 'detail');
+    return;
+  }
   await loadTaskIncidences(taskId);
 }
 init();

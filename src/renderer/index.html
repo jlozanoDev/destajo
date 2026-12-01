@@ -716,162 +716,316 @@
       </div>
     </div>
 
-    <div id="tasksModal" class="modal-overlay hidden">
+        <div
+      id="tasksModal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tasksModalTitle"
+    >
       <div class="modal modal-tasks">
-        <div class="bugs-header">
-          <h2>Tareas</h2>
+        <div class="tasks-header">
+          <div class="tasks-header-titles">
+            <h2 id="tasksModalTitle">Tareas</h2>
+            <p class="tasks-header-hint">
+              Abre una tarea para revisar sus arreglos y copiarlos.
+            </p>
+          </div>
           <div class="spacer"></div>
           <button type="button" id="taskNewBtn" class="btn btn-primary">
             Nueva tarea
           </button>
-          <button type="button" id="tasksCloseBtn" class="btn btn-ghost">
+          <button
+            type="button"
+            id="tasksCloseBtn"
+            class="btn btn-ghost task-header-close"
+            title="Cerrar"
+            aria-label="Cerrar tareas"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="tasks-toolbar">
+          <div class="filter-tabs" role="tablist" aria-label="Filtrar tareas">
+            <button
+              type="button"
+              id="taskTabActive"
+              class="filter-tab active"
+              data-task-filter="active"
+              role="tab"
+              aria-selected="true"
+            >
+              Activas <span class="filter-count" id="taskCountActive">0</span>
+            </button>
+            <button
+              type="button"
+              id="taskTabArchived"
+              class="filter-tab"
+              data-task-filter="archived"
+              role="tab"
+              aria-selected="false"
+            >
+              Archivadas
+              <span class="filter-count" id="taskCountArchived">0</span>
+            </button>
+            <button
+              type="button"
+              id="taskTabAll"
+              class="filter-tab"
+              data-task-filter="all"
+              role="tab"
+              aria-selected="false"
+            >
+              Todas <span class="filter-count" id="taskCountAll">0</span>
+            </button>
+          </div>
+          <input
+            id="taskSearch"
+            class="bug-search"
+            type="text"
+            placeholder="Buscar tarea por titulo"
+            aria-label="Buscar tarea por titulo"
+            autocomplete="off"
+          />
+        </div>
+
+        <div id="taskNewForm" class="task-new-form hidden">
+          <input
+            id="taskNewTitleInput"
+            type="text"
+            placeholder="Titulo de la nueva tarea"
+            maxlength="300"
+            autocomplete="off"
+          />
+          <button type="button" id="taskNewConfirmBtn" class="btn btn-primary">
+            Crear
+          </button>
+          <button type="button" id="taskNewCancelBtn" class="btn btn-ghost">
+            Cancelar
+          </button>
+        </div>
+
+        <div
+          id="taskList"
+          class="task-list"
+          role="list"
+          aria-label="Tareas"
+        ></div>
+
+        <div
+          id="taskListMessage"
+          class="form-message"
+          role="status"
+          aria-live="polite"
+        ></div>
+      </div>
+    </div>
+
+    <div
+      id="taskDetailModal"
+      class="modal-overlay task-detail-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="taskDetailTitle"
+    >
+      <div class="modal modal-task-detail">
+        <div class="task-detail-header">
+          <div class="task-detail-heading">
+            <h2 id="taskDetailTitle" class="task-detail-title">Tarea</h2>
+            <div id="taskDetailBadges" class="task-detail-badges"></div>
+          </div>
+          <button
+            type="button"
+            id="taskDetailCloseBtn"
+            class="btn btn-ghost task-detail-close"
+            title="Cerrar"
+            aria-label="Cerrar detalle de la tarea"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="task-detail-actions">
+          <button
+            type="button"
+            id="taskCopyIncidencesBtn"
+            class="btn btn-secondary"
+          >
+            Copiar arreglos
+          </button>
+          <button type="button" id="taskSaveBtn" class="btn btn-primary">
+            Guardar cambios
+          </button>
+          <button type="button" id="taskArchiveBtn" class="btn btn-ghost">
+            Archivar
+          </button>
+          <button
+            type="button"
+            id="taskDeleteBtn"
+            class="btn btn-ghost btn-danger"
+          >
+            Eliminar
+          </button>
+        </div>
+
+        <section class="task-info-section" aria-labelledby="taskInfoHeading">
+          <h3 id="taskInfoHeading" class="task-section-heading">
+            Información de la tarea
+          </h3>
+          <div class="task-info-grid">
+            <label class="task-field task-field-wide">
+              <span class="task-field-label">Titulo</span>
+              <input
+                id="taskTitleInput"
+                type="text"
+                maxlength="300"
+                placeholder="Titulo de la tarea"
+                autocomplete="off"
+              />
+            </label>
+            <label class="task-field task-field-wide">
+              <span class="task-field-label">Descripción</span>
+              <textarea
+                id="taskDescriptionInput"
+                rows="3"
+                maxlength="20000"
+                placeholder="Objetivo, alcance o contexto"
+              ></textarea>
+            </label>
+            <label class="task-field">
+              <span class="task-field-label">Prioridad</span>
+              <select id="taskPrioritySelect">
+                <option value="low">Baja</option>
+                <option value="medium">Media</option>
+                <option value="high">Alta</option>
+              </select>
+            </label>
+            <label class="task-field">
+              <span class="task-field-label">Fecha límite</span>
+              <input id="taskDueDateInput" type="date" />
+            </label>
+            <label class="task-field">
+              <span class="task-field-label">Responsable</span>
+              <input
+                id="taskAssigneeInput"
+                type="text"
+                maxlength="100"
+                placeholder="Quien lleva la tarea"
+                autocomplete="off"
+              />
+            </label>
+            <label class="task-field">
+              <span class="task-field-label">Etiquetas</span>
+              <input
+                id="taskLabelsInput"
+                type="text"
+                placeholder="frontend, revision"
+                autocomplete="off"
+              />
+            </label>
+            <label class="task-field task-field-wide">
+              <span class="task-field-label">Notas</span>
+              <textarea
+                id="taskNotesInput"
+                rows="3"
+                maxlength="20000"
+                placeholder="Notas o comentarios asociados"
+              ></textarea>
+            </label>
+          </div>
+        </section>
+
+        <section
+          class="task-incidences-section"
+          aria-labelledby="taskIncidencesHeading"
+        >
+          <div class="task-incidences-header">
+            <h3 id="taskIncidencesHeading" class="task-incidences-heading">
+              Arreglos
+              <span id="taskIncidencesCount" class="task-incidences-count">0</span>
+            </h3>
+            <button
+              type="button"
+              id="taskToggleNewIncidenceBtn"
+              class="btn btn-ghost"
+            >
+              + Nuevo arreglo
+            </button>
+          </div>
+
+          <ul id="taskIncidenceList" class="task-incidence-list"></ul>
+          <p id="taskIncidenceEmpty" class="bug-list-empty hidden">
+            Sin arreglos en esta tarea.
+          </p>
+
+          <div
+            id="taskNewIncidenceForm"
+            class="task-new-incidence-form hidden"
+          >
+            <div class="task-new-incidence-grid">
+              <input
+                id="taskIncidenceTitleInput"
+                type="text"
+                placeholder="Titulo del arreglo o mini-refactorizacion"
+                autocomplete="off"
+                maxlength="300"
+              />
+              <input
+                id="taskIncidenceDetailsInput"
+                type="text"
+                placeholder="Detalles (opcional)"
+                autocomplete="off"
+                maxlength="20000"
+              />
+            </div>
+            <textarea
+              id="taskIncidenceCodeInput"
+              rows="3"
+              placeholder="Fragmento de código o comando (opcional)"
+              autocomplete="off"
+              spellcheck="false"
+            ></textarea>
+            <div class="field-head">
+              <label for="taskIncidenceImageInput">Imágenes</label>
+              <span class="hint">Hasta 20 · 10 MB cada una</span>
+            </div>
+            <div class="drop-zone" id="taskIncidenceDropZone">
+              <div id="taskIncidenceImageStrip" class="image-strip"></div>
+              <p id="taskIncidenceDropHint" class="drop-hint">
+                Suelta imágenes o haz clic para elegir
+              </p>
+            </div>
+            <input
+              id="taskIncidenceImageInput"
+              type="file"
+              accept="image/png,image/jpeg,image/gif,image/webp"
+              multiple
+              hidden
+            />
+            <p id="taskIncidenceImageError" class="field-error hidden"></p>
+            <div class="task-new-incidence-footer">
+              <button type="button" id="taskIncidenceNewBtn" class="btn btn-primary">
+                Guardar arreglo
+              </button>
+              <span class="hint">Esc cierra el formulario</span>
+            </div>
+          </div>
+        </section>
+
+        <div id="taskMessage" class="form-message" role="status" aria-live="polite"></div>
+
+        <div class="task-detail-footer">
+          <button
+            type="button"
+            id="taskDetailCloseFooterBtn"
+            class="btn btn-secondary"
+          >
             Cerrar
           </button>
         </div>
-
-        <div class="filter-tabs" role="tablist">
-          <button
-            type="button"
-            id="taskTabActive"
-            class="filter-tab active"
-            data-task-filter="active"
-          >
-            Activas <span class="filter-count" id="taskCountActive">0</span>
-          </button>
-          <button
-            type="button"
-            id="taskTabArchived"
-            class="filter-tab"
-            data-task-filter="archived"
-          >
-            Archivadas <span class="filter-count" id="taskCountArchived">0</span>
-          </button>
-          <button
-            type="button"
-            id="taskTabAll"
-            class="filter-tab"
-            data-task-filter="all"
-          >
-            Todas <span class="filter-count" id="taskCountAll">0</span>
-          </button>
-        </div>
-
-        <input
-          id="taskSearch"
-          class="bug-search"
-          type="text"
-          placeholder="Buscar tarea por titulo"
-          autocomplete="off"
-        />
-
-        <div class="bugs-layout">
-          <ul id="taskList" class="bug-list" aria-label="Tareas"></ul>
-
-                    <div class="bug-detail">
-            <p id="taskEmpty" class="bug-empty">Selecciona una tarea.</p>
-            <div id="taskDetailBody" class="bug-detail-body hidden">
-              <div class="task-detail-header">
-                <input
-                  id="taskTitleInput"
-                  class="task-detail-title-input"
-                  type="text"
-                  maxlength="300"
-                  placeholder="Titulo de la tarea"
-                />
-                <p id="taskMeta" class="task-detail-meta"></p>
-                <div class="task-detail-actions">
-                  <button type="button" id="taskCopyIncidencesBtn" class="btn btn-secondary">
-                    Copiar arreglos
-                  </button>
-                  <button type="button" id="taskSaveBtn" class="btn btn-ghost">
-                    Guardar
-                  </button>
-                  <button type="button" id="taskArchiveBtn" class="btn btn-ghost">
-                    Archivar
-                  </button>
-                  <button type="button" id="taskDeleteBtn" class="btn btn-ghost btn-danger">
-                    Eliminar
-                  </button>
-                </div>
-              </div>
-
-              <div class="task-incidences-section">
-                <h3 class="task-incidences-heading">
-                  Arreglos
-                  <span id="taskIncidencesCount" class="task-incidences-count">0</span>
-                </h3>
-                <div
-                  id="taskIncidencesToolbar"
-                  class="task-incidences-actions-bar"
-                >
-                  <button
-                    type="button"
-                    id="taskToggleNewIncidenceBtn"
-                    class="btn btn-ghost"
-                  >
-                    + Nuevo arreglo
-                  </button>
-                </div>
-                <ul id="taskIncidenceList" class="task-incidence-list"></ul>
-                <p id="taskIncidenceEmpty" class="bug-list-empty hidden">
-                  Sin arreglos en esta tarea.
-                </p>
-              </div>
-
-              <div
-                id="taskNewIncidenceForm"
-                class="task-new-incidence-form hidden"
-              >
-                <div class="task-new-incidence-grid">
-                  <input
-                    id="taskIncidenceTitleInput"
-                    type="text"
-                    placeholder="Titulo del arreglo o mini-refactorizacion"
-                    autocomplete="off"
-                    maxlength="300"
-                  />
-                  <input
-                    id="taskIncidenceDetailsInput"
-                    type="text"
-                    placeholder="Detalles (opcional)"
-                    autocomplete="off"
-                    maxlength="20000"
-                  />
-                </div>
-                <textarea
-                  id="taskIncidenceCodeInput"
-                  rows="3"
-                  placeholder="Fragmento de código o comando (opcional)"
-                  autocomplete="off"
-                  spellcheck="false"
-                ></textarea>
-                <div class="field-head">
-                  <label for="taskIncidenceImageInput">Imágenes</label>
-                  <span class="hint">Hasta 20 · 10 MB cada una</span>
-                </div>
-                <div class="drop-zone" id="taskIncidenceDropZone">
-                  <div id="taskIncidenceImageStrip" class="image-strip"></div>
-                  <p id="taskIncidenceDropHint" class="drop-hint">Suelta imágenes o haz clic para elegir</p>
-                </div>
-                <input
-                  id="taskIncidenceImageInput"
-                  type="file"
-                  accept="image/png,image/jpeg,image/gif,image/webp"
-                  multiple
-                  hidden
-                />
-                <p id="taskIncidenceImageError" class="field-error hidden"></p>
-                <div class="task-new-incidence-footer">
-                  <button type="button" id="taskIncidenceNewBtn" class="btn btn-primary">
-                    Guardar arreglo
-                  </button>
-                  <span class="hint">Esc cierra el formulario</span>
-                </div>
-              </div>
-
-              <div id="taskMessage" class="form-message"></div>
-            </div>
-          </div>
+      </div>
+    </div>
 <div id="taskImageViewer" class="modal-overlay hidden">
       <div class="modal modal-image-viewer">
         <button id="imageViewerClose" class="icon-btn" type="button" title="Cerrar">✕</button>
