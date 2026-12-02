@@ -86,30 +86,72 @@
 
     <main class="content p-4 lg:p-6">
       <div id="statusBar" class="status-bar hidden"></div>
-      <div id="filterBar" class="filter-bar hidden">
-        <div class="filter-tabs" role="tablist">
-          <button type="button" class="filter-tab" data-filter="unread">
-            No leidas <span class="filter-count" data-count="unread">0</span>
-          </button>
-          <button type="button" class="filter-tab" data-filter="read">
-            Leidas <span class="filter-count" data-count="read">0</span>
-          </button>
-          <button type="button" class="filter-tab active" data-filter="all">
-            Todas <span class="filter-count" data-count="all">0</span>
-          </button>
-        </div>
-        <button type="button" id="markAllReadBtn" class="btn btn-secondary">
-          Marcar todas como leidas
-        </button>
+
+      <!-- Dashboard: columna 1 = menciones de Jira; columna 2 = tareas (arriba) + bugs (abajo) -->
+      <div id="dashboard" class="dashboard" role="region" aria-label="Panel principal">
+
+        <!-- Columna 1: Menciones de Jira (alto completo) -->
+        <section id="panel-mentions" class="dashboard-panel dashboard-col-1">
+          <header class="dashboard-panel-header">
+            <h2>Menciones de Jira</h2>
+            <div class="filter-tabs" role="tablist" aria-label="Filtrar menciones">
+              <button type="button" class="filter-tab active" data-mention-filter="all">
+                Todas <span class="filter-count" id="mentionCountAll">0</span>
+              </button>
+              <button type="button" class="filter-tab" data-mention-filter="unread">
+                No leidas <span class="filter-count" id="mentionCountUnread">0</span>
+              </button>
+              <button type="button" class="filter-tab" data-mention-filter="read">
+                Leidas <span class="filter-count" id="mentionCountRead">0</span>
+              </button>
+            </div>
+          </header>
+          <div id="mentionsEmpty" class="empty-state hidden">
+            <h2>Sin menciones</h2>
+            <p>
+              Configura tu cuenta de Jira en "Configuracion" para empezar a ver
+              tus notificaciones.
+            </p>
+          </div>
+          <div id="mentionsList" class="mentions-list" aria-live="polite"></div>
+        </section>
+
+        <!-- Columna 2: tareas arriba, bugs abajo -->
+        <section id="panel-column2" class="dashboard-col-2">
+
+          <section id="panel-tasks" class="dashboard-panel">
+            <header class="dashboard-panel-header">
+              <h2>Tareas con arreglos pendientes</h2>
+            </header>
+            <div id="tasksEmpty" class="empty-state hidden">
+              <p>Sin tareas activas con arreglos pendientes.</p>
+            </div>
+            <div id="dashboardTasks" class="dashboard-tasks" role="list"></div>
+          </section>
+
+          <section id="panel-bugs" class="dashboard-panel">
+            <header class="dashboard-panel-header">
+              <h2>Bugs pendientes</h2>
+              <button
+                type="button"
+                id="dashboardCreateBugBtn"
+                class="btn btn-primary btn-sm"
+              >
+                Crear incidencia
+              </button>
+            </header>
+            <div id="bugsEmpty" class="empty-state hidden">
+              <p>
+                Sin bugs pendientes. Usa el atajo de captura o el boton de
+                arriba.
+              </p>
+            </div>
+            <div id="dashboardBugs" class="dashboard-bugs"></div>
+          </section>
+
+        </section>
+
       </div>
-      <div id="emptyState" class="empty-state">
-        <h2>Configura tu cuenta de Jira</h2>
-        <p>
-          Pulsa en "Configuracion" e introduce la URL de tu Jira, tu email y tu
-          API token para empezar a ver tus notificaciones.
-        </p>
-      </div>
-      <section id="cards" class="cards" aria-live="polite"></section>
     </main>
 
     <div id="modal" class="modal-overlay hidden p-4 lg:p-5">
