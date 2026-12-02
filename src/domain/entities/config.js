@@ -7,7 +7,7 @@
  * @typedef {import('../../shared/contracts/ipc').AppConfigInput} AppConfigInput
  */
 
-const DEFAULT_BUG_HOTKEY = 'Control+Alt+B'
+const DEFAULT_BUG_HOTKEY = 'Control+Alt+J'
 const DEFAULT_TASK_CAPTURE_HOTKEY = 'Control+Alt+T'
 const DEFAULT_SEARCH_HOTKEY = 'Control+Alt+F'
 const DEFAULT_THEME = 'light'
