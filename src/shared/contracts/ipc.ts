@@ -393,6 +393,7 @@ export interface IpcChannelMap {
   'tasks:openCapture': { request: void; response: Result<never> }
   'tasks:close': { request: void; response: Result<never> }
   'clipboard:writeText': { request: string; response: boolean }
+  'clipboard:readText': { request: void; response: string }
   'shell:openExternal': { request: string; response: boolean }
   notify: { request: NotificationPayload; response: boolean }
   'updater:check': { request: void; response: UpdaterCheckResult }

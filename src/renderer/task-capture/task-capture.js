@@ -255,13 +255,22 @@ async function loadIncidences(taskId) {
   renderIncidences(result.items || []);
 }
 
-function bindTask(task) {
+async function bindTask(task) {
   state.taskId = task.id;
   els.taskSelect.value = task.id;
   els.capturePanel.classList.remove('hidden');
   els.incidencesPanel.classList.remove('hidden');
   resetForm();
   setStatus('');
+  try {
+    const clipboardText = await window.api.readClipboard();
+    const text = String(clipboardText || '').trim();
+    if (text && !els.code.value) {
+      els.code.value = text;
+    }
+  } catch (err) {
+    // El portapapeles no es crítico: si falla, el campo queda vacío.
+  }
   loadIncidences(task.id).catch((error) => {
     setStatus(error.message || 'No se pudieron cargar las incidencias.', true);
   });
