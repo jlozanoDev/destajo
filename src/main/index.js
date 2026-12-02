@@ -605,9 +605,12 @@ app.whenReady().then(() => {
   shortcutPort.apply((config && config.bugHotkey) || DEFAULT_BUG_HOTKEY);
   if (globalShortcut && typeof globalShortcut.register === 'function') {
     globalShortcut.register(DEFAULT_TASK_CAPTURE_HOTKEY, () => {
-      if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
-        mainWindow.webContents.send('task:capture');
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        if (mainWindow.isMinimized()) mainWindow.restore();
+        mainWindow.show();
+        mainWindow.focus();
       }
+      showTaskCaptureWindow();
     });
     globalShortcut.register(DEFAULT_SEARCH_HOTKEY, () => {
       if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
