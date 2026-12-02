@@ -2428,4 +2428,189 @@ input[readonly] {
   object-fit: cover;
 }
 
+/* Vista previa con resaltado de sintaxis del fragmento de codigo de un arreglo. */
+.code-preview {
+  margin-top: 6px;
+  padding: 8px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--input-bg);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-x: auto;
+  max-height: 140px;
+  overflow-y: auto;
 }
+
+.code-preview:empty {
+  display: none;
+}
+
+.code-token {
+  display: inline;
+}
+
+.code-plain { color: var(--text-dim); }
+.code-trace-path { color: #8fa8ff; font-weight: 700; }
+.code-trace-keyword { color: #ff9cab; font-weight: 700; }
+.code-php-tag { color: #a9bbff; font-weight: 700; }
+.code-php-var { color: #ff9cab; }
+.code-php-keyword { color: #8fa8ff; font-weight: 700; }
+.code-php-string { color: #83dfbe; }
+.code-php-comment { color: var(--text-subtle); font-style: italic; }
+.code-js-keyword { color: #8fa8ff; font-weight: 700; }
+.code-js-string { color: #83dfbe; }
+.code-js-comment { color: var(--text-subtle); font-style: italic; }
+.code-js-number { color: #ff9cab; }
+
+}
+
+/* Modal independiente para nuevo arreglo con información de la tarea padre. */
+.task-new-incidence-modal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 140;
+}
+
+.modal-task-new-incidence {
+  width: 520px;
+  max-width: 92vw;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.task-new-incidence-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.task-new-incidence-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.task-new-incidence-close {
+  background: none;
+  border: 0;
+  color: var(--text-dim);
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+}
+
+.task-new-incidence-close:hover {
+  color: var(--text);
+}
+
+.task-new-incidence-parent-info {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-hover);
+  font-size: 12px;
+}
+
+.task-new-incidence-parent-label {
+  color: var(--text-subtle);
+  margin-right: 6px;
+}
+
+.task-new-incidence-parent-id {
+  color: var(--text-dim);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  margin-right: 10px;
+}
+
+.task-new-incidence-parent-title {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.task-new-incidence-form {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.task-new-incidence-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  gap: 10px;
+}
+
+.task-new-incidence-footer .form-message {
+  flex: 1 1 auto;
+  font-size: 11px;
+  color: var(--text-subtle);
+}
+
+.task-new-incidence-form .field-head {
+  margin-bottom: 8px;
+}
+
+.task-new-incidence-form .field-head label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.task-new-incidence-form .code-type-select {
+  flex: 0 0 auto;
+  max-width: 170px;
+}
+
+.task-new-incidence-form .code-preview {
+  margin-top: 6px;
+}
+
+.task-new-incidence-form .drop-zone {
+  margin-top: 8px;
+}
+
+.task-new-incidence-form .field-error {
+  margin-top: 4px;
+}
+
+.task-field {
+  margin-bottom: 10px;
+}
+
+.task-field-wide {
+  margin-bottom: 10px;
+}
+
+.task-field-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+/* Tema claro para el modal de nuevo arreglo. */
+[data-theme="light"] .modal-task-new-incidence {
+  /* Los tokens CSS ya cubren el tema claro via variables globales */
+}
+

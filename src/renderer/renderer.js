@@ -1,3 +1,5 @@
+const { highlightCode } = require('./code-highlight.js');
+
 const els = {
   userInfo: document.getElementById('userInfo'),
   refreshBtn: document.getElementById('refreshBtn'),
@@ -148,6 +150,8 @@ const els = {
   taskIncidenceTitleInput: document.getElementById('taskIncidenceTitleInput'),
   taskIncidenceDetailsInput: document.getElementById('taskIncidenceDetailsInput'),
   taskIncidenceCodeInput: document.getElementById('taskIncidenceCodeInput'),
+  taskIncidenceCodeTypeInput: document.getElementById('taskIncidenceCodeTypeInput'),
+  taskIncidenceCodePreview: document.getElementById('taskIncidenceCodePreview'),
   taskIncidenceImageInput: document.getElementById('taskIncidenceImageInput'),
   taskIncidenceImageStrip: document.getElementById('taskIncidenceImageStrip'),
   taskIncidenceDropZone: document.getElementById('taskIncidenceDropZone'),
@@ -162,6 +166,23 @@ const els = {
   taskMessage: document.getElementById('taskMessage'),
   taskNewIncidenceForm: document.getElementById('taskNewIncidenceForm'),
   taskToggleNewIncidenceBtn: document.getElementById('taskToggleNewIncidenceBtn'),
+  taskNewIncidenceModal: document.getElementById('taskNewIncidenceModal'),
+  taskNewIncidenceCloseBtn: document.getElementById('taskNewIncidenceCloseBtn'),
+  taskNewIncidenceCancelBtn: document.getElementById('taskNewIncidenceCancelBtn'),
+  taskNewIncidenceSaveBtn: document.getElementById('taskNewIncidenceSaveBtn'),
+  taskNewIncidenceParentId: document.getElementById('taskNewIncidenceParentId'),
+  taskNewIncidenceParentTitle: document.getElementById('taskNewIncidenceParentTitle'),
+  taskNewIncidenceTitleInput: document.getElementById('taskNewIncidenceTitleInput'),
+  taskNewIncidenceDetailsInput: document.getElementById('taskNewIncidenceDetailsInput'),
+  taskNewIncidenceCodeInput: document.getElementById('taskNewIncidenceCodeInput'),
+  taskNewIncidenceCodeTypeInput: document.getElementById('taskNewIncidenceCodeTypeInput'),
+  taskNewIncidenceCodePreview: document.getElementById('taskNewIncidenceCodePreview'),
+  taskNewIncidenceDropZone: document.getElementById('taskNewIncidenceDropZone'),
+  taskNewIncidenceImageInput: document.getElementById('taskNewIncidenceImageInput'),
+  taskNewIncidenceImageStrip: document.getElementById('taskNewIncidenceImageStrip'),
+  taskNewIncidenceDropHint: document.getElementById('taskNewIncidenceDropHint'),
+  taskNewIncidenceImageError: document.getElementById('taskNewIncidenceImageError'),
+  taskNewIncidenceMessage: document.getElementById('taskNewIncidenceMessage'),
   taskIncidencesCount: document.getElementById('taskIncidencesCount'),
   imageViewer: document.getElementById('taskImageViewer'),
   imageViewerClose: document.getElementById('imageViewerClose'),
@@ -222,6 +243,7 @@ const state = {
   taskLinks: [],
   taskDeleteArmed: false,
   newTaskIncidenceImages: [],
+  newIncidenceModalImages: [],
   currentIncidenceForImage: null,
   updater: {
     phase: 'idle',
@@ -242,7 +264,7 @@ function normalizeBaseUrl(url) {
 
 // El atajo se muestra con etiquetas cortas y se envia en la forma que espera
 // globalShortcut; main.js aplica las mismas reglas de normalizacion.
-const DEFAULT_BUG_HOTKEY = 'Control+Alt+B';
+const DEFAULT_BUG_HOTKEY = 'Control+Alt+J';
 const DEFAULT_TASK_CAPTURE_HOTKEY = 'Control+Alt+T';
 const DEFAULT_SEARCH_HOTKEY = 'Control+Alt+F';
 const HOTKEY_KEY_PATTERN = /^[A-Za-z0-9]{1,10}$/;
@@ -2793,6 +2815,151 @@ const TASK_PRIORITY_LABELS = {
   high: 'Alta',
 };
 
+function updateTaskIncidenceCodePreview() {
+  const text = String(els.taskIncidenceCodeInput.value || '');
+  const type = String(els.taskIncidenceCodeTypeInput.value || 'plain');
+  els.taskIncidenceCodePreview.innerHTML = highlightCode(text, type);
+  els.taskIncidenceCodePreview.hidden = !text;
+}
+
+function openNewIncidenceModal() {
+  const taskId = state.taskSelectedId;
+  if (!taskId) return;
+  const task = state.tasks.find((item) => item.id === taskId);
+  if (task) {
+    els.taskNewIncidenceParentId.textContent = task.id;
+    els.taskNewIncidenceParentTitle.textContent = task.title || '';
+  }
+  els.taskNewIncidenceTitleInput.value = '';
+  els.taskNewIncidenceDetailsInput.value = '';
+  els.taskNewIncidenceCodeInput.value = '';
+  els.taskNewIncidenceCodeTypeInput.value = 'plain';
+  els.taskNewIncidenceCodePreview.innerHTML = '';
+  els.taskNewIncidenceCodePreview.hidden = true;
+  els.taskNewIncidenceImageStrip.textContent = '';
+  els.taskNewIncidenceDropHint.textContent = 'Suelta imágenes o haz clic para elegir';
+  els.taskNewIncidenceDropZone.classList.remove('has-images');
+  els.taskNewIncidenceImageInput.value = '';
+  els.taskNewIncidenceImageError.textContent = '';
+  els.taskNewIncidenceImageError.classList.add('hidden');
+  els.taskNewIncidenceMessage.textContent = '';
+  state.newIncidenceModalImages = [];
+  els.taskNewIncidenceModal.classList.remove('hidden');
+  els.taskNewIncidenceTitleInput.focus();
+}
+
+function closeNewIncidenceModal() {
+  els.taskNewIncidenceModal.classList.add('hidden');
+  state.newIncidenceModalImages = [];
+  els.taskNewIncidenceImageStrip.textContent = '';
+}
+
+async function saveNewIncidenceFromModal() {
+  const taskId = state.taskSelectedId;
+  if (!taskId) return;
+  const title = String(els.taskNewIncidenceTitleInput.value || '').trim();
+  if (!title) {
+    els.taskNewIncidenceMessage.textContent = 'Escribe el título del arreglo.';
+    els.taskNewIncidenceTitleInput.focus();
+    return;
+  }
+  const details = String(els.taskNewIncidenceDetailsInput.value || '').trim();
+  const code = String(els.taskNewIncidenceCodeInput.value || '').trim();
+  const codeType = String(els.taskNewIncidenceCodeTypeInput.value || 'plain');
+  const images = state.newIncidenceModalImages.map((image) => ({
+    type: image.type,
+    bytes: image.bytes,
+  }));
+  els.taskNewIncidenceSaveBtn.disabled = true;
+  try {
+    const result = await window.api.createTaskIncidence({
+      taskId,
+      title,
+      details,
+      code,
+      codeType,
+      images,
+    });
+    if (!result || !result.ok) {
+      els.taskNewIncidenceMessage.textContent = (result && result.error) || 'No se pudo crear el arreglo.';
+      return;
+    }
+    closeNewIncidenceModal();
+    await loadTaskIncidences(taskId);
+    const task = state.tasks.find((item) => item.id === taskId);
+    if (task) {
+      task.incidenceCount = (task.incidenceCount || 0) + 1;
+    }
+    renderTaskList();
+  } catch (error) {
+    els.taskNewIncidenceMessage.textContent = error.message || 'No se pudo crear el arreglo.';
+  } finally {
+    els.taskNewIncidenceSaveBtn.disabled = false;
+  }
+}
+
+function updateNewIncidenceCodePreview() {
+  const text = String(els.taskNewIncidenceCodeInput.value || '');
+  const type = String(els.taskNewIncidenceCodeTypeInput.value || 'plain');
+  els.taskNewIncidenceCodePreview.innerHTML = highlightCode(text, type);
+  els.taskNewIncidenceCodePreview.hidden = !text;
+}
+
+async function addModalIncidenceImages(files) {
+  const MAX_IMAGES = 20;
+  const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+  const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+  const list = Array.from(files || []);
+  let rejected = 0;
+  for (const file of list) {
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type) || file.size > MAX_IMAGE_BYTES) {
+      rejected += 1;
+      continue;
+    }
+    if (state.newIncidenceModalImages.length >= MAX_IMAGES) {
+      break;
+    }
+    const bytes = await file.arrayBuffer();
+    state.newIncidenceModalImages.push({
+      name: file.name || '',
+      type: file.type,
+      bytes,
+    });
+  }
+  renderModalIncidenceImages();
+  if (rejected) {
+    els.taskNewIncidenceImageError.textContent = `Se rechazó ${rejected} archivo(s): usa PNG, JPG, GIF o WebP de hasta 10 MB.`;
+    els.taskNewIncidenceImageError.classList.remove('hidden');
+  }
+}
+
+function renderModalIncidenceImages() {
+  els.taskNewIncidenceImageStrip.textContent = '';
+  els.taskNewIncidenceDropZone.classList.toggle('has-images', state.newIncidenceModalImages.length > 0);
+  els.taskNewIncidenceDropHint.textContent = state.newIncidenceModalImages.length
+    ? `${state.newIncidenceModalImages.length}/20 imágenes seleccionadas`
+    : 'Suelta imágenes o haz clic para elegir';
+  for (const image of state.newIncidenceModalImages) {
+    const thumb = document.createElement('div');
+    thumb.className = 'thumb';
+    thumb.title = image.name || 'Imagen';
+    const preview = document.createElement('img');
+    preview.src = URL.createObjectURL(new Blob([image.bytes], { type: image.type }));
+    preview.alt = image.name || 'Vista previa de imagen';
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'thumb-remove';
+    remove.textContent = '×';
+    remove.addEventListener('click', (event) => {
+      event.stopPropagation();
+      state.newIncidenceModalImages = state.newIncidenceModalImages.filter((item) => item !== image);
+      renderModalIncidenceImages();
+    });
+    thumb.append(preview, remove);
+    els.taskNewIncidenceImageStrip.appendChild(thumb);
+  }
+}
+
 function setupTaskView() {
   if (!els.tasksBtn || !els.tasksModal) return;
 
@@ -2887,14 +3054,41 @@ function setupTaskView() {
   });
 
   els.taskToggleNewIncidenceBtn.addEventListener('click', () => {
-    const hidden = els.taskNewIncidenceForm.classList.contains('hidden');
-    if (hidden) {
-      els.taskNewIncidenceForm.classList.remove('hidden');
-      els.taskToggleNewIncidenceBtn.textContent = 'Ocultar nuevo arreglo';
-      els.taskIncidenceTitleInput.focus();
-    } else {
-      hideNewIncidenceForm();
+    openNewIncidenceModal();
+  });
+
+  els.taskNewIncidenceCloseBtn.addEventListener('click', () => closeNewIncidenceModal());
+  els.taskNewIncidenceCancelBtn.addEventListener('click', () => closeNewIncidenceModal());
+  els.taskNewIncidenceModal.addEventListener('click', (event) => {
+    if (event.target === els.taskNewIncidenceModal) closeNewIncidenceModal();
+  });
+  els.taskNewIncidenceSaveBtn.addEventListener('click', () => saveNewIncidenceFromModal());
+
+  els.taskNewIncidenceCodeTypeInput.addEventListener('change', () => {
+    updateNewIncidenceCodePreview();
+  });
+  els.taskNewIncidenceCodeInput.addEventListener('input', () => {
+    updateNewIncidenceCodePreview();
+  });
+
+  els.taskNewIncidenceDropZone.addEventListener('click', () => {
+    els.taskNewIncidenceImageInput.click();
+  });
+  els.taskNewIncidenceImageInput.addEventListener('change', async () => {
+    try {
+      await addModalIncidenceImages(els.taskNewIncidenceImageInput.files);
+    } catch (error) {
+      els.taskNewIncidenceImageError.textContent = error.message || 'No se pudieron cargar las imágenes.';
+      els.taskNewIncidenceImageError.classList.remove('hidden');
     }
+    els.taskNewIncidenceImageInput.value = '';
+  });
+
+  els.taskIncidenceCodeTypeInput.addEventListener('change', () => {
+    updateTaskIncidenceCodePreview();
+  });
+  els.taskIncidenceCodeInput.addEventListener('input', () => {
+    updateTaskIncidenceCodePreview();
   });
 
   els.taskIncidenceImageInput.addEventListener('change', async () => {
@@ -3066,12 +3260,14 @@ async function createNewTaskIncidence() {
   }
   const details = String(els.taskIncidenceDetailsInput.value || '').trim();
   const code = String(els.taskIncidenceCodeInput.value || '').trim();
+  const codeType = String(els.taskIncidenceCodeTypeInput.value || 'plain');
   const images = state.newTaskIncidenceImages;
   const result = await window.api.createTaskIncidence({
     taskId,
     title,
     details,
     code,
+    codeType,
     images: images.map((image) => ({ type: image.type, bytes: image.bytes })),
   });
   if (!result || !result.ok) {
@@ -3081,6 +3277,7 @@ async function createNewTaskIncidence() {
   els.taskIncidenceTitleInput.value = '';
   els.taskIncidenceDetailsInput.value = '';
   els.taskIncidenceCodeInput.value = '';
+  els.taskIncidenceCodeTypeInput.value = 'plain';
   state.newTaskIncidenceImages = [];
   els.taskIncidenceImageStrip.textContent = '';
   els.taskIncidenceDropHint.textContent = 'Suelta imágenes o haz clic para elegir';

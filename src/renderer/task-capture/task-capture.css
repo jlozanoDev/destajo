@@ -339,6 +339,67 @@ textarea {
   margin-bottom: 5px;
 }
 
+.code-type-select {
+  flex: 0 0 auto;
+  max-width: 170px;
+}
+
+.code-preview {
+  margin-top: 6px;
+  padding: 8px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--input-bg);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-x: auto;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.code-preview:empty {
+  display: none;
+}
+
+.code-token {
+  display: inline;
+}
+
+.code-plain { color: var(--text-dim); }
+.code-trace-path { color: #8fa8ff; font-weight: 700; }
+.code-trace-keyword { color: #ff9cab; font-weight: 700; }
+.code-php-tag { color: #a9bbff; font-weight: 700; }
+.code-php-var { color: #ff9cab; }
+.code-php-keyword { color: #8fa8ff; font-weight: 700; }
+.code-php-string { color: #83dfbe; }
+.code-php-comment { color: var(--text-subtle); font-style: italic; }
+.code-js-keyword { color: #8fa8ff; font-weight: 700; }
+.code-js-string { color: #83dfbe; }
+.code-js-comment { color: var(--text-subtle); font-style: italic; }
+.code-js-number { color: #ff9cab; }
+
+/* Tema claro para el preview de codigo. */
+[data-theme="light"] .code-preview {
+  background: var(--input-bg);
+  color: var(--text);
+}
+[data-theme="light"] .code-plain { color: var(--text-dim); }
+[data-theme="light"] .code-trace-path { color: #2e8540; font-weight: 700; }
+[data-theme="light"] .code-trace-keyword { color: #c0392b; font-weight: 700; }
+[data-theme="light"] .code-php-tag { color: #2e8540; font-weight: 700; }
+[data-theme="light"] .code-php-var { color: #c0392b; }
+[data-theme="light"] .code-php-keyword { color: #2e8540; font-weight: 700; }
+[data-theme="light"] .code-php-string { color: #1a7f4a; }
+[data-theme="light"] .code-php-comment { color: var(--text-subtle); font-style: italic; }
+[data-theme="light"] .code-js-keyword { color: #2e8540; font-weight: 700; }
+[data-theme="light"] .code-js-string { color: #1a7f4a; }
+[data-theme="light"] .code-js-comment { color: var(--text-subtle); font-style: italic; }
+[data-theme="light"] .code-js-number { color: #c0392b; }
+
 .field-error {
   margin: 4px 0 0;
   color: var(--error);

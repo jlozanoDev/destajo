@@ -990,6 +990,18 @@
                 maxlength="20000"
               />
             </div>
+            <div class="field-head">
+              <label for="taskIncidenceCodeTypeInput">Tipo de código</label>
+              <select
+                id="taskIncidenceCodeTypeInput"
+                class="code-type-select"
+              >
+                <option value="plain">Texto plano</option>
+                <option value="trace">Traza (stack trace)</option>
+                <option value="php">PHP</option>
+                <option value="js">JavaScript</option>
+              </select>
+            </div>
             <textarea
               id="taskIncidenceCodeInput"
               rows="3"
@@ -997,6 +1009,7 @@
               autocomplete="off"
               spellcheck="false"
             ></textarea>
+            <div id="taskIncidenceCodePreview" class="code-preview" aria-hidden="true"></div>
             <div class="field-head">
               <label for="taskIncidenceImageInput">Imágenes</label>
               <span class="hint">Hasta 20 · 10 MB cada una</span>
@@ -1037,6 +1050,116 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <div
+    id="taskNewIncidenceModal"
+    class="modal-overlay task-new-incidence-modal hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="taskNewIncidenceTitle"
+  >
+    <div class="modal modal-task-new-incidence">
+      <div class="task-new-incidence-header">
+        <h2 id="taskNewIncidenceTitle" class="task-new-incidence-title">Nuevo arreglo</h2>
+        <button
+          type="button"
+          id="taskNewIncidenceCloseBtn"
+          class="btn btn-ghost task-new-incidence-close"
+          title="Cerrar"
+          aria-label="Cerrar nuevo arreglo"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="task-new-incidence-parent-info">
+        <span class="task-new-incidence-parent-label">Tarea padre:</span>
+        <span id="taskNewIncidenceParentId" class="task-new-incidence-parent-id"></span>
+        <span id="taskNewIncidenceParentTitle" class="task-new-incidence-parent-title"></span>
+      </div>
+
+      <div class="task-new-incidence-form">
+        <div class="task-field task-field-wide">
+          <span class="task-field-label">Título del arreglo</span>
+          <input
+            id="taskNewIncidenceTitleInput"
+            type="text"
+            placeholder="Título del arreglo o mini-refactorización"
+            autocomplete="off"
+            maxlength="300"
+          />
+        </div>
+        <div class="task-field task-field-wide">
+          <span class="task-field-label">Detalles</span>
+          <textarea
+            id="taskNewIncidenceDetailsInput"
+            rows="3"
+            placeholder="Detalles del arreglo (opcional)"
+            autocomplete="off"
+            maxlength="20000"
+          ></textarea>
+        </div>
+        <div class="field-head">
+          <label for="taskNewIncidenceCodeTypeInput">Tipo de código</label>
+          <select
+            id="taskNewIncidenceCodeTypeInput"
+            class="code-type-select"
+          >
+            <option value="plain">Texto plano</option>
+            <option value="trace">Traza (stack trace)</option>
+            <option value="php">PHP</option>
+            <option value="js">JavaScript</option>
+          </select>
+        </div>
+        <textarea
+          id="taskNewIncidenceCodeInput"
+          rows="3"
+          placeholder="Fragmento de código o comando (opcional)"
+          autocomplete="off"
+          spellcheck="false"
+        ></textarea>
+        <div id="taskNewIncidenceCodePreview" class="code-preview" aria-hidden="true"></div>
+        <div class="field-head">
+          <label for="taskNewIncidenceImageInput">Imágenes</label>
+          <span class="hint">Hasta 20 · 10 MB cada una</span>
+        </div>
+        <div class="drop-zone" id="taskNewIncidenceDropZone">
+          <div id="taskNewIncidenceImageStrip" class="image-strip"></div>
+          <p id="taskNewIncidenceDropHint" class="drop-hint">
+            Suelta imágenes o haz clic para elegir
+          </p>
+        </div>
+        <input
+          id="taskNewIncidenceImageInput"
+          type="file"
+          accept="image/png,image/jpeg,image/gif,image/webp"
+          multiple
+          hidden
+        />
+        <p id="taskNewIncidenceImageError" class="field-error hidden"></p>
+      </div>
+
+      <div class="task-new-incidence-footer">
+        <button
+          type="button"
+          id="taskNewIncidenceCancelBtn"
+          class="btn btn-secondary"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          id="taskNewIncidenceSaveBtn"
+          class="btn btn-primary"
+        >
+          Guardar arreglo
+        </button>
+        <span id="taskNewIncidenceMessage" class="form-message" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+
 <div id="taskImageViewer" class="modal-overlay hidden">
       <div class="modal modal-image-viewer">
         <button id="imageViewerClose" class="icon-btn" type="button" title="Cerrar">✕</button>

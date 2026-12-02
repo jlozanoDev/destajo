@@ -117,6 +117,7 @@ export interface DesTajoApi {
   closeTaskCapture(): Promise<Result<never>>
 
   writeClipboard(text: string): Promise<boolean>
+  readClipboard(): Promise<string>
 
   checkForUpdates(): Promise<UpdaterCheckResult>
   onUpdaterStatus(callback: (status: UpdaterStatus) => void): () => void

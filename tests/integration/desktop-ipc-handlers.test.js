@@ -23,22 +23,30 @@ function createIpcMain() {
 }
 
 describe('desktop service IPC adapters', () => {
-  it('registers clipboard writing and returns false for invalid input or write failures', async () => {
+  it('registers clipboard reading and writing and returns false for invalid input or write failures', async () => {
     const ipcMain = createIpcMain()
     const writes = []
+    let lastRead = ''
     registerClipboardHandlers({
       ipcMain,
       clipboard: {
         writeText(text) {
           writes.push(text)
         },
+        readText() {
+          return lastRead
+        },
       },
     })
 
-    expect(ipcMain.channels()).toEqual(['clipboard:writeText'])
+    expect(ipcMain.channels()).toEqual(['clipboard:readText', 'clipboard:writeText'])
     await expect(ipcMain.invoke('clipboard:writeText', 'texto')).resolves.toBe(true)
     await expect(ipcMain.invoke('clipboard:writeText', 42)).resolves.toBe(false)
     expect(writes).toEqual(['texto'])
+    await expect(ipcMain.invoke('clipboard:readText')).resolves.toBe('')
+
+    lastRead = 'texto leído'
+    await expect(ipcMain.invoke('clipboard:readText')).resolves.toBe('texto leído')
 
     const failingIpc = createIpcMain()
     registerClipboardHandlers({
