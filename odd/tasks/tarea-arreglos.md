@@ -41,7 +41,12 @@ T4: Arreglo 4 — nueva modal independiente para "nuevo arreglo" con info de tar
   T4a: HTML del modal (index.html) — done (0d9f254)
   T4b: JS abrir/cerrar/guardar + imágenes (renderer.js) — done (0d9f254)
   T4c: CSS del modal (styles.css) — done (5d070b1)
-T5: Verificación cruzada — node --check (pasado en 6 archivos JS), typecheck y check:tasks pendientes (requieren node_modules no instalado en el worktree), prueba manual pendiente — inline — in progress
+T5: Verificación cruzada — inline — done
+  node --check: pasado en todos los JS modificados ✅
+  npm run typecheck: pasado (0 errores) ✅
+  npm run check:tasks: 8/8 passed ✅
+  check:adf/copy/renderer/search/rename/updater/updater-ui/version/settings: todos passed ✅
+  Prueba manual: pendiente (requiere ejecutar la app con npm run dev)
 
 ## Log
 
@@ -61,4 +66,8 @@ L5: Fase 2 (T2, S2) completada. Canal IPC clipboard:readText expuesto en preload
 
 L6: Fase 3 (T3, S3) completada. codeType en contrato, dominio y use-case (fd06a14). Select de tipo en ventana de captura y modal principal (001cf3f, a4e8e3d). Resaltado de sintaxis con preview en ambas ventanas (e5df99f, be80a18). Modulos: src/renderer/code-highlight.js.
 
-Pendiente: T4 (S4) nueva modal independiente para nuevo arreglo con info de tarea padre. T5 verificación cruzada.
+L7: Fase 4 (T4, S4) completada. Modal independiente #taskNewIncidenceModal con info de tarea padre, campos título/detalles/código/tipo/imágenes, preview resaltado y guardado vinculado a la tarea padre. Commits 0d9f254, 5d070b1.
+
+L8: Verificación cruzada (T5) completada. node --check pasado en todos los JS modificados. npm run typecheck: 0 errores (se arregló error preexistente TS2739 en config-use-cases.js agregando taskHotkey y taskShortcutActive, commit 54ff81c). npm run check:tasks: 8/8 passed. Todos los check:adf/copy/renderer/search/rename/updater/updater-ui/version/settings pasan.
+
+Próximo paso: prueba manual con npm run dev para verificar los 4 flujos desde la UI, y decidir si hacer push de la rama feature/tarea-arreglos y abrir un PR.
