@@ -1969,6 +1969,12 @@ input[readonly] {
   line-height: 1;
 }
 
+.btn-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
 .btn-icon .icon {
   display: block;
   line-height: 1;
