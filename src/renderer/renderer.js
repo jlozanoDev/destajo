@@ -1,3 +1,5 @@
+import { highlightCode } from './code-highlight.js';
+
 const els = {
   userInfo: document.getElementById('userInfo'),
   refreshBtn: document.getElementById('refreshBtn'),
@@ -149,6 +151,7 @@ const els = {
   taskIncidenceDetailsInput: document.getElementById('taskIncidenceDetailsInput'),
   taskIncidenceCodeInput: document.getElementById('taskIncidenceCodeInput'),
   taskIncidenceCodeTypeInput: document.getElementById('taskIncidenceCodeTypeInput'),
+  taskIncidenceCodePreview: document.getElementById('taskIncidenceCodePreview'),
   taskIncidenceImageInput: document.getElementById('taskIncidenceImageInput'),
   taskIncidenceImageStrip: document.getElementById('taskIncidenceImageStrip'),
   taskIncidenceDropZone: document.getElementById('taskIncidenceDropZone'),
@@ -2794,6 +2797,13 @@ const TASK_PRIORITY_LABELS = {
   high: 'Alta',
 };
 
+function updateTaskIncidenceCodePreview() {
+  const text = String(els.taskIncidenceCodeInput.value || '');
+  const type = String(els.taskIncidenceCodeTypeInput.value || 'plain');
+  els.taskIncidenceCodePreview.innerHTML = highlightCode(text, type);
+  els.taskIncidenceCodePreview.hidden = !text;
+}
+
 function setupTaskView() {
   if (!els.tasksBtn || !els.tasksModal) return;
 
@@ -2893,9 +2903,17 @@ function setupTaskView() {
       els.taskNewIncidenceForm.classList.remove('hidden');
       els.taskToggleNewIncidenceBtn.textContent = 'Ocultar nuevo arreglo';
       els.taskIncidenceTitleInput.focus();
+      updateTaskIncidenceCodePreview();
     } else {
       hideNewIncidenceForm();
     }
+  });
+
+  els.taskIncidenceCodeTypeInput.addEventListener('change', () => {
+    updateTaskIncidenceCodePreview();
+  });
+  els.taskIncidenceCodeInput.addEventListener('input', () => {
+    updateTaskIncidenceCodePreview();
   });
 
   els.taskIncidenceImageInput.addEventListener('change', async () => {

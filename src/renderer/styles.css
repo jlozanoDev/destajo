@@ -2279,4 +2279,43 @@ input[readonly] {
   object-fit: cover;
 }
 
+/* Vista previa con resaltado de sintaxis del fragmento de codigo de un arreglo. */
+.code-preview {
+  margin-top: 6px;
+  padding: 8px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--input-bg);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-x: auto;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.code-preview:empty {
+  display: none;
+}
+
+.code-token {
+  display: inline;
+}
+
+.code-plain { color: var(--text-dim); }
+.code-trace-path { color: #8fa8ff; font-weight: 700; }
+.code-trace-keyword { color: #ff9cab; font-weight: 700; }
+.code-php-tag { color: #a9bbff; font-weight: 700; }
+.code-php-var { color: #ff9cab; }
+.code-php-keyword { color: #8fa8ff; font-weight: 700; }
+.code-php-string { color: #83dfbe; }
+.code-php-comment { color: var(--text-subtle); font-style: italic; }
+.code-js-keyword { color: #8fa8ff; font-weight: 700; }
+.code-js-string { color: #83dfbe; }
+.code-js-comment { color: var(--text-subtle); font-style: italic; }
+.code-js-number { color: #ff9cab; }
+
 }
