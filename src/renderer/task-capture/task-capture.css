@@ -13,6 +13,7 @@
   --accent-on: #12182a;
   --error: #ff9cab;
   --input-bg: #141925;
+  --shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.6);
 }
 
 * {
@@ -66,6 +67,7 @@ body {
 }
 
 .icon-btn {
+  display: flex;
   width: 27px;
   height: 27px;
   border: 0;
@@ -74,6 +76,13 @@ body {
   color: var(--text-dim);
   cursor: pointer;
   -webkit-app-region: no-drag;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-btn i {
+  font-size: 13px;
+  line-height: 1;
 }
 
 .icon-btn:hover,
@@ -471,6 +480,140 @@ textarea {
   font-weight: 700;
 }
 
+/* Select buscable (select2-like) — mismas variables que la app principal */
+.ds-select2-wrapper {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+}
+
+.ds-select2-wrapper .ds-select-native {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  width: 0;
+  height: 0;
+  border: none;
+  padding: 0;
+  margin: 0;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ds-select2 {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--input-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  user-select: none;
+}
+
+.ds-select2:hover {
+  background: var(--surface-hover);
+}
+
+.ds-select2:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.ds-select2.open {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* Scope to .ds-select2 so it outranks the generic `input[type="text"]` rule
+   above; otherwise the field paints its own background and border inside the
+   trigger instead of letting it show through. */
+.ds-select2 .ds-select2-input {
+  flex: 1;
+  width: auto;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+  font: inherit;
+  outline: none;
+  padding: 0;
+  margin: 0;
+}
+
+.ds-select2 .ds-select2-input:focus {
+  border: none;
+  box-shadow: none;
+}
+
+.ds-select2 .ds-select2-input::placeholder {
+  color: var(--text-subtle);
+}
+
+.ds-select2-arrow {
+  flex: 0 0 auto;
+  font-size: 10px;
+  color: var(--text-dim);
+  transition: transform 0.2s ease;
+}
+
+.ds-select2.open .ds-select2-arrow {
+  transform: rotate(180deg);
+}
+
+.ds-select2-options {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 5px 5px;
+  box-shadow: var(--shadow-2);
+  z-index: 50;
+  display: none;
+}
+
+.ds-select2.open .ds-select2-options {
+  display: block;
+}
+
+.ds-select2-option {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.ds-select2-option:hover {
+  background: var(--surface-hover);
+}
+
+.ds-select2-option.selected {
+  background: var(--surface-hover);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ds-select2-options .ds-select2-option.no-results {
+  color: var(--text-subtle);
+  font-style: italic;
+  cursor: default;
+}
+
 /* Modo claro de la ventana de capturar tarea: se activa con data-theme="light" en <html>. */
 [data-theme="light"] {
   --bg: #f7faf8;
@@ -486,6 +629,7 @@ textarea {
   --accent-on: #ffffff;
   --error: #c0392b;
   --input-bg: #ffffff;
+  --shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.10);
 
   .task-picker {
     background: #eef3f0;

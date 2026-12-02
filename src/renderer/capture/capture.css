@@ -101,6 +101,11 @@ body {
   -webkit-app-region: no-drag;
 }
 
+.icon-btn i {
+  font-size: 13px;
+  line-height: 1;
+}
+
 .icon-btn:hover {
   background: var(--hover-1);
   color: var(--text);

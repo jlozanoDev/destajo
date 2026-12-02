@@ -3088,7 +3088,11 @@ function setupSelect2(wrapper) {
       div.className = 'ds-select2-option' + (option.selected ? ' selected' : '');
       div.textContent = option.text;
       div.dataset.value = option.value;
-      div.addEventListener('click', () => {
+      div.addEventListener('click', (e) => {
+        // Detener la propagación evita que el click llegue al handler de
+        // .ds-select2, que al verlo ya cerrado lo reabriría (el dropdown no
+        // se plegaba al elegir una opción).
+        e.stopPropagation();
         nativeSelect.value = option.value;
         nativeSelect.dispatchEvent(new Event('change'));
         input.value = option.text;
@@ -3108,6 +3112,7 @@ function setupSelect2(wrapper) {
   function openSelect2() {
     select2.classList.add('open');
     input.readOnly = false;
+    input.value = '';
     input.focus();
     renderOptions();
   }
@@ -3538,6 +3543,7 @@ function closeTaskModal() {
   closeTaskDetail();
   state.taskSelectedId = null;
   state.taskDeleteArmed = false;
+  setTaskDeleteButton(false);
   state.newTaskIncidenceImages = [];
   state.currentIncidenceForImage = null;
   closeImageViewer();
@@ -3728,7 +3734,7 @@ async function deleteSelectedTask() {
   if (!taskId) return;
   if (!state.taskDeleteArmed) {
     state.taskDeleteArmed = true;
-    els.taskDeleteBtn.textContent = 'Confirmar eliminacion';
+    setTaskDeleteButton(true);
     setTaskMessage(
       'Se borran tambien los arreglos. Pulsa otra vez para confirmar.',
       'detail'
@@ -3738,7 +3744,7 @@ async function deleteSelectedTask() {
   const result = await window.api.deleteTask(taskId);
   state.taskDeleteArmed = false;
   if (!result || !result.ok) {
-    els.taskDeleteBtn.textContent = 'Eliminar tarea';
+    setTaskDeleteButton(false);
     setTaskMessage('No se pudo eliminar la tarea.', 'detail');
     return;
   }
@@ -3990,6 +3996,19 @@ async function loadTasks() {
   }
 }
 
+// Los botones de accion del detalle de tarea son solo icono: el texto nunca
+// debe sustituir al icono, solo la etiqueta accesible y el tooltip.
+function setIconButton(button, iconClass, label) {
+  if (!button) return;
+  button.textContent = '';
+  const icon = document.createElement('i');
+  icon.className = 'fa-solid ' + iconClass;
+  icon.setAttribute('aria-hidden', 'true');
+  button.appendChild(icon);
+  button.title = label;
+  button.setAttribute('aria-label', label);
+}
+
 function fillTaskDetail(task) {
   els.taskDetailTitle.textContent = task.title || '';
   els.taskDetailBadges.textContent = '';
@@ -4029,13 +4048,22 @@ function fillTaskDetail(task) {
   els.taskAssigneeInput.value = task.assignee || '';
   els.taskLabelsInput.value = (task.labels || []).join(', ');
   els.taskNotesInput.value = task.notes || '';
-  els.taskArchiveBtn.textContent =
-    task.state === 'archived' ? 'Restaurar' : 'Archivar';
-  els.taskDeleteBtn.textContent = state.taskDeleteArmed
-    ? 'Confirmar eliminacion'
-    : 'Eliminar tarea';
+  const archived = task.state === 'archived';
+  setIconButton(
+    els.taskArchiveBtn,
+    archived ? 'fa-rotate-left' : 'fa-archive',
+    archived ? 'Restaurar' : 'Archivar'
+  );
+  setTaskDeleteButton(state.taskDeleteArmed);
 }
 
+// El boton de eliminar pasa por un estado armado: el icono se mantiene y el
+// color lo distingue para que el segundo clic sea consciente.
+function setTaskDeleteButton(armed) {
+  const label = armed ? 'Confirmar eliminacion' : 'Eliminar tarea';
+  setIconButton(els.taskDeleteBtn, 'fa-trash-can', label);
+  els.taskDeleteBtn.classList.toggle('btn-armed', armed);
+}
 async function selectTask(taskId) {
   const task = state.tasks.find((item) => item.id === taskId);
   if (!task) {

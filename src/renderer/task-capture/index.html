@@ -4,10 +4,11 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:;"
+      content="default-src 'self'; script-src 'self'; style-src 'self' https://cdnjs.cloudflare.com; img-src 'self' data: blob:; font-src https://cdnjs.cloudflare.com;"
     />
     <title>Capturar tarea</title>
     <link rel="stylesheet" href="task-capture.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   </head>
   <body>
     <header class="capture-header">
@@ -15,7 +16,9 @@
         <span class="eyebrow">DESARROLLO</span>
         <span class="capture-title">Apuntar tarea</span>
       </div>
-      <button id="closeBtn" class="icon-btn" type="button" title="Cerrar ventana">✕</button>
+      <button id="closeBtn" class="icon-btn" type="button" title="Cerrar ventana" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
     </header>
 
     <main class="capture-body">
@@ -57,16 +60,18 @@
         <div class="field">
           <div class="field-head">
             <label for="codeInput">Código</label>
-            <select id="codeTypeInput" class="ds-select-native ds-code-type-select">
-              <option value="plain">Texto plano</option>
-              <option value="trace">Traza (stack trace)</option>
-              <option value="php">PHP</option>
-              <option value="js">JavaScript</option>
-            </select>
-            <div class="ds-select2" tabindex="0">
-              <input type="text" class="ds-select2-input" readonly placeholder="Seleccionar tipo" />
-              <div class="ds-select2-arrow">▾</div>
-              <div class="ds-select2-options" role="listbox"></div>
+            <div class="ds-select2-wrapper">
+              <select id="codeTypeInput" class="ds-select-native">
+                <option value="plain">Texto plano</option>
+                <option value="trace">Traza (stack trace)</option>
+                <option value="php">PHP</option>
+                <option value="js">JavaScript</option>
+              </select>
+              <div class="ds-select2" tabindex="0">
+                <input type="text" class="ds-select2-input" readonly placeholder="Seleccionar tipo" />
+                <div class="ds-select2-arrow">▾</div>
+                <div class="ds-select2-options" role="listbox"></div>
+              </div>
             </div>
           </div>
           <textarea id="codeInput" rows="3" placeholder="Fragmento de código o comando relacionado"></textarea>
