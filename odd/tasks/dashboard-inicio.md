@@ -22,6 +22,9 @@ T5: Panel de bugs pendientes + crear (abre modal existente) — inline [done] (r
 T6: Panel de tareas con arreglos pendientes (abre modal existente) — inline [done] (renderDashboardTasks + openTaskModal)
 T7: Pruebas unitarias/funcionales del dashboard — inline [done] (test:unit 183/183, test:integration 77/77)
 T8: Build (`npm run build`) y typecheck (`npm run typecheck`) — inline [done] (ambos pasan)
+T9: Ventana maximizada al 100% al arrancar — inline [done] (maximized: ya estaba en main/index.js)
+T10: Select2 buscable (tipo select2) en todos los 5 selects del proyecto — inline [done] (taskPrioritySelect, taskIncidenceCodeTypeInput, taskNewIncidenceCodeTypeInput, taskSelect, codeTypeInput)
+T11: Botón "Nueva tarea" en el panel de tareas del dashboard — inline [done] (abre openTaskModal)
 
 ## Log
 
@@ -42,6 +45,15 @@ L3: [02-Dec-2026] Implementación inicial (T3-T6):
 L4: [02-Dec-2026] Commit d709f22 en feature/dashboard-inicio: "feat(ui): redisenar pagina de inicio como dashboard" (4 archivos, +484/-28).
 
 L5: [02-Dec-2026] Corrección crítica: showNotConfigured() referenciaba els.emptyState y els.cards (eliminados en el rediseño), lo que lanzaba error de JS y rompía toda la app. Se reescribió showNotConfigured() para usar els.mentionsEmpty y els.mentionsList, y se agregó renderDashboard() tras showNotConfigured() en init() para que los paneles de bugs y tareas se rendericen incluso sin configuración de Jira. Commit 3006998: "fix(ui): corregir render del dashboard sin configuracion de Jira".
+
+L6: [02-Dec-2026] Ajuste de márgenes del dashboard: gap entre columnas 32px, gap entre tareas/bugs 32px, padding interno de paneles 16px, gap entre items 16px. Commit 0300feb: "style(ui): aumentar separacion interna y entre paneles del dashboard".
+
+L7: [02-Dec-2026] Select2 buscable en todos los selects + botón Nueva tarea:
+- src/renderer/index.html: envuelve los 3 selects en .ds-select2-wrapper con .ds-select2 (input readonly + flecha + desplegable de opciones), agrega botón "Nueva tarea" al header del panel de tareas.
+- src/renderer/task-capture/index.html: envuelve taskSelect y codeTypeInput en .ds-select2-wrapper.
+- src/renderer/styles.css: .ds-select2 con estilo de botón primario (fondo verde var(--primary)), .ds-select2-options desplegable, .ds-select2-option con hover/selected, soporte tema claro/oscuro.
+- src/renderer/renderer.js: setupSelect2(wrapper) para wiring de abrir/cerrar/filtrar/seleccionar, ensureSelect2GlobalListener() para cerrar al hacer clic fuera, llamado en init() para todos los .ds-select2-wrapper.
+- Commit 0a54ea1: "feat(ui): select2 buscable en todos los selects y boton Nueva tarea".
 
 Tarea T8 completada: typecheck, test:unit, test:integration y npm run build pasan. Rama subida a origin/feature/dashboard-inicio.
 
