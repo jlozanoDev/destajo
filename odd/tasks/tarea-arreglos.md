@@ -37,8 +37,11 @@ T3: Arreglo 3 — selector de tipo de código con resaltado de sintaxis (texto p
   T3b: UI ventana de captura (select + logica + CSS) — done (001cf3f)
   T3c: UI modal de tarea principal (select + logica) — done (a4e8e3d)
   T3d: resaltado de sintaxis aplicado — done (e5df99f, be80a18)
-T4: Arreglo 4 — nueva modal independiente para "nuevo arreglo" con info de tarea padre (S4) — inline — pending
-T5: Verificación cruzada — node --check, typecheck, check:tasks, prueba manual de los 4 arreglos — inline — pending
+T4: Arreglo 4 — nueva modal independiente para "nuevo arreglo" con info de tarea padre (S4) — inline — done
+  T4a: HTML del modal (index.html) — done (0d9f254)
+  T4b: JS abrir/cerrar/guardar + imágenes (renderer.js) — done (0d9f254)
+  T4c: CSS del modal (styles.css) — done (5d070b1)
+T5: Verificación cruzada — node --check (pasado en 6 archivos JS), typecheck y check:tasks pendientes (requieren node_modules no instalado en el worktree), prueba manual pendiente — inline — in progress
 
 ## Log
 
