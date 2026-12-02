@@ -356,10 +356,17 @@
                 <p class="about-desc">
                   Aplicacion de escritorio construida en Electron. Gestion local, sin telemetria y respetando tu privacidad.
                 </p>
-                <label class="copy-option">
+                <div class="theme-switch">
+                  <span class="theme-switch-title">Modo claro</span>
                   <input id="themeToggle" type="checkbox" />
-                  <span>Modo claro</span>
-                </label>
+                  <span class="theme-switch-label on">ON</span>
+                  <label class="theme-toggle" for="themeToggle">
+                    <span class="theme-toggle-track">
+                      <span class="theme-toggle-thumb"></span>
+                    </span>
+                  </label>
+                  <span class="theme-switch-label off">OFF</span>
+                </div>
               </div>
             </section>
 
