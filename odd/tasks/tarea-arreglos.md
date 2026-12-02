@@ -46,7 +46,7 @@ T5: Verificación cruzada — inline — done
   npm run typecheck: pasado (0 errores) ✅
   npm run check:tasks: 8/8 passed ✅
   check:adf/copy/renderer/search/rename/updater/updater-ui/version/settings: todos passed ✅
-  npm run test: 258/260 passed ✅ (2 fallos preexistentes en tests de config: esperan DEFAULT_BUG_HOTKEY='Control+Alt+J' pero el código tiene 'Control+Alt+B'; no tocados por esta feature)
+  npm run test: 260/260 passed ✅ (los 2 fallos preexistentes de DEFAULT_BUG_HOTKEY se arreglaron cambiando 'Control+Alt+B' a 'Control+Alt+J', commit 6dcce2b)
   Prueba manual: pendiente (requiere ejecutar la app con npm run dev)
 
 ## Log
