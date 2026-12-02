@@ -511,7 +511,7 @@ function updateFilterCounts() {
     tab.classList.toggle('active', tab.dataset.filter === state.filter);
   });
 
-  els.markAllReadBtn.disabled = counts.unread === 0;
+  if (els.markAllReadBtn) els.markAllReadBtn.disabled = counts.unread === 0;
 }
 
 function renderDashboard() {
@@ -1136,11 +1136,13 @@ document.querySelectorAll('.filter-tab').forEach((tab) => {
   });
 });
 
-els.markAllReadBtn.addEventListener('click', () => {
-  state.notifications.forEach((item) => state.readIds.add(item.id));
-  persistReadIds();
-  renderDashboard();
-});
+if (els.markAllReadBtn) {
+  els.markAllReadBtn.addEventListener('click', () => {
+    state.notifications.forEach((item) => state.readIds.add(item.id));
+    persistReadIds();
+    renderDashboard();
+  });
+}
 
 els.settingsBtn.addEventListener('click', openModal);
 els.cancelBtn.addEventListener('click', closeModal);
