@@ -20,6 +20,7 @@ const els = {
   tasksEmpty: document.getElementById('tasksEmpty'),
   bugsEmpty: document.getElementById('bugsEmpty'),
   dashboardCreateBugBtn: document.getElementById('dashboardCreateBugBtn'),
+  dashboardCreateTaskBtn: document.getElementById('dashboardCreateTaskBtn'),
 
   modal: document.getElementById('modal'),
   configForm: document.getElementById('configForm'),
@@ -2888,6 +2889,9 @@ els.bugsModal.addEventListener('click', (event) => {
   if (event.target === els.bugsModal) closeBugsModal();
 });
 els.dashboardCreateBugBtn.addEventListener('click', openBugsModal);
+els.dashboardCreateTaskBtn.addEventListener('click', () => {
+  openTaskModal();
+});
 
 els.mentionsList.parentElement.addEventListener('click', (event) => {
   const tab = event.target.closest('.filter-tab[data-mention-filter]');
@@ -3066,6 +3070,99 @@ function applyTheme(theme) {
   }
 }
 
+function setupSelect2(wrapper) {
+  const nativeSelect = wrapper.querySelector('.ds-select-native');
+  const select2 = wrapper.querySelector('.ds-select2');
+  const input = wrapper.querySelector('.ds-select2-input');
+  const options = wrapper.querySelector('.ds-select2-options');
+  if (!nativeSelect || !select2 || !input || !options) return;
+
+  function renderOptions() {
+    options.textContent = '';
+    const filter = input.value.toLowerCase();
+    let hasVisible = false;
+    for (const option of nativeSelect.options) {
+      const text = option.text.toLowerCase();
+      if (filter && !text.includes(filter)) continue;
+      const div = document.createElement('div');
+      div.className = 'ds-select2-option' + (option.selected ? ' selected' : '');
+      div.textContent = option.text;
+      div.dataset.value = option.value;
+      div.addEventListener('click', () => {
+        nativeSelect.value = option.value;
+        nativeSelect.dispatchEvent(new Event('change'));
+        input.value = option.text;
+        closeSelect2();
+      });
+      options.appendChild(div);
+      hasVisible = true;
+    }
+    if (!hasVisible) {
+      const div = document.createElement('div');
+      div.className = 'ds-select2-option no-results';
+      div.textContent = 'Sin resultados';
+      options.appendChild(div);
+    }
+  }
+
+  function openSelect2() {
+    select2.classList.add('open');
+    input.readOnly = false;
+    input.focus();
+    renderOptions();
+  }
+
+  function closeSelect2() {
+    select2.classList.remove('open');
+    input.readOnly = true;
+  }
+
+  select2.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (select2.classList.contains('open')) closeSelect2(); else openSelect2();
+  });
+
+  input.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!select2.classList.contains('open')) openSelect2();
+  });
+
+  input.addEventListener('input', () => {
+    renderOptions();
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeSelect2();
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const active = options.querySelector('.ds-select2-option:hover, .ds-select2-option.selected');
+      if (active) active.click();
+    }
+  });
+
+  nativeSelect.addEventListener('change', () => {
+    input.value = nativeSelect.options[nativeSelect.selectedIndex]?.text || '';
+    renderOptions();
+  });
+
+  input.value = nativeSelect.options[nativeSelect.selectedIndex]?.text || '';
+}
+
+let select2GlobalListenerAdded = false;
+
+function ensureSelect2GlobalListener() {
+  if (select2GlobalListenerAdded) return;
+  select2GlobalListenerAdded = true;
+  document.addEventListener('click', (e) => {
+    document.querySelectorAll('.ds-select2.open').forEach((el) => {
+      if (!el.contains(e.target)) el.classList.remove('open');
+    });
+    document.querySelectorAll('.ds-select2-input').forEach((el) => {
+      el.readOnly = true;
+    });
+  });
+}
+
 async function init() {
   setupTaskView();
   if (window.api && typeof window.api.onUpdaterStatus === 'function') {
@@ -3082,6 +3179,8 @@ async function init() {
   applyTheme((config && config.theme) || 'light');
   loadBugs();
   loadTasks();
+  ensureSelect2GlobalListener();
+  document.querySelectorAll('.ds-select2-wrapper').forEach(setupSelect2);
   if (!config || !config.baseUrl || !config.apiToken) {
     showNotConfigured();
     openModal();

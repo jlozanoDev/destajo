@@ -2705,42 +2705,133 @@ input[readonly] {
   /* Los tokens CSS ya cubren el tema claro via variables globales */
 }
 
-/* Estilo select2 para todos los selects del dashboard */
-.ds-select {
+/* Select buscable (select2-like) con estilo de botón primario */
+.ds-select2-wrapper {
+  position: relative;
+  display: inline-block;
   width: 100%;
-  padding: 8px 32px 8px 10px;
+}
+
+.ds-select2 {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
   font-size: 13px;
+  font-weight: 600;
   font-family: inherit;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  appearance: none;
+  color: var(--on-primary);
+  background: var(--primary);
+  border: 1px solid var(--primary);
+  border-radius: 3px;
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236ee787' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  background-size: 16px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  user-select: none;
 }
 
-.ds-select:hover {
-  border-color: var(--border-strong);
+.ds-select2:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
 }
 
-.ds-select:focus {
+.ds-select2:focus {
   outline: none;
-  border-color: var(--primary);
   box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus-ring);
 }
 
-.ds-select option {
-  background: var(--surface);
-  color: var(--text);
-  padding: 8px 10px;
+.ds-select2.open {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
-[data-theme="light"] .ds-select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%232e8540' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+.ds-select2-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--on-primary);
+  font: inherit;
+  outline: none;
+  padding: 0;
+  margin: 0;
+}
+
+.ds-select2-input::placeholder {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.ds-select2-arrow {
+  flex: 0 0 auto;
+  font-size: 10px;
+  color: var(--on-primary);
+  transition: transform 0.2s ease;
+}
+
+.ds-select2.open .ds-select2-arrow {
+  transform: rotate(180deg);
+}
+
+.ds-select2-options {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 3px 3px;
+  box-shadow: var(--shadow-2);
+  z-index: 50;
+  display: none;
+}
+
+.ds-select2.open .ds-select2-options {
+  display: block;
+}
+
+.ds-select2-option {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.ds-select2-option:hover {
+  background: var(--bg-hover);
+}
+
+.ds-select2-option.selected {
+  background: var(--primary-bg);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.ds-select2-options .ds-select2-option.no-results {
+  color: var(--text-subtle);
+  font-style: italic;
+  cursor: default;
+}
+
+[data-theme="light"] .ds-select2 {
+  background: var(--primary-light);
+  border-color: var(--primary-light);
+  color: var(--on-primary-light);
+}
+
+[data-theme="light"] .ds-select2:hover {
+  background: var(--primary-light-hover);
+  border-color: var(--primary-light-hover);
+}
+
+[data-theme="light"] .ds-select2-input::placeholder {
+  color: rgba(18, 35, 27, 0.8);
+}
+
+[data-theme="light"] .ds-select2-option.selected {
+  background: var(--blue-bg);
+  color: var(--blue-text);
 }
 

@@ -122,6 +122,13 @@
           <section id="panel-tasks" class="dashboard-panel">
             <header class="dashboard-panel-header">
               <h2>Tareas con arreglos pendientes</h2>
+              <button
+                type="button"
+                id="dashboardCreateTaskBtn"
+                class="btn btn-primary btn-sm"
+              >
+                Nueva tarea
+              </button>
             </header>
             <div id="tasksEmpty" class="empty-state hidden">
               <p>Sin tareas activas con arreglos pendientes.</p>
@@ -948,7 +955,18 @@
             </label>
             <label class="task-field">
               <span class="task-field-label">Prioridad</span>
-              <select id="taskPrioritySelect" class="ds-select">
+              <div class="ds-select2-wrapper">
+                <select id="taskPrioritySelect" class="ds-select-native">
+                  <option value="low">Baja</option>
+                  <option value="medium">Media</option>
+                  <option value="high">Alta</option>
+                </select>
+                <div class="ds-select2" tabindex="0">
+                  <input type="text" class="ds-select2-input" readonly placeholder="Seleccionar prioridad" />
+                  <div class="ds-select2-arrow">▾</div>
+                  <div class="ds-select2-options" role="listbox"></div>
+                </div>
+              </div>
                 <option value="low">Baja</option>
                 <option value="medium">Media</option>
                 <option value="high">Alta</option>
@@ -1034,10 +1052,22 @@
             </div>
             <div class="field-head">
               <label for="taskIncidenceCodeTypeInput">Tipo de código</label>
-              <select
-                id="taskIncidenceCodeTypeInput"
-                class="ds-select code-type-select"
-              >
+              <div class="ds-select2-wrapper">
+                <select
+                  id="taskIncidenceCodeTypeInput"
+                  class="ds-select-native"
+                >
+                  <option value="plain">Texto plano</option>
+                  <option value="trace">Traza (stack trace)</option>
+                  <option value="php">PHP</option>
+                  <option value="js">JavaScript</option>
+                </select>
+                <div class="ds-select2" tabindex="0">
+                  <input type="text" class="ds-select2-input" readonly placeholder="Seleccionar tipo" />
+                  <div class="ds-select2-arrow">▾</div>
+                  <div class="ds-select2-options" role="listbox"></div>
+                </div>
+              </div>
                 <option value="plain">Texto plano</option>
                 <option value="trace">Traza (stack trace)</option>
                 <option value="php">PHP</option>
@@ -1144,10 +1174,22 @@
         </div>
         <div class="field-head">
           <label for="taskNewIncidenceCodeTypeInput">Tipo de código</label>
-          <select
-            id="taskNewIncidenceCodeTypeInput"
-            class="ds-select code-type-select"
-          >
+          <div class="ds-select2-wrapper">
+            <select
+              id="taskNewIncidenceCodeTypeInput"
+              class="ds-select-native"
+            >
+              <option value="plain">Texto plano</option>
+              <option value="trace">Traza (stack trace)</option>
+              <option value="php">PHP</option>
+              <option value="js">JavaScript</option>
+            </select>
+            <div class="ds-select2" tabindex="0">
+              <input type="text" class="ds-select2-input" readonly placeholder="Seleccionar tipo" />
+              <div class="ds-select2-arrow">▾</div>
+              <div class="ds-select2-options" role="listbox"></div>
+            </div>
+          </div>
             <option value="plain">Texto plano</option>
             <option value="trace">Traza (stack trace)</option>
             <option value="php">PHP</option>

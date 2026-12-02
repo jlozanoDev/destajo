@@ -21,9 +21,16 @@
     <main class="capture-body">
       <section class="task-picker">
         <label for="taskSelect">Tarea vinculada</label>
-        <select id="taskSelect" class="ds-select">
+      <div class="ds-select2-wrapper">
+        <select id="taskSelect" class="ds-select-native">
           <option value="">Cargando tareas…</option>
         </select>
+        <div class="ds-select2" tabindex="0">
+          <input type="text" class="ds-select2-input" readonly placeholder="Seleccionar tarea" />
+          <div class="ds-select2-arrow">▾</div>
+          <div class="ds-select2-options" role="listbox"></div>
+        </div>
+      </div>
         <div id="newTaskPanel" class="new-task-panel hidden">
           <input id="newTaskTitle" type="text" maxlength="300" placeholder="Título de la tarea" autocomplete="off" />
           <button id="createTaskBtn" class="secondary-btn" type="button">Crear tarea</button>
@@ -50,12 +57,17 @@
         <div class="field">
           <div class="field-head">
             <label for="codeInput">Código</label>
-            <select id="codeTypeInput" class="ds-select code-type-select">
+            <select id="codeTypeInput" class="ds-select-native ds-code-type-select">
               <option value="plain">Texto plano</option>
               <option value="trace">Traza (stack trace)</option>
               <option value="php">PHP</option>
               <option value="js">JavaScript</option>
             </select>
+            <div class="ds-select2" tabindex="0">
+              <input type="text" class="ds-select2-input" readonly placeholder="Seleccionar tipo" />
+              <div class="ds-select2-arrow">▾</div>
+              <div class="ds-select2-options" role="listbox"></div>
+            </div>
           </div>
           <textarea id="codeInput" rows="3" placeholder="Fragmento de código o comando relacionado"></textarea>
           <div id="codePreview" class="code-preview" aria-hidden="true"></div>
