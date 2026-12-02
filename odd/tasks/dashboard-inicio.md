@@ -15,7 +15,7 @@ S3. "tareas con arreglos pendientes" — Columna 2, fila superior: panel de tare
 ## Tasks
 
 T1: Explorar estado actual de index.html, renderer.js y los modales de bugs/tareas — inline [done]
-T2: Crear worktree y rama feature/dashboard-inicio — inline [done] [commit 431c375, rama creada]
+T2: Crear worktree y rama feature/dashboard-inicio — inline [done] [commit 431c375 base, rama creada; d709f22 dashboard implementado]
 T3: Diseño/layout del dashboard (2 columnas) en index.html + styles.css — inline [done]
 T4: Conectar panel de menciones de Jira con datos existentes — inline [done] (renderMentions en renderer.js)
 T5: Panel de bugs pendientes + crear (abre modal existente) — inline [done] (renderDashboardBugs + openBugsModal)
@@ -39,5 +39,9 @@ L3: [02-Dec-2026] Implementación completada (T3-T6):
 - src/renderer/renderer.js: state.mentionFilter; renderDashboard(), renderMentions(), renderDashboardTasks(), renderDashboardBugs(); renderCards() redirigido a renderDashboard(); event listeners de tabs de menciones y botón crear bug (abre openBugsModal).
 - Se mantienen los modales existentes de bugs y tareas para detalle al clic.
 - node_modules instalado en el worktree para pruebas (no se commitea).
+
+L4: [02-Dec-2026] Commit d709f22 en feature/dashboard-inicio: "feat(ui): redisenar pagina de inicio como dashboard" (4 archivos, +484/-28).
+
+Tarea T8 pendiente: `npm run build` no ejecutado aún (pendiente de decisión del usuario para publicar).
 
 Decisiones confirmadas, sin preguntas abiertas pendientes.
