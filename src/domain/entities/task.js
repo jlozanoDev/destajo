@@ -24,7 +24,8 @@ const MAX_TASK_INCIDENCE_LINKS = 10;
 const MAX_TASK_INCIDENCE_CODE = 50000;
 const TASK_ID_PATTERN = /^t-\d{14}-[0-9a-f]{4}$/;
 const TASK_INCIDENCE_ID_PATTERN = /^i-\d{14}-[0-9a-f]{4}$/;
-const TASK_INCIDENCE_IMAGE_PATTERN = /^img-\d+\.(png|jpg|gif|webp)$/;
+const TASK_INCIDENCE_IMAGE_PATTERN = /^img-\d+\.(png|jpg|gif|webp)$/
+const TASK_INCIDENCE_CODE_TYPES = /** @type {TaskIncidenceCodeType[]} */ (['plain', 'trace', 'php', 'js']);
 
 /**
  * Builds a new identifier for a task.
@@ -122,6 +123,9 @@ function normalizeTaskIncidence(raw, trustedId) {
     done: Boolean(incidence.done),
     links: normalizeBugLinks(incidence.links),
     code: String(incidence.code || '').slice(0, MAX_TASK_INCIDENCE_CODE),
+    codeType: TASK_INCIDENCE_CODE_TYPES.includes(incidence.codeType)
+      ? incidence.codeType
+      : 'plain',
     images: Array.isArray(incidence.images)
       ? incidence.images.filter(
           (/** @type {unknown} */ name) =>
@@ -163,6 +167,7 @@ module.exports = {
   MAX_TASK_INCIDENCE_DETAILS,
   MAX_TASK_INCIDENCE_LINKS,
   MAX_TASK_INCIDENCE_CODE,
+  TASK_INCIDENCE_CODE_TYPES,
   newTaskId,
   newTaskIncidenceId,
   normalizeTask,

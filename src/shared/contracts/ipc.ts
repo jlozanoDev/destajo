@@ -148,6 +148,8 @@ export interface CopyIssueResult {
 export type BugState = 'new' | 'created' | 'archived'
 export type BugLinkKind = 'slack' | 'jira' | 'web' | 'otro'
 
+export type TaskIncidenceCodeType = 'plain' | 'trace' | 'php' | 'js'
+
 export interface BugLink {
   url: string
   kind: BugLinkKind
@@ -220,6 +222,7 @@ export interface TaskIncidence {
   title: string
   details: string
   code?: string
+  codeType?: TaskIncidenceCodeType
   done: boolean
   links: BugLink[]
   images: string[]
@@ -247,6 +250,7 @@ export interface TaskIncidenceCreateRequest {
   title: string
   details?: string
   code?: string
+  codeType?: TaskIncidenceCodeType
   links?: Array<BugLink | string>
   images?: BugImageInput[]
 }
@@ -255,6 +259,7 @@ export interface TaskIncidenceChanges {
   title?: string
   details?: string
   code?: string
+  codeType?: TaskIncidenceCodeType
   links?: Array<BugLink | string>
   done?: boolean
 }
