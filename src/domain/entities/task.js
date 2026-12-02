@@ -13,6 +13,7 @@ const { classifyLink, normalizeBugLinks } = require('./bug');
  * @typedef {import('../../shared/contracts/ipc').TaskChanges} TaskChanges
  * @typedef {import('../../shared/contracts/ipc').TaskIncidenceCreateRequest} TaskIncidenceCreateRequest
  * @typedef {import('../../shared/contracts/ipc').TaskIncidenceChanges} TaskIncidenceChanges
+ * @typedef {import('../../shared/contracts/ipc').TaskIncidenceCodeType} TaskIncidenceCodeType
  */
 
 const TASK_STATES = /** @type {TaskState[]} */ (['active', 'archived']);

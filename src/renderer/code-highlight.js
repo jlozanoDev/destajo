@@ -122,4 +122,4 @@ function highlightCode(text, type) {
   }
 }
 
-export { highlightCode, escapeHtml };
+module.exports = { highlightCode, escapeHtml };

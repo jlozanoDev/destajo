@@ -1,4 +1,4 @@
-import { highlightCode } from './code-highlight.js';
+const { highlightCode } = require('./code-highlight.js');
 
 const els = {
   userInfo: document.getElementById('userInfo'),
