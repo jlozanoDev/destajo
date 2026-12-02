@@ -1,8 +1,8 @@
 # desTajo — Rediseño página de inicio: Dashboard
 
 Objetivo: rediseñar la página de inicio como dashboard con dos columnas: columna 1 = menciones de Jira (alto completo); columna 2 = fila con tareas (arriba) y bugs (abajo).
-Rama: `feature/dashboard-inicio` (worktree: `../destajo-worktrees/dashboard-inicio`)
-Base: `main` limpio; cambios sin commitear en `main` (`index.html`, `styles.css`) se dejan en `main`, no se llevan al worktree.
+Rama: `feature/dashboard-inicio` (directorio principal, rama checkout desde `origin/feature/dashboard-inicio`)
+Base: `main` limpio
 Estrategia de entrega: `ask-on-risk`
 Runner de pruebas: `npm run test:unit` y `npm test`
 
@@ -15,13 +15,13 @@ S3. "tareas con arreglos pendientes" — Columna 2, fila superior: panel de tare
 ## Tasks
 
 T1: Explorar estado actual de index.html, renderer.js y los modales de bugs/tareas — inline [done]
-T2: Crear worktree y rama feature/dashboard-inicio — inline [done] [commit 431c375 base, rama creada; d709f22 dashboard implementado]
+T2: Crear rama feature/dashboard-inicio — inline [done] [commit 431c375 base, rama creada]
 T3: Diseño/layout del dashboard (2 columnas) en index.html + styles.css — inline [done]
 T4: Conectar panel de menciones de Jira con datos existentes — inline [done] (renderMentions en renderer.js)
 T5: Panel de bugs pendientes + crear (abre modal existente) — inline [done] (renderDashboardBugs + openBugsModal)
 T6: Panel de tareas con arreglos pendientes (abre modal existente) — inline [done] (renderDashboardTasks + openTaskModal)
-T7: Pruebas unitarias/funcionales del dashboard — inline [partial] (test:integration 77/77 OK; test:unit 2 fallos preexistentes en config-use-cases hotkeys, no relacionados)
-T8: Build (`npm run build`) y typecheck (`npm run typecheck`) — inline [pending] (typecheck tiene error preexistente en config-use-cases.js no relacionado; build no ejecutado aún)
+T7: Pruebas unitarias/funcionales del dashboard — inline [done] (test:unit 183/183, test:integration 77/77)
+T8: Build (`npm run build`) y typecheck (`npm run typecheck`) — inline [done] (ambos pasan)
 
 ## Log
 
@@ -33,15 +33,16 @@ L2: [02-Dec-2026] Decisiones del usuario:
 - Menciones de Jira: pestañas con todas (no solo no leídas).
 - "Crear bug" abre el modal de captura existente.
 
-L3: [02-Dec-2026] Implementación completada (T3-T6):
+L3: [02-Dec-2026] Implementación inicial (T3-T6):
 - src/renderer/index.html: se reemplaza #cards por #dashboard con 2 columnas (col1=menciones, col2=tareas arriba + bugs abajo), tabs Todas/No leidas/Leidas, botón "Crear incidencia".
 - src/renderer/styles.css: reglas .dashboard, .dashboard-panel, .dashboard-panel-header, .dashboard-col-1/2, .mentions-list, .dashboard-tasks, .dashboard-bugs, .btn-sm.
 - src/renderer/renderer.js: state.mentionFilter; renderDashboard(), renderMentions(), renderDashboardTasks(), renderDashboardBugs(); renderCards() redirigido a renderDashboard(); event listeners de tabs de menciones y botón crear bug (abre openBugsModal).
 - Se mantienen los modales existentes de bugs y tareas para detalle al clic.
-- node_modules instalado en el worktree para pruebas (no se commitea).
 
 L4: [02-Dec-2026] Commit d709f22 en feature/dashboard-inicio: "feat(ui): redisenar pagina de inicio como dashboard" (4 archivos, +484/-28).
 
-Tarea T8 pendiente: `npm run build` no ejecutado aún (pendiente de decisión del usuario para publicar).
+L5: [02-Dec-2026] Corrección crítica: showNotConfigured() referenciaba els.emptyState y els.cards (eliminados en el rediseño), lo que lanzaba error de JS y rompía toda la app. Se reescribió showNotConfigured() para usar els.mentionsEmpty y els.mentionsList, y se agregó renderDashboard() tras showNotConfigured() en init() para que los paneles de bugs y tareas se rendericen incluso sin configuración de Jira. Commit 3006998: "fix(ui): corregir render del dashboard sin configuracion de Jira".
+
+Tarea T8 completada: typecheck, test:unit, test:integration y npm run build pasan. Rama subida a origin/feature/dashboard-inicio.
 
 Decisiones confirmadas, sin preguntas abiertas pendientes.
