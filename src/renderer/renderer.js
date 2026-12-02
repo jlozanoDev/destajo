@@ -235,7 +235,7 @@ const state = {
   audioContext: null,
   readIds: loadReadIds(),
   filter: 'all',
-  mentionFilter: 'all',
+  mentionFilter: 'unread',
   copyData: null,
   selectedSections: new Set(),
   selectedComments: new Set(),
