@@ -1116,11 +1116,11 @@ function restoreCopyModalAfterGitSetup(savedConfig) {
 }
 
 function showNotConfigured() {
-  els.emptyState.classList.remove('hidden');
-  els.emptyState.querySelector('h2').textContent = 'Configura tu cuenta de Jira';
-  els.emptyState.querySelector('p').textContent =
+  els.mentionsEmpty.classList.remove('hidden');
+  els.mentionsEmpty.querySelector('h2').textContent = 'Configura tu cuenta de Jira';
+  els.mentionsEmpty.querySelector('p').textContent =
     'Pulsa en "Configuracion" e introduce la URL de tu Jira, tu email y tu API token para empezar a ver tus notificaciones.';
-  els.cards.innerHTML = '';
+  els.mentionsList.innerHTML = '';
   els.userInfo.textContent = 'Sin conectar';
   els.refreshBtn.disabled = true;
   els.searchBtn.disabled = true;
@@ -3083,6 +3083,7 @@ async function init() {
   if (!config || !config.baseUrl || !config.apiToken) {
     showNotConfigured();
     openModal();
+    renderDashboard();
     return;
   }
   state.config = config;
