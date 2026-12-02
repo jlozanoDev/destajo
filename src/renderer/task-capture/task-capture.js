@@ -4,7 +4,7 @@ const MAX_LINKS = 10;
 const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 const CREATE_TASK_VALUE = '__create_task__';
 
-import { highlightCode } from './code-highlight.js';
+import { highlightCode } from '../code-highlight.js';
 
 const els = {
   taskSelect: document.getElementById('taskSelect'),
