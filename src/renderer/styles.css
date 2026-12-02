@@ -267,28 +267,21 @@ body {
   line-height: 1;
 }
 
-.btn-icon:hover:not(:disabled) {
-  background: var(--hover-1);
-}
-
-.btn-icon:active:not(:disabled) {
-  background: var(--hover-2);
-}
+/* Los botones de icono NO definen su propio hover: cada variante (.btn-primary,
+   .btn-secondary, .btn-ghost) ya lo hace y, al venir despues en la cascada,
+   debe ganar. Un fondo generico aqui pisaba el verde del boton primario y
+   dejaba el icono sin contraste en modo claro. */
 
 .btn-icon.loading i {
   animation: spin 0.8s linear infinite;
 }
 
 /* Accion pendiente de confirmar: el icono se mantiene y el color avisa. */
-.btn-icon.btn-armed {
-  background: var(--red-bg);
-  border-color: var(--red-text);
-  color: var(--red-text);
-}
-
+.btn-icon.btn-armed,
 .btn-icon.btn-armed:hover:not(:disabled) {
   background: var(--red-bg);
   border-color: var(--red-text);
+  color: var(--red-text);
 }
 
 /* Toolbar button groups - subtle visual separation */
@@ -2921,5 +2914,240 @@ input[readonly] {
 [data-theme="light"] .ds-select2-option.selected {
   background: var(--blue-bg);
   color: var(--blue-text);
+}
+
+/* Modal "Nuevo arreglo": misma estructura y aspecto que la ventana de capturar
+   tarea (Ctrl+Alt+T). Todo va acotado a .modal-task-new-incidence para no
+   alterar el resto de la app. */
+.modal-task-new-incidence {
+  --input-bg: #0d1410;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+[data-theme="light"] .modal-task-new-incidence {
+  --input-bg: #ffffff;
+}
+
+.modal-task-new-incidence .task-new-incidence-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.modal-task-new-incidence .field,
+.modal-task-new-incidence .task-field {
+  margin: 0;
+}
+
+.modal-task-new-incidence .task-field-label,
+.modal-task-new-incidence .field > label,
+.modal-task-new-incidence .field-head label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--text-dim);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.modal-task-new-incidence .field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+
+.modal-task-new-incidence .field-head > label {
+  flex: 0 0 auto;
+}
+
+.modal-task-new-incidence .field-head .ds-select2-wrapper {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.modal-task-new-incidence input[type="text"],
+.modal-task-new-incidence textarea {
+  width: 100%;
+  padding: 8px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  outline: none;
+  background: var(--input-bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.modal-task-new-incidence input[type="text"]:hover {
+  background: var(--input-bg);
+  border-color: var(--border-strong);
+}
+
+.modal-task-new-incidence input[type="text"]:focus,
+.modal-task-new-incidence textarea:focus {
+  border-color: var(--primary);
+  background: var(--input-bg);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.modal-task-new-incidence textarea {
+  min-height: 54px;
+  resize: vertical;
+  line-height: 1.4;
+}
+
+.modal-task-new-incidence .hint {
+  margin: 0;
+  color: var(--text-subtle);
+  font-size: 10px;
+}
+
+/* Desplegable "Tipo de código": colores neutros, como en la ventana de captura. */
+.modal-task-new-incidence .ds-select2 {
+  color: var(--text);
+  background: var(--input-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+}
+
+.modal-task-new-incidence .ds-select2:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.modal-task-new-incidence .ds-select2:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.modal-task-new-incidence .ds-select2 .ds-select2-input {
+  color: var(--text);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.modal-task-new-incidence .ds-select2 .ds-select2-input::placeholder {
+  color: var(--text-subtle);
+}
+
+.modal-task-new-incidence .ds-select2-arrow {
+  color: var(--text-dim);
+}
+
+.modal-task-new-incidence .ds-select2-options {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.modal-task-new-incidence .ds-select2-option {
+  color: var(--text);
+}
+
+.modal-task-new-incidence .ds-select2-option:hover {
+  background: var(--surface-hover);
+}
+
+.modal-task-new-incidence .ds-select2-option.selected {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.modal-task-new-incidence .drop-zone {
+  display: flex;
+  min-height: 54px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 7px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 5px;
+  background: var(--input-bg);
+  cursor: pointer;
+}
+
+.modal-task-new-incidence .drop-zone:hover,
+.modal-task-new-incidence .drop-zone.dragging {
+  border-color: var(--primary);
+  background: var(--surface-hover);
+}
+
+.modal-task-new-incidence .drop-hint {
+  margin: 0;
+  color: var(--text-subtle);
+  font-size: 10px;
+}
+
+.modal-task-new-incidence .image-strip {
+  display: contents;
+}
+
+.modal-task-new-incidence .thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 5px;
+}
+
+.modal-task-new-incidence .thumb-remove {
+  opacity: 1;
+}
+
+.modal-task-new-incidence .field-error {
+  margin: 4px 0 0;
+  color: var(--red-text);
+  font-size: 11px;
+}
+
+/* Cabecera y pie con el mismo ritmo que la ventana de captura. */
+.modal-task-new-incidence .task-new-incidence-header,
+.modal-task-new-incidence .task-new-incidence-parent-info {
+  padding: 10px 14px;
+}
+
+.modal-task-new-incidence .task-new-incidence-title {
+  font-size: 14px;
+}
+
+.modal-task-new-incidence .task-new-incidence-close {
+  display: flex;
+  width: 27px;
+  height: 27px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-dim);
+}
+
+.modal-task-new-incidence .task-new-incidence-close:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.modal-task-new-incidence .task-new-incidence-footer {
+  padding: 9px 14px;
+}
+
+.modal-task-new-incidence .task-new-incidence-footer .btn {
+  padding: 7px 10px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
 }
 

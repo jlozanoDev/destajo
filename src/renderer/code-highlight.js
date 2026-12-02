@@ -81,25 +81,74 @@ function highlightPhp(text) {
 }
 
 function highlightJs(text) {
-  let html = escapeHtml(text);
-  // Palabras clave JavaScript
-  html = html.replace(
-    /\b(function|const|let|var|return|if|else|for|while|do|switch|case|break|continue|try|catch|throw|class|extends|import|export|from|default|async|await|new|this|typeof|instanceof|null|true|false|undefined|yield|super)/gi,
-    `<span class="${TOKEN_CLS.jsKeyword}">$1</span>`
-  );
-  // Strings (simples, dobles, template literals)
-  html = html.replace(
-    /('([^'\\]*|\\.)*'|"([^"\\]*|\\.)*"|`([^`\\]*|\\.)*`)/g,
-    `<span class="${TOKEN_CLS.jsString}">$1</span>`
-  );
-  // Comentarios // y /* */
-  html = html.replace(
-    /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)/g,
-    `<span class="${TOKEN_CLS.jsComment}">$1</span>`
-  );
-  // Numeros
-  html = html.replace(/(\b\d+\.?\d*\b)/g, `<span class="${TOKEN_CLS.jsNumber}">$1</span>`);
-  return html;
+  const escaped = escapeHtml(text);
+  // Tokenizador simple: escanea el texto caracter por caracter.
+  const keywords = new Set([
+    'function', 'const', 'let', 'var', 'return', 'if', 'else', 'for', 'while', 'do',
+    'switch', 'case', 'break', 'continue', 'try', 'catch', 'throw', 'class', 'extends',
+    'import', 'export', 'from', 'default', 'async', 'await', 'new', 'this', 'typeof',
+    'instanceof', 'null', 'true', 'false', 'undefined', 'yield', 'super',
+  ]);
+  const isWordChar = (ch) => /[A-Za-z0-9_$]/.test(ch);
+  let i = 0, n = escaped.length, out = '';
+  while (i < n) {
+    const ch = escaped[i];
+    // Comentarios de línea //
+    if (ch === '/' && i + 1 < n && escaped[i + 1] === '/') {
+      let j = i + 2;
+      while (j < n && escaped[j] !== '\n') j++;
+      out += `<span class="${TOKEN_CLS.jsComment}">${escaped.slice(i, j)}</span>`;
+      i = j;
+      continue;
+    }
+    // Comentarios de bloque /* */
+    if (ch === '/' && i + 1 < n && escaped[i + 1] === '*') {
+      let j = i + 2;
+      while (j + 1 < n && !(escaped[j] === '*' && escaped[j + 1] === '/')) j++;
+      j += 2;
+      out += `<span class="${TOKEN_CLS.jsComment}">${escaped.slice(i, j)}</span>`;
+      i = j;
+      continue;
+    }
+    // Strings: '...', "...", `...`
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const quote = ch;
+      let j = i + 1;
+      while (j < n) {
+        if (escaped[j] === '\\') { j += 2; continue; }
+        if (escaped[j] === quote) { j++; break; }
+        j++;
+      }
+      out += `<span class="${TOKEN_CLS.jsString}">${escaped.slice(i, j)}</span>`;
+      i = j;
+      continue;
+    }
+    // Números
+    if (/\d/.test(ch)) {
+      let j = i;
+      while (j < n && /[\d.]/.test(escaped[j])) j++;
+      out += `<span class="${TOKEN_CLS.jsNumber}">${escaped.slice(i, j)}</span>`;
+      i = j;
+      continue;
+    }
+    // Identificadores / keywords
+    if (/[A-Za-z_$]/.test(ch)) {
+      let j = i;
+      while (j < n && isWordChar(escaped[j])) j++;
+      const word = escaped.slice(i, j);
+      if (keywords.has(word)) {
+        out += `<span class="${TOKEN_CLS.jsKeyword}">${word}</span>`;
+      } else {
+        out += word;
+      }
+      i = j;
+      continue;
+    }
+    // Cualquier otro carácter (operadores, paréntesis, etc.)
+    out += ch;
+    i++;
+  }
+  return out;
 }
 
 /**
