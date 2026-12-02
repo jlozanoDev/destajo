@@ -1,5 +1,6 @@
 const {
   DEFAULT_BUG_HOTKEY,
+  DEFAULT_TASK_CAPTURE_HOTKEY,
   DEFAULT_THEME,
   normalizeAccelerator,
   normalizeBaseUrl,
@@ -62,6 +63,8 @@ class GetConfig {
       bugHotkey: config.bugHotkey || DEFAULT_BUG_HOTKEY,
       bugStartAtLogin: config.bugStartAtLogin === true,
       bugShortcutActive: this.shortcuts.isActive(),
+      taskHotkey: config.taskHotkey || DEFAULT_TASK_CAPTURE_HOTKEY,
+      taskShortcutActive: false,
       theme: config.theme === undefined ? DEFAULT_THEME : config.theme,
     };
   }

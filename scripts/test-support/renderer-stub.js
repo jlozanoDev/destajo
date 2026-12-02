@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const { createRequire } = require('module');
 
 // Elements that start with the `hidden` class in renderer/index.html, so the
 // checks observe the same initial state as the running app.
@@ -235,6 +236,7 @@ function createHarness(options = {}) {
 
   const documentListeners = {};
   const document = {
+    documentElement: { dataset: {} },
     getElementById: (id) => {
       if (!elements.has(id)) elements.set(id, makeElement(id));
       return elements.get(id);
@@ -289,10 +291,13 @@ function createHarness(options = {}) {
     Error,
     RegExp,
   };
-  const source = fs.readFileSync(
-    path.join(__dirname, '..', '..', options.sourceFile || path.join('src', 'renderer', 'renderer.js')),
-    'utf8'
+  const rendererPath = path.join(
+    __dirname,
+    '..',
+    '..',
+    options.sourceFile || path.join('src', 'renderer', 'renderer.js')
   );
+  const source = fs.readFileSync(rendererPath, 'utf8');
 
   const windowListeners = {};
   context.window = {
@@ -303,6 +308,7 @@ function createHarness(options = {}) {
       (windowListeners[type] = windowListeners[type] || []).push(handler);
     },
   };
+  context.require = createRequire(rendererPath);
 
   vm.runInNewContext(source, context, { filename: 'renderer.js' });
 

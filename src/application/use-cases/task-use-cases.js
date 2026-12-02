@@ -202,6 +202,7 @@ class CreateTaskIncidence {
         title,
         details: input.details,
         code: input.code,
+        codeType: input.codeType,
         done: false,
         links: input.links,
         images: [],

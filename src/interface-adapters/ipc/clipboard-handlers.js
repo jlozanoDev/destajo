@@ -16,6 +16,14 @@ function registerClipboardHandlers({ ipcMain, clipboard }) {
       return false;
     }
   });
+
+  ipcMain.handle('clipboard:readText', () => {
+    try {
+      return clipboard.readText();
+    } catch (err) {
+      return '';
+    }
+  });
 }
 
 module.exports = { registerClipboardHandlers };

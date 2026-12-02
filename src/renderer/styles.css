@@ -158,11 +158,13 @@ body {
   gap: 8px;
 }
 
-/* Botones estilo Atlassian */
+/* Botones con aspecto de botón real: borde, relleno y sombra. */
 .btn {
-  @apply cursor-pointer rounded-[3px] border-0 px-3 py-1.5 text-sm font-medium leading-5 whitespace-nowrap;
+  @apply cursor-pointer rounded-[6px] border border-border bg-surface px-4 py-2 text-sm font-medium leading-5 whitespace-nowrap;
   font-family: inherit;
-  transition: background 0.1s ease, box-shadow 0.1s ease;
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.10);
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
 }
 
 .btn:focus-visible {
@@ -172,47 +174,105 @@ body {
 
 .btn:disabled {
   cursor: not-allowed;
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.btn:active:not(:disabled) {
   background: var(--surface-active);
-  color: var(--text-subtle);
+  transform: translateY(0);
 }
 
 .btn-primary {
   @apply bg-primary text-on-primary;
+  border-color: var(--primary);
+  box-shadow: 0 1px 3px rgba(46, 133, 64, 0.35);
 }
 
 .btn-primary:hover:not(:disabled) {
   background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  box-shadow: 0 2px 6px rgba(46, 133, 64, 0.45);
 }
 
 .btn-primary:active:not(:disabled) {
   background: var(--primary-pressed);
+  border-color: var(--primary-pressed);
+  transform: translateY(0);
 }
 
 .btn-secondary {
-  @apply bg-hover-1 text-text;
+  background: var(--surface-hover);
+  color: var(--text);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--hover-2);
+  background: var(--surface-active);
+  border-color: var(--border-strong);
+}
+
+.btn-secondary:active:not(:disabled) {
+  background: var(--surface-active);
+  transform: translateY(0);
 }
 
 .btn-ghost {
   @apply bg-transparent text-text-dim;
+  border: 1px solid var(--border);
+  box-shadow: none;
 }
 
 .btn-ghost:hover {
   background: var(--hover-1);
   color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.btn-ghost:active {
+  background: var(--hover-2);
+  transform: translateY(0);
+}
+
+.btn-danger {
+  border-color: var(--red-text);
+  color: var(--red-text);
+  box-shadow: none;
+}
+
+.btn-danger:hover {
+  background: var(--red-bg);
+  border-color: var(--red-text);
+  box-shadow: 0 2px 6px rgba(211, 47, 47, 0.25);
+}
+
+.btn-danger:active {
+  background: var(--red-bg);
+  transform: translateY(0);
 }
 
 .btn-icon {
-  @apply inline-flex size-8 items-center justify-center p-0;
+  @apply inline-flex size-8 items-center justify-center p-0 rounded-[3px] border-0;
+  color: inherit;
 }
 
 .btn-icon svg {
   width: 16px;
   height: 16px;
   fill: currentColor;
+}
+
+.btn-icon:hover:not(:disabled) {
+  background: var(--hover-1);
+}
+
+.btn-icon:active:not(:disabled) {
+  background: var(--hover-2);
 }
 
 .btn-icon.loading svg {
@@ -1492,6 +1552,95 @@ input[readonly] {
   .thumb-remove {
     background: rgba(0, 0, 0, 0.55);
   }
+
+  .settings-card {
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  .theme-switch .theme-switch-label.on { color: var(--primary); }
+  .theme-switch .theme-switch-label.off { color: var(--text-dim); }
+}
+
+/* Toggle estilo iOS con ON/OFF para Modo claro. */
+.theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-subtle);
+  user-select: none;
+}
+
+.theme-switch-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.theme-switch input {
+  display: none;
+}
+
+.theme-switch-label {
+  opacity: 0.5;
+  transition: opacity 0.2s, color 0.2s;
+}
+
+.theme-switch input:checked ~ .theme-switch-label.on {
+  opacity: 1;
+  color: var(--primary);
+}
+
+.theme-switch input:not(:checked) ~ .theme-switch-label.off {
+  opacity: 1;
+  color: var(--text-dim);
+}
+
+.theme-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.theme-toggle-track {
+  width: 44px;
+  height: 24px;
+  background: #ccc;
+  border-radius: 12px;
+  position: relative;
+  transition: background 0.2s;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.theme-switch input:checked ~ .theme-toggle .theme-toggle-track {
+  background: var(--primary);
+}
+
+.theme-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  background: #ffffff;
+  border-radius: 50%;
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.theme-switch input:checked ~ .theme-toggle .theme-toggle-track .theme-toggle-thumb {
+  transform: translateX(20px);
+}
+
+/* Ajuste del toggle en modo claro: track gris claro cuando está apagado. */
+[data-theme="light"] .theme-toggle-track {
+  background: #d1dce4;
+}
+
+[data-theme="light"] .theme-switch input:checked ~ .theme-toggle .theme-toggle-track {
+  background: var(--primary);
 }
 
 /* Tailwind owns the spacing; these breakpoints keep the wide modals usable
@@ -2369,4 +2518,189 @@ input[readonly] {
   padding: 0;
 }
 
+/* Vista previa con resaltado de sintaxis del fragmento de codigo de un arreglo. */
+.code-preview {
+  margin-top: 6px;
+  padding: 8px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--input-bg);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-x: auto;
+  max-height: 140px;
+  overflow-y: auto;
 }
+
+.code-preview:empty {
+  display: none;
+}
+
+.code-token {
+  display: inline;
+}
+
+.code-plain { color: var(--text-dim); }
+.code-trace-path { color: #8fa8ff; font-weight: 700; }
+.code-trace-keyword { color: #ff9cab; font-weight: 700; }
+.code-php-tag { color: #a9bbff; font-weight: 700; }
+.code-php-var { color: #ff9cab; }
+.code-php-keyword { color: #8fa8ff; font-weight: 700; }
+.code-php-string { color: #83dfbe; }
+.code-php-comment { color: var(--text-subtle); font-style: italic; }
+.code-js-keyword { color: #8fa8ff; font-weight: 700; }
+.code-js-string { color: #83dfbe; }
+.code-js-comment { color: var(--text-subtle); font-style: italic; }
+.code-js-number { color: #ff9cab; }
+
+}
+
+/* Modal independiente para nuevo arreglo con información de la tarea padre. */
+.task-new-incidence-modal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 140;
+}
+
+.modal-task-new-incidence {
+  width: 520px;
+  max-width: 92vw;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.task-new-incidence-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.task-new-incidence-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.task-new-incidence-close {
+  background: none;
+  border: 0;
+  color: var(--text-dim);
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+}
+
+.task-new-incidence-close:hover {
+  color: var(--text);
+}
+
+.task-new-incidence-parent-info {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-hover);
+  font-size: 12px;
+}
+
+.task-new-incidence-parent-label {
+  color: var(--text-subtle);
+  margin-right: 6px;
+}
+
+.task-new-incidence-parent-id {
+  color: var(--text-dim);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  margin-right: 10px;
+}
+
+.task-new-incidence-parent-title {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.task-new-incidence-form {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.task-new-incidence-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  gap: 10px;
+}
+
+.task-new-incidence-footer .form-message {
+  flex: 1 1 auto;
+  font-size: 11px;
+  color: var(--text-subtle);
+}
+
+.task-new-incidence-form .field-head {
+  margin-bottom: 8px;
+}
+
+.task-new-incidence-form .field-head label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.task-new-incidence-form .code-type-select {
+  flex: 0 0 auto;
+  max-width: 170px;
+}
+
+.task-new-incidence-form .code-preview {
+  margin-top: 6px;
+}
+
+.task-new-incidence-form .drop-zone {
+  margin-top: 8px;
+}
+
+.task-new-incidence-form .field-error {
+  margin-top: 4px;
+}
+
+.task-field {
+  margin-bottom: 10px;
+}
+
+.task-field-wide {
+  margin-bottom: 10px;
+}
+
+.task-field-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+/* Tema claro para el modal de nuevo arreglo. */
+[data-theme="light"] .modal-task-new-incidence {
+  /* Los tokens CSS ya cubren el tema claro via variables globales */
+}
+

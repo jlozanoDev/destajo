@@ -73,6 +73,7 @@ const api: DesTajoApi = {
   closeTaskCapture: () => invoke('tasks:close'),
 
   writeClipboard: (text) => invoke('clipboard:writeText', text),
+  readClipboard: () => invoke('clipboard:readText'),
 
   // Updater
   checkForUpdates: () => invoke('updater:check'),
