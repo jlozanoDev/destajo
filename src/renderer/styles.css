@@ -1956,6 +1956,24 @@ input[readonly] {
   border-bottom: 1px solid var(--border);
 }
 
+.task-detail-actions-icon {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.btn-icon {
+  @apply inline-flex size-8 items-center justify-center p-0;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.btn-icon .icon {
+  display: block;
+  line-height: 1;
+}
+
 .task-detail-heading {
   flex: 1 1 auto;
   min-width: 0;
