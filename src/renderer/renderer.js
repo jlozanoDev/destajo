@@ -148,6 +148,7 @@ const els = {
   taskIncidenceTitleInput: document.getElementById('taskIncidenceTitleInput'),
   taskIncidenceDetailsInput: document.getElementById('taskIncidenceDetailsInput'),
   taskIncidenceCodeInput: document.getElementById('taskIncidenceCodeInput'),
+  taskIncidenceCodeTypeInput: document.getElementById('taskIncidenceCodeTypeInput'),
   taskIncidenceImageInput: document.getElementById('taskIncidenceImageInput'),
   taskIncidenceImageStrip: document.getElementById('taskIncidenceImageStrip'),
   taskIncidenceDropZone: document.getElementById('taskIncidenceDropZone'),
@@ -3066,12 +3067,14 @@ async function createNewTaskIncidence() {
   }
   const details = String(els.taskIncidenceDetailsInput.value || '').trim();
   const code = String(els.taskIncidenceCodeInput.value || '').trim();
+  const codeType = String(els.taskIncidenceCodeTypeInput.value || 'plain');
   const images = state.newTaskIncidenceImages;
   const result = await window.api.createTaskIncidence({
     taskId,
     title,
     details,
     code,
+    codeType,
     images: images.map((image) => ({ type: image.type, bytes: image.bytes })),
   });
   if (!result || !result.ok) {
@@ -3081,6 +3084,7 @@ async function createNewTaskIncidence() {
   els.taskIncidenceTitleInput.value = '';
   els.taskIncidenceDetailsInput.value = '';
   els.taskIncidenceCodeInput.value = '';
+  els.taskIncidenceCodeTypeInput.value = 'plain';
   state.newTaskIncidenceImages = [];
   els.taskIncidenceImageStrip.textContent = '';
   els.taskIncidenceDropHint.textContent = 'Suelta imágenes o haz clic para elegir';

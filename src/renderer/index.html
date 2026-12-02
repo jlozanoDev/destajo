@@ -983,6 +983,18 @@
                 maxlength="20000"
               />
             </div>
+            <div class="field-head">
+              <label for="taskIncidenceCodeTypeInput">Tipo de código</label>
+              <select
+                id="taskIncidenceCodeTypeInput"
+                class="code-type-select"
+              >
+                <option value="plain">Texto plano</option>
+                <option value="trace">Traza (stack trace)</option>
+                <option value="php">PHP</option>
+                <option value="js">JavaScript</option>
+              </select>
+            </div>
             <textarea
               id="taskIncidenceCodeInput"
               rows="3"
