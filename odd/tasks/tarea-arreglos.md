@@ -31,7 +31,7 @@ S4: "Dentro de la modal de tarea cuando le damos a nuevo arreglo, debería ser u
 ## Tasks
 
 T1: Arreglo 1 — atajo Ctrl+Alt+T restaura ventana minimizada y abre ventana de captura de tarea (S1) — inline — done (commit abd215b)
-T2: Arreglo 2 — canal IPC leer portapapeles y pegar texto en fragmento de código al abrir flujo (S2) — inline — pending
+T2: Arreglo 2 — canal IPC leer portapapeles y pegar texto en fragmento de código al abrir flujo (S2) — inline — done (commit fd06f99)
 T3: Arreglo 3 — selector de tipo de código con resaltado de sintaxis (texto plano, traza, PHP, JS) (S3) — inline — pending
 T4: Arreglo 4 — nueva modal independiente para "nuevo arreglo" con info de tarea padre (S4) — inline — pending
 T5: Verificación cruzada — node --check, typecheck, check:tasks, prueba manual de los 4 arreglos — inline — pending
@@ -48,4 +48,8 @@ L2: Te pongo todos los arreglos a realizar.
 
 L3: Usuario pide ODD detallado de todo e implementar por fases. Se crea feature document odd/tasks/tarea-arreglos.md con S1-S4 y T1-T5. Pendiente de confirmación para iniciar la fase 1 (T1, S1).
 
-L4: Fase 1 (T1, S1) completada. src/main/index.js: el handler de Ctrl+Alt+T ahora restaura mainWindow si está minimizada, la muestra y la enfoca, y luego abre showTaskCaptureWindow() (ventana de captura de tarea con selector de tareas, crear tarea nueva y añadir arreglo). Commit abd215b. node --check pasado. Pendiente: npm run check:tasks y npm run typecheck requieren node_modules no instalado en el worktree.
+L4: Fase 1 (T1, S1) completada. src/main/index.js: el handler de Ctrl+Alt+T ahora restaura mainWindow si está minimizada, la muestra y la enfoca, y luego abre showTaskCaptureWindow(). Commit abd215b. node --check pasado.
+
+L5: Fase 2 (T2, S2) completada. Canal IPC clipboard:readText expuesto en preloads de ventana principal y task-capture. task-capture.js lee el portapapeles en bindTask() y rellena els.code si está vacío. Commit fd06f99. node --check pasado en ambos JS modificados.
+
+Pendiente: T3 (S3) selector de tipo de código con resaltado de sintaxis (texto plano, traza, PHP, JS). T4 (S4) nueva modal independiente para nuevo arreglo con info de tarea padre. T5 verificación cruzada.
