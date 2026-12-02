@@ -4,6 +4,8 @@ const MAX_LINKS = 10;
 const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 const CREATE_TASK_VALUE = '__create_task__';
 
+import { highlightCode } from './code-highlight.js';
+
 const els = {
   taskSelect: document.getElementById('taskSelect'),
   newTaskPanel: document.getElementById('newTaskPanel'),
@@ -22,6 +24,7 @@ const els = {
   linkError: document.getElementById('linkError'),
   code: document.getElementById('codeInput'),
   codeTypeInput: document.getElementById('codeTypeInput'),
+  codePreview: document.getElementById('codePreview'),
   dropZone: document.getElementById('dropZone'),
   imageStrip: document.getElementById('imageStrip'),
   dropHint: document.getElementById('dropHint'),
@@ -203,6 +206,14 @@ function resetForm() {
   showError(els.imageError, '');
   renderLinks();
   renderImages();
+  updateCodePreview();
+}
+
+function updateCodePreview() {
+  const text = els.code.value || '';
+  const type = state.codeType || 'plain';
+  els.codePreview.innerHTML = highlightCode(text, type);
+  els.codePreview.hidden = !text;
 }
 
 function renderIncidences(items) {
@@ -476,7 +487,9 @@ els.addLinkBtn.addEventListener('click', () => {
 els.saveBtn.addEventListener('click', () => save());
 els.codeTypeInput.addEventListener('change', () => {
   state.codeType = els.codeTypeInput.value;
+  updateCodePreview();
 });
+els.code.addEventListener('input', () => updateCodePreview());
 els.closeBtn.addEventListener('click', () => closeWindow());
 els.footerCloseBtn.addEventListener('click', () => closeWindow());
 els.dropZone.addEventListener('click', (event) => {
