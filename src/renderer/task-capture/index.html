@@ -21,7 +21,7 @@
     <main class="capture-body">
       <section class="task-picker">
         <label for="taskSelect">Tarea vinculada</label>
-        <select id="taskSelect">
+        <select id="taskSelect" class="ds-select">
           <option value="">Cargando tareas…</option>
         </select>
         <div id="newTaskPanel" class="new-task-panel hidden">
@@ -50,7 +50,7 @@
         <div class="field">
           <div class="field-head">
             <label for="codeInput">Código</label>
-            <select id="codeTypeInput" class="code-type-select">
+            <select id="codeTypeInput" class="ds-select code-type-select">
               <option value="plain">Texto plano</option>
               <option value="trace">Traza (stack trace)</option>
               <option value="php">PHP</option>
