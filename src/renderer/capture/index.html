@@ -4,16 +4,17 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:;"
+      content="default-src 'self'; script-src 'self'; style-src 'self' https://cdnjs.cloudflare.com; img-src 'self' data: blob:; font-src https://cdnjs.cloudflare.com;"
     />
     <title>Capturar incidencia</title>
     <link rel="stylesheet" href="capture.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   </head>
   <body>
     <header class="capture-header flex items-center justify-between gap-2 py-2.5 pr-3 pl-4">
       <span class="capture-title">Capturar incidencia</span>
-      <button id="closeBtn" class="icon-btn" type="button" title="Cerrar y guardar borrador">
-        ✕
+      <button id="closeBtn" class="icon-btn" type="button" title="Cerrar y guardar borrador" aria-label="Cerrar y guardar borrador">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </header>
 

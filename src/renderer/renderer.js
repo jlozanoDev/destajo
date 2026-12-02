@@ -8,7 +8,20 @@ const els = {
   filterBar: document.getElementById('filterBar'),
   markAllReadBtn: document.getElementById('markAllReadBtn'),
   emptyState: document.getElementById('emptyState'),
-  cards: document.getElementById('cards'),
+  // Dashboard
+  dashboard: document.getElementById('dashboard'),
+  mentionsList: document.getElementById('mentionsList'),
+  mentionsEmpty: document.getElementById('mentionsEmpty'),
+  mentionCountAll: document.getElementById('mentionCountAll'),
+  mentionCountUnread: document.getElementById('mentionCountUnread'),
+  mentionCountRead: document.getElementById('mentionCountRead'),
+  dashboardTasks: document.getElementById('dashboardTasks'),
+  dashboardBugs: document.getElementById('dashboardBugs'),
+  tasksEmpty: document.getElementById('tasksEmpty'),
+  bugsEmpty: document.getElementById('bugsEmpty'),
+  dashboardCreateBugBtn: document.getElementById('dashboardCreateBugBtn'),
+  dashboardCreateTaskBtn: document.getElementById('dashboardCreateTaskBtn'),
+
   modal: document.getElementById('modal'),
   configForm: document.getElementById('configForm'),
   baseUrl: document.getElementById('baseUrl'),
@@ -222,6 +235,7 @@ const state = {
   audioContext: null,
   readIds: loadReadIds(),
   filter: 'all',
+  mentionFilter: 'unread',
   copyData: null,
   selectedSections: new Set(),
   selectedComments: new Set(),
@@ -480,7 +494,7 @@ function setRead(id, read) {
   if (read) state.readIds.add(id);
   else state.readIds.delete(id);
   persistReadIds();
-  renderCards();
+  renderDashboard();
 }
 
 function updateFilterCounts() {
@@ -498,7 +512,267 @@ function updateFilterCounts() {
     tab.classList.toggle('active', tab.dataset.filter === state.filter);
   });
 
-  els.markAllReadBtn.disabled = counts.unread === 0;
+  if (els.markAllReadBtn) els.markAllReadBtn.disabled = counts.unread === 0;
+}
+
+function renderDashboard() {
+  renderMentions();
+  renderDashboardTasks();
+  renderDashboardBugs();
+}
+
+function renderMentions() {
+  const list = els.mentionsList;
+  list.textContent = '';
+
+  const filter = state.mentionFilter;
+  const visible = state.notifications.filter((notification) => {
+    const isRead = state.readIds.has(notification.id);
+    if (filter === 'read') return isRead;
+    if (filter === 'unread') return !isRead;
+    return true;
+  });
+
+  const total = state.notifications.length;
+  const unread = state.notifications.filter((n) => !state.readIds.has(n.id)).length;
+  const read = total - unread;
+  els.mentionCountAll.textContent = String(total);
+  els.mentionCountUnread.textContent = String(unread);
+  els.mentionCountRead.textContent = String(read);
+
+  const tabs = list.parentElement.querySelectorAll('.filter-tab[data-mention-filter]');
+  for (const tab of tabs) {
+    const active = tab.dataset.mentionFilter === filter;
+    tab.classList.toggle('active', active);
+  }
+
+  if (!state.notifications.length) {
+    els.mentionsEmpty.classList.remove('hidden');
+    els.mentionsEmpty.querySelector('h2').textContent = 'Sin menciones';
+    els.mentionsEmpty.querySelector('p').textContent =
+      'Configura tu cuenta de Jira en "Configuracion" para empezar a ver tus notificaciones.';
+    return;
+  }
+
+  if (!visible.length) {
+    els.mentionsEmpty.classList.remove('hidden');
+    els.mentionsEmpty.querySelector('h2').textContent =
+      filter === 'unread' ? 'No hay menciones no leidas' : 'No hay menciones leidas';
+    els.mentionsEmpty.querySelector('p').textContent =
+      'Cambia el filtro para ver el resto de menciones.';
+    return;
+  }
+
+  els.mentionsEmpty.classList.add('hidden');
+
+  for (const notification of visible) {
+    const isRead = state.readIds.has(notification.id);
+    const item = document.createElement('div');
+    item.className = 'mention-item card' + (isRead ? '' : ' unread');
+
+    const subject =
+      notification.subject ||
+      notification.title ||
+      stripHtml(notification.htmlBody) ||
+      'Notificacion';
+
+    const bodyRaw = notification.textBody
+      ? decodeHtml(stripHtml(notification.textBody))
+      : stripHtml(notification.htmlBody) ||
+        notification.text ||
+        notification.message ||
+        '';
+    const body = bodyRaw.trim().slice(0, 400);
+
+    const author =
+      notification.author?.displayName ||
+      notification.actor?.displayName ||
+      notification.author?.name ||
+      '';
+
+    const reason =
+      notification.reason || notification.type || notification.event || '';
+    const created =
+      formatDate(notification.created || notification.updated || notification.timestamp);
+    const issueKey = extractIssueKey(notification);
+    const url = getIssueUrl(notification);
+
+    const header = document.createElement('div');
+    header.className = 'card-header';
+
+    const h3 = document.createElement('h3');
+    h3.className = 'card-subject';
+    h3.textContent = subject;
+    header.appendChild(h3);
+
+    if (reason) {
+      const badge = document.createElement('span');
+      badge.className = 'badge' + (isRead ? '' : ' unread');
+      badge.textContent = reason;
+      header.appendChild(badge);
+    }
+
+    item.appendChild(header);
+
+    if (body) {
+      const p = document.createElement('p');
+      p.className = 'card-body';
+      p.textContent = body;
+      item.appendChild(p);
+    }
+
+    const footer = document.createElement('div');
+    footer.className = 'card-footer';
+    const left = document.createElement('span');
+    left.textContent = author ? `De: ${author}` : created;
+    if (author && created) left.textContent = `${author} · ${created}`;
+    footer.appendChild(left);
+    if (issueKey) {
+      const key = document.createElement('span');
+      key.className = 'issue-key';
+      key.textContent = issueKey;
+      footer.appendChild(key);
+    }
+    item.appendChild(footer);
+
+    if (url) {
+      item.title = 'Abrir en Jira';
+      item.style.cursor = 'pointer';
+      item.addEventListener('click', () => {
+        if (!state.readIds.has(notification.id)) {
+          setRead(notification.id, true);
+        }
+        window.api.openExternal(url);
+      });
+    }
+
+    list.appendChild(item);
+  }
+}
+
+function renderDashboardTasks() {
+  const list = els.dashboardTasks;
+  list.textContent = '';
+
+  const items = state.tasks.filter((task) => {
+    if (state.taskFilter !== 'all' && task.state !== state.taskFilter) return false;
+    const total = Number(task.incidenceCount || 0);
+    const done = Number(task.doneIncidenceCount || 0);
+    return total > 0 && done < total;
+  });
+
+  if (!state.tasks.length) {
+    els.tasksEmpty.classList.remove('hidden');
+    els.tasksEmpty.querySelector('p').textContent = 'No hay tareas.';
+    return;
+  }
+
+  if (!items.length) {
+    els.tasksEmpty.classList.remove('hidden');
+    els.tasksEmpty.querySelector('p').textContent =
+      'Sin tareas activas con arreglos pendientes.';
+    return;
+  }
+
+  els.tasksEmpty.classList.add('hidden');
+
+  for (const task of items) {
+    const card = document.createElement('div');
+    card.className = 'task-card';
+
+    const title = document.createElement('div');
+    title.className = 'task-card-title';
+    title.textContent = task.title;
+
+    const total = Number(task.incidenceCount || 0);
+    const done = Number(task.doneIncidenceCount || 0);
+    const percent = total ? Math.round((done / total) * 100) : 0;
+
+    const progress = document.createElement('div');
+    progress.className = 'task-card-progress';
+
+    const track = document.createElement('span');
+    track.className = 'task-progress-track';
+    const fill = document.createElement('span');
+    fill.className = 'task-progress-fill';
+    fill.style.width = percent + '%';
+    track.appendChild(fill);
+
+    const progressLabel = document.createElement('span');
+    progressLabel.className = 'task-progress-label';
+    progressLabel.textContent = total
+      ? done + '/' + total + ' completadas'
+      : 'Sin arreglos';
+    progress.append(track, progressLabel);
+
+    card.append(title, progress);
+
+    card.addEventListener('click', () => {
+      selectTask(task.id);
+      openTaskModal();
+    });
+
+    list.appendChild(card);
+  }
+}
+
+function renderDashboardBugs() {
+  const list = els.dashboardBugs;
+  list.textContent = '';
+
+  const pendingBugs = state.bugs.filter((item) => item.state === 'new');
+
+  if (!state.bugs.length) {
+    els.bugsEmpty.classList.remove('hidden');
+    els.bugsEmpty.querySelector('p').textContent =
+      'Sin incidencias. Pulsa "Crear incidencia" o usa el atajo de captura.';
+    return;
+  }
+
+  if (!pendingBugs.length) {
+    els.bugsEmpty.classList.remove('hidden');
+    els.bugsEmpty.querySelector('p').textContent = 'Sin bugs pendientes.';
+    return;
+  }
+
+  els.bugsEmpty.classList.add('hidden');
+
+  for (const item of pendingBugs) {
+    const row = document.createElement('div');
+    row.className = 'bug-item';
+
+    const title = document.createElement('div');
+    title.className = 'bug-item-title';
+    title.textContent = item.title;
+    row.appendChild(title);
+
+    const meta = document.createElement('div');
+    meta.className = 'bug-item-meta';
+
+    const badge = document.createElement('span');
+    badge.className = 'bug-state bug-state-' + item.state;
+    badge.textContent = bugStatusLabel(item.state);
+    meta.appendChild(badge);
+
+    if (item.jiraKey) {
+      const key = document.createElement('span');
+      key.textContent = item.jiraKey;
+      meta.appendChild(key);
+    }
+
+    const when = document.createElement('span');
+    when.textContent = formatDate(item.createdAt);
+    meta.appendChild(when);
+
+    row.appendChild(meta);
+
+    row.addEventListener('click', () => {
+      selectBug(item.id);
+      openBugsModal();
+    });
+
+    list.appendChild(row);
+  }
 }
 
 function renderCards() {
@@ -722,7 +996,7 @@ async function loadNotifications(options = {}) {
     if (newItems.length && !options.silent) notifyNewMentions(newItems);
   }
 
-  renderCards();
+  renderDashboard();
 
   if (state.notifications.length) {
     const unread = state.notifications.filter(
@@ -843,11 +1117,11 @@ function restoreCopyModalAfterGitSetup(savedConfig) {
 }
 
 function showNotConfigured() {
-  els.emptyState.classList.remove('hidden');
-  els.emptyState.querySelector('h2').textContent = 'Configura tu cuenta de Jira';
-  els.emptyState.querySelector('p').textContent =
+  els.mentionsEmpty.classList.remove('hidden');
+  els.mentionsEmpty.querySelector('h2').textContent = 'Configura tu cuenta de Jira';
+  els.mentionsEmpty.querySelector('p').textContent =
     'Pulsa en "Configuracion" e introduce la URL de tu Jira, tu email y tu API token para empezar a ver tus notificaciones.';
-  els.cards.innerHTML = '';
+  els.mentionsList.innerHTML = '';
   els.userInfo.textContent = 'Sin conectar';
   els.refreshBtn.disabled = true;
   els.searchBtn.disabled = true;
@@ -859,15 +1133,17 @@ document.querySelectorAll('.filter-tab').forEach((tab) => {
   if (!tab.dataset.filter) return;
   tab.addEventListener('click', () => {
     state.filter = tab.dataset.filter;
-    renderCards();
+    renderDashboard();
   });
 });
 
-els.markAllReadBtn.addEventListener('click', () => {
-  state.notifications.forEach((item) => state.readIds.add(item.id));
-  persistReadIds();
-  renderCards();
-});
+if (els.markAllReadBtn) {
+  els.markAllReadBtn.addEventListener('click', () => {
+    state.notifications.forEach((item) => state.readIds.add(item.id));
+    persistReadIds();
+    renderDashboard();
+  });
+}
 
 els.settingsBtn.addEventListener('click', openModal);
 els.cancelBtn.addEventListener('click', closeModal);
@@ -2612,6 +2888,17 @@ els.bugsCloseBtn.addEventListener('click', closeBugsModal);
 els.bugsModal.addEventListener('click', (event) => {
   if (event.target === els.bugsModal) closeBugsModal();
 });
+els.dashboardCreateBugBtn.addEventListener('click', openBugsModal);
+els.dashboardCreateTaskBtn.addEventListener('click', () => {
+  openTaskModal();
+});
+
+els.mentionsList.parentElement.addEventListener('click', (event) => {
+  const tab = event.target.closest('.filter-tab[data-mention-filter]');
+  if (!tab) return;
+  state.mentionFilter = tab.dataset.mentionFilter;
+  renderDashboard();
+});
 els.bugNewBtn.addEventListener('click', () => window.api.openBugCapture());
 els.bugSearch.addEventListener('input', () => {
   state.bugSearch = els.bugSearch.value;
@@ -2783,6 +3070,104 @@ function applyTheme(theme) {
   }
 }
 
+function setupSelect2(wrapper) {
+  const nativeSelect = wrapper.querySelector('.ds-select-native');
+  const select2 = wrapper.querySelector('.ds-select2');
+  const input = wrapper.querySelector('.ds-select2-input');
+  const options = wrapper.querySelector('.ds-select2-options');
+  if (!nativeSelect || !select2 || !input || !options) return;
+
+  function renderOptions() {
+    options.textContent = '';
+    const filter = input.value.toLowerCase();
+    let hasVisible = false;
+    for (const option of nativeSelect.options) {
+      const text = option.text.toLowerCase();
+      if (filter && !text.includes(filter)) continue;
+      const div = document.createElement('div');
+      div.className = 'ds-select2-option' + (option.selected ? ' selected' : '');
+      div.textContent = option.text;
+      div.dataset.value = option.value;
+      div.addEventListener('click', (e) => {
+        // Detener la propagación evita que el click llegue al handler de
+        // .ds-select2, que al verlo ya cerrado lo reabriría (el dropdown no
+        // se plegaba al elegir una opción).
+        e.stopPropagation();
+        nativeSelect.value = option.value;
+        nativeSelect.dispatchEvent(new Event('change'));
+        input.value = option.text;
+        closeSelect2();
+      });
+      options.appendChild(div);
+      hasVisible = true;
+    }
+    if (!hasVisible) {
+      const div = document.createElement('div');
+      div.className = 'ds-select2-option no-results';
+      div.textContent = 'Sin resultados';
+      options.appendChild(div);
+    }
+  }
+
+  function openSelect2() {
+    select2.classList.add('open');
+    input.readOnly = false;
+    input.value = '';
+    input.focus();
+    renderOptions();
+  }
+
+  function closeSelect2() {
+    select2.classList.remove('open');
+    input.readOnly = true;
+  }
+
+  select2.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (select2.classList.contains('open')) closeSelect2(); else openSelect2();
+  });
+
+  input.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!select2.classList.contains('open')) openSelect2();
+  });
+
+  input.addEventListener('input', () => {
+    renderOptions();
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeSelect2();
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const active = options.querySelector('.ds-select2-option:hover, .ds-select2-option.selected');
+      if (active) active.click();
+    }
+  });
+
+  nativeSelect.addEventListener('change', () => {
+    input.value = nativeSelect.options[nativeSelect.selectedIndex]?.text || '';
+    renderOptions();
+  });
+
+  input.value = nativeSelect.options[nativeSelect.selectedIndex]?.text || '';
+}
+
+let select2GlobalListenerAdded = false;
+
+function ensureSelect2GlobalListener() {
+  if (select2GlobalListenerAdded) return;
+  select2GlobalListenerAdded = true;
+  document.addEventListener('click', (e) => {
+    document.querySelectorAll('.ds-select2.open').forEach((el) => {
+      if (!el.contains(e.target)) el.classList.remove('open');
+    });
+    document.querySelectorAll('.ds-select2-input').forEach((el) => {
+      el.readOnly = true;
+    });
+  });
+}
+
 async function init() {
   setupTaskView();
   if (window.api && typeof window.api.onUpdaterStatus === 'function') {
@@ -2799,9 +3184,12 @@ async function init() {
   applyTheme((config && config.theme) || 'light');
   loadBugs();
   loadTasks();
+  ensureSelect2GlobalListener();
+  document.querySelectorAll('.ds-select2-wrapper').forEach(setupSelect2);
   if (!config || !config.baseUrl || !config.apiToken) {
     showNotConfigured();
     openModal();
+    renderDashboard();
     return;
   }
   state.config = config;
@@ -3155,6 +3543,7 @@ function closeTaskModal() {
   closeTaskDetail();
   state.taskSelectedId = null;
   state.taskDeleteArmed = false;
+  setTaskDeleteButton(false);
   state.newTaskIncidenceImages = [];
   state.currentIncidenceForImage = null;
   closeImageViewer();
@@ -3345,7 +3734,7 @@ async function deleteSelectedTask() {
   if (!taskId) return;
   if (!state.taskDeleteArmed) {
     state.taskDeleteArmed = true;
-    els.taskDeleteBtn.textContent = 'Confirmar eliminacion';
+    setTaskDeleteButton(true);
     setTaskMessage(
       'Se borran tambien los arreglos. Pulsa otra vez para confirmar.',
       'detail'
@@ -3355,7 +3744,7 @@ async function deleteSelectedTask() {
   const result = await window.api.deleteTask(taskId);
   state.taskDeleteArmed = false;
   if (!result || !result.ok) {
-    els.taskDeleteBtn.textContent = 'Eliminar tarea';
+    setTaskDeleteButton(false);
     setTaskMessage('No se pudo eliminar la tarea.', 'detail');
     return;
   }
@@ -3607,6 +3996,19 @@ async function loadTasks() {
   }
 }
 
+// Los botones de accion del detalle de tarea son solo icono: el texto nunca
+// debe sustituir al icono, solo la etiqueta accesible y el tooltip.
+function setIconButton(button, iconClass, label) {
+  if (!button) return;
+  button.textContent = '';
+  const icon = document.createElement('i');
+  icon.className = 'fa-solid ' + iconClass;
+  icon.setAttribute('aria-hidden', 'true');
+  button.appendChild(icon);
+  button.title = label;
+  button.setAttribute('aria-label', label);
+}
+
 function fillTaskDetail(task) {
   els.taskDetailTitle.textContent = task.title || '';
   els.taskDetailBadges.textContent = '';
@@ -3646,13 +4048,22 @@ function fillTaskDetail(task) {
   els.taskAssigneeInput.value = task.assignee || '';
   els.taskLabelsInput.value = (task.labels || []).join(', ');
   els.taskNotesInput.value = task.notes || '';
-  els.taskArchiveBtn.textContent =
-    task.state === 'archived' ? 'Restaurar' : 'Archivar';
-  els.taskDeleteBtn.textContent = state.taskDeleteArmed
-    ? 'Confirmar eliminacion'
-    : 'Eliminar tarea';
+  const archived = task.state === 'archived';
+  setIconButton(
+    els.taskArchiveBtn,
+    archived ? 'fa-rotate-left' : 'fa-archive',
+    archived ? 'Restaurar' : 'Archivar'
+  );
+  setTaskDeleteButton(state.taskDeleteArmed);
 }
 
+// El boton de eliminar pasa por un estado armado: el icono se mantiene y el
+// color lo distingue para que el segundo clic sea consciente.
+function setTaskDeleteButton(armed) {
+  const label = armed ? 'Confirmar eliminacion' : 'Eliminar tarea';
+  setIconButton(els.taskDeleteBtn, 'fa-trash-can', label);
+  els.taskDeleteBtn.classList.toggle('btn-armed', armed);
+}
 async function selectTask(taskId) {
   const task = state.tasks.find((item) => item.id === taskId);
   if (!task) {

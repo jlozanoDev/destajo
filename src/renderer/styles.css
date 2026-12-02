@@ -257,26 +257,58 @@ body {
 }
 
 .btn-icon {
-  @apply inline-flex size-8 items-center justify-center p-0 rounded-[3px] border-0;
-  color: inherit;
+  @apply inline-flex size-8 items-center justify-center p-0 rounded-[4px] border-0;
+  font-size: 14px;
+  line-height: 1;
 }
 
-.btn-icon svg {
-  width: 16px;
-  height: 16px;
-  fill: currentColor;
+.btn-icon i {
+  font-size: 16px;
+  line-height: 1;
 }
 
-.btn-icon:hover:not(:disabled) {
-  background: var(--hover-1);
-}
+/* Los botones de icono NO definen su propio hover: cada variante (.btn-primary,
+   .btn-secondary, .btn-ghost) ya lo hace y, al venir despues en la cascada,
+   debe ganar. Un fondo generico aqui pisaba el verde del boton primario y
+   dejaba el icono sin contraste en modo claro. */
 
-.btn-icon:active:not(:disabled) {
-  background: var(--hover-2);
-}
-
-.btn-icon.loading svg {
+.btn-icon.loading i {
   animation: spin 0.8s linear infinite;
+}
+
+/* Accion pendiente de confirmar: el icono se mantiene y el color avisa. */
+.btn-icon.btn-armed,
+.btn-icon.btn-armed:hover:not(:disabled) {
+  background: var(--red-bg);
+  border-color: var(--red-text);
+  color: var(--red-text);
+}
+
+/* Toolbar button groups - subtle visual separation */
+.actions {
+  display: flex;
+  gap: 6px;
+}
+
+.actions > .btn-icon:not(:first-child):has(+ .btn-primary) {
+  margin-left: 4px;
+}
+
+/* Ensure Font Awesome icons render correctly in buttons */
+.btn-icon .fa-solid,
+.btn-icon .fa-regular,
+.btn-icon .fa-brands {
+  display: block;
+  line-height: 1;
+}
+
+/* El icono de un boton primario usa el color de contraste del tema:
+   negro sobre el verde claro del modo oscuro, blanco sobre el verde
+   oscuro del modo claro. */
+.btn-primary .fa-solid,
+.btn-primary .fa-regular,
+.btn-primary .fa-brands {
+  color: var(--on-primary);
 }
 
 .content {
@@ -1505,6 +1537,9 @@ input[readonly] {
   --color-primary-hover: #449e57;
   --color-primary-pressed: #1f6d30;
   --color-on-primary: #ffffff;
+  --color-primary-light: #2e8540;
+  --color-primary-light-hover: #449e57;
+  --color-on-primary-light: #ffffff;
   --color-link: #2e8540;
   --color-mark-bg: #2e8540;
   --color-mark-ink: #ffffff;
@@ -1956,6 +1991,13 @@ input[readonly] {
   border-bottom: 1px solid var(--border);
 }
 
+.task-detail-actions-icon {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
 .task-detail-heading {
   flex: 1 1 auto;
   min-width: 0;
@@ -2374,6 +2416,22 @@ input[readonly] {
   backdrop-filter: blur(4px);
 }
 
+/* Boton de solo icono (visor de imagenes). */
+.icon-btn {
+  @apply inline-flex size-8 cursor-pointer items-center justify-center rounded-[4px] border-0 bg-transparent p-0 text-text-dim;
+  font-family: inherit;
+}
+
+.icon-btn i {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.icon-btn:hover {
+  background: var(--hover-1);
+  color: var(--text);
+}
+
 .modal-image-viewer .modal {
   background: #0c0f17;
   border: 1px solid var(--border);
@@ -2426,6 +2484,97 @@ input[readonly] {
   width: 48px;
   height: 48px;
   object-fit: cover;
+}
+
+/* Dashboard: pagina de inicio rediseñada */
+.dashboard {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+@media (max-width: 768px) {
+  .dashboard {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dashboard-panel {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 16px;
+}
+
+.dashboard-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.dashboard-panel-header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.dashboard-col-1 {
+  min-width: 0;
+}
+
+.dashboard-col-1 .mentions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+}
+
+.dashboard-col-2 {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
+}
+
+.dashboard-col-2 .dashboard-panel {
+  flex: 1;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dashboard-col-2 .dashboard-tasks,
+.dashboard-col-2 .dashboard-bugs {
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.btn-sm {
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.btn-sm.btn-icon {
+  padding: 0;
 }
 
 /* Vista previa con resaltado de sintaxis del fragmento de codigo de un arreglo. */
@@ -2612,5 +2761,393 @@ input[readonly] {
 /* Tema claro para el modal de nuevo arreglo. */
 [data-theme="light"] .modal-task-new-incidence {
   /* Los tokens CSS ya cubren el tema claro via variables globales */
+}
+
+/* Select buscable (select2-like) con estilo de botón primario */
+.ds-select2-wrapper {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+}
+
+.ds-select2-wrapper .ds-select-native {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  width: 0;
+  height: 0;
+  border: none;
+  padding: 0;
+  margin: 0;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ds-select2 {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--on-primary);
+  background: var(--primary);
+  border: 1px solid var(--primary);
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  user-select: none;
+}
+
+.ds-select2:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.ds-select2:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus-ring);
+}
+
+.ds-select2.open {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.ds-select2-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--on-primary);
+  font: inherit;
+  outline: none;
+  padding: 0;
+  margin: 0;
+}
+
+.ds-select2-input::placeholder {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.ds-select2-arrow {
+  flex: 0 0 auto;
+  font-size: 10px;
+  color: var(--on-primary);
+  transition: transform 0.2s ease;
+}
+
+.ds-select2.open .ds-select2-arrow {
+  transform: rotate(180deg);
+}
+
+.ds-select2-options {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 3px 3px;
+  box-shadow: var(--shadow-2);
+  z-index: 50;
+  display: none;
+}
+
+.ds-select2.open .ds-select2-options {
+  display: block;
+}
+
+.ds-select2-option {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.ds-select2-option:hover {
+  background: var(--bg-hover);
+}
+
+.ds-select2-option.selected {
+  background: var(--primary-bg);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.ds-select2-options .ds-select2-option.no-results {
+  color: var(--text-subtle);
+  font-style: italic;
+  cursor: default;
+}
+
+[data-theme="light"] .ds-select2 {
+  background: var(--primary-light);
+  border-color: var(--primary-light);
+  color: var(--on-primary-light);
+}
+
+[data-theme="light"] .ds-select2:hover {
+  background: var(--primary-light-hover);
+  border-color: var(--primary-light-hover);
+}
+
+[data-theme="light"] .ds-select2-input {
+  color: var(--text);
+}
+
+[data-theme="light"] .ds-select2-input::placeholder {
+  color: rgba(18, 35, 27, 0.8);
+}
+
+[data-theme="light"] .ds-select2-options {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+[data-theme="light"] .ds-select2-option.selected {
+  background: var(--blue-bg);
+  color: var(--blue-text);
+}
+
+/* Modal "Nuevo arreglo": misma estructura y aspecto que la ventana de capturar
+   tarea (Ctrl+Alt+T). Todo va acotado a .modal-task-new-incidence para no
+   alterar el resto de la app. */
+.modal-task-new-incidence {
+  --input-bg: #0d1410;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+[data-theme="light"] .modal-task-new-incidence {
+  --input-bg: #ffffff;
+}
+
+.modal-task-new-incidence .task-new-incidence-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.modal-task-new-incidence .field,
+.modal-task-new-incidence .task-field {
+  margin: 0;
+}
+
+.modal-task-new-incidence .task-field-label,
+.modal-task-new-incidence .field > label,
+.modal-task-new-incidence .field-head label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--text-dim);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.modal-task-new-incidence .field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+
+.modal-task-new-incidence .field-head > label {
+  flex: 0 0 auto;
+}
+
+.modal-task-new-incidence .field-head .ds-select2-wrapper {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.modal-task-new-incidence input[type="text"],
+.modal-task-new-incidence textarea {
+  width: 100%;
+  padding: 8px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  outline: none;
+  background: var(--input-bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.modal-task-new-incidence input[type="text"]:hover {
+  background: var(--input-bg);
+  border-color: var(--border-strong);
+}
+
+.modal-task-new-incidence input[type="text"]:focus,
+.modal-task-new-incidence textarea:focus {
+  border-color: var(--primary);
+  background: var(--input-bg);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.modal-task-new-incidence textarea {
+  min-height: 54px;
+  resize: vertical;
+  line-height: 1.4;
+}
+
+.modal-task-new-incidence .hint {
+  margin: 0;
+  color: var(--text-subtle);
+  font-size: 10px;
+}
+
+/* Desplegable "Tipo de código": colores neutros, como en la ventana de captura. */
+.modal-task-new-incidence .ds-select2 {
+  color: var(--text);
+  background: var(--input-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+}
+
+.modal-task-new-incidence .ds-select2:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.modal-task-new-incidence .ds-select2:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.modal-task-new-incidence .ds-select2 .ds-select2-input {
+  color: var(--text);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.modal-task-new-incidence .ds-select2 .ds-select2-input::placeholder {
+  color: var(--text-subtle);
+}
+
+.modal-task-new-incidence .ds-select2-arrow {
+  color: var(--text-dim);
+}
+
+.modal-task-new-incidence .ds-select2-options {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.modal-task-new-incidence .ds-select2-option {
+  color: var(--text);
+}
+
+.modal-task-new-incidence .ds-select2-option:hover {
+  background: var(--surface-hover);
+}
+
+.modal-task-new-incidence .ds-select2-option.selected {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.modal-task-new-incidence .drop-zone {
+  display: flex;
+  min-height: 54px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 7px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 5px;
+  background: var(--input-bg);
+  cursor: pointer;
+}
+
+.modal-task-new-incidence .drop-zone:hover,
+.modal-task-new-incidence .drop-zone.dragging {
+  border-color: var(--primary);
+  background: var(--surface-hover);
+}
+
+.modal-task-new-incidence .drop-hint {
+  margin: 0;
+  color: var(--text-subtle);
+  font-size: 10px;
+}
+
+.modal-task-new-incidence .image-strip {
+  display: contents;
+}
+
+.modal-task-new-incidence .thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 5px;
+}
+
+.modal-task-new-incidence .thumb-remove {
+  opacity: 1;
+}
+
+.modal-task-new-incidence .field-error {
+  margin: 4px 0 0;
+  color: var(--red-text);
+  font-size: 11px;
+}
+
+/* Cabecera y pie con el mismo ritmo que la ventana de captura. */
+.modal-task-new-incidence .task-new-incidence-header,
+.modal-task-new-incidence .task-new-incidence-parent-info {
+  padding: 10px 14px;
+}
+
+.modal-task-new-incidence .task-new-incidence-title {
+  font-size: 14px;
+}
+
+.modal-task-new-incidence .task-new-incidence-close {
+  display: flex;
+  width: 27px;
+  height: 27px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-dim);
+}
+
+.modal-task-new-incidence .task-new-incidence-close:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.modal-task-new-incidence .task-new-incidence-footer {
+  padding: 9px 14px;
+}
+
+.modal-task-new-incidence .task-new-incidence-footer .btn {
+  padding: 7px 10px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
 }
 
