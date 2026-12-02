@@ -21,6 +21,7 @@ const els = {
   linkChips: document.getElementById('linkChips'),
   linkError: document.getElementById('linkError'),
   code: document.getElementById('codeInput'),
+  codeTypeInput: document.getElementById('codeTypeInput'),
   dropZone: document.getElementById('dropZone'),
   imageStrip: document.getElementById('imageStrip'),
   dropHint: document.getElementById('dropHint'),
@@ -37,6 +38,7 @@ const state = {
   links: [],
   images: [],
   code: '',
+  codeType: 'plain',
   saving: false,
   loadingTasks: false,
 };
@@ -189,10 +191,12 @@ function resetForm() {
   state.links = [];
   state.images = [];
   state.code = '';
+  state.codeType = 'plain';
   els.title.value = '';
   els.details.value = '';
   els.link.value = '';
   els.code.value = '';
+  els.codeTypeInput.value = 'plain';
   els.imageInput.value = '';
   showError(els.titleError, '');
   showError(els.linkError, '');
@@ -382,6 +386,7 @@ async function save() {
       title,
       details: els.details.value,
       code: els.code.value,
+      codeType: state.codeType,
       links: state.links,
       images: state.images.map((image) => ({ type: image.type, bytes: image.bytes })),
     });
@@ -469,6 +474,9 @@ els.addLinkBtn.addEventListener('click', () => {
   }
 });
 els.saveBtn.addEventListener('click', () => save());
+els.codeTypeInput.addEventListener('change', () => {
+  state.codeType = els.codeTypeInput.value;
+});
 els.closeBtn.addEventListener('click', () => closeWindow());
 els.footerCloseBtn.addEventListener('click', () => closeWindow());
 els.dropZone.addEventListener('click', (event) => {

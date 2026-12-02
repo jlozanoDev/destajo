@@ -339,6 +339,11 @@ textarea {
   margin-bottom: 5px;
 }
 
+.code-type-select {
+  flex: 0 0 auto;
+  max-width: 170px;
+}
+
 .field-error {
   margin: 4px 0 0;
   color: var(--error);
