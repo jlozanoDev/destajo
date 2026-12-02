@@ -47,7 +47,7 @@ T5: Verificación cruzada — inline — done
   npm run check:tasks: 8/8 passed ✅
   check:adf/copy/renderer/search/rename/updater/updater-ui/version/settings: todos passed ✅
   npm run test: 260/260 passed ✅ (los 2 fallos preexistentes de DEFAULT_BUG_HOTKEY se arreglaron cambiando 'Control+Alt+B' a 'Control+Alt+J', commit 6dcce2b)
-  Prueba manual: se encontró que el nuevo modal de arreglo quedaba detrás de la modal de tarea padre (z-index 100 vs 120). Se elevó z-index de task-new-incidence-modal a 140 (commit bc1caad). Verificar tras build.
+  Prueba manual: se encontró que el nuevo modal de arreglo quedaba detrás de la modal de tarea padre (z-index 100 vs 120). Se elevó z-index de task-new-incidence-modal a 140 (commit bc1caad). npm run build exitoso. PR creado: https://github.com/jlozanoDev/destajo/pull/10
 
 ## Log
 
