@@ -32,7 +32,11 @@ S4: "Dentro de la modal de tarea cuando le damos a nuevo arreglo, debería ser u
 
 T1: Arreglo 1 — atajo Ctrl+Alt+T restaura ventana minimizada y abre ventana de captura de tarea (S1) — inline — done (commit abd215b)
 T2: Arreglo 2 — canal IPC leer portapapeles y pegar texto en fragmento de código al abrir flujo (S2) — inline — done (commit fd06f99)
-T3: Arreglo 3 — selector de tipo de código con resaltado de sintaxis (texto plano, traza, PHP, JS) (S3) — inline — pending
+T3: Arreglo 3 — selector de tipo de código con resaltado de sintaxis (texto plano, traza, PHP, JS) (S3) — inline — done
+  T3a: contrato + dominio + use-case (codeType) — done (fd06a14)
+  T3b: UI ventana de captura (select + logica + CSS) — done (001cf3f)
+  T3c: UI modal de tarea principal (select + logica) — done (a4e8e3d)
+  T3d: resaltado de sintaxis aplicado — done (e5df99f, be80a18)
 T4: Arreglo 4 — nueva modal independiente para "nuevo arreglo" con info de tarea padre (S4) — inline — pending
 T5: Verificación cruzada — node --check, typecheck, check:tasks, prueba manual de los 4 arreglos — inline — pending
 
@@ -52,4 +56,6 @@ L4: Fase 1 (T1, S1) completada. src/main/index.js: el handler de Ctrl+Alt+T ahor
 
 L5: Fase 2 (T2, S2) completada. Canal IPC clipboard:readText expuesto en preloads de ventana principal y task-capture. task-capture.js lee el portapapeles en bindTask() y rellena els.code si está vacío. Commit fd06f99. node --check pasado en ambos JS modificados.
 
-Pendiente: T3 (S3) selector de tipo de código con resaltado de sintaxis (texto plano, traza, PHP, JS). T4 (S4) nueva modal independiente para nuevo arreglo con info de tarea padre. T5 verificación cruzada.
+L6: Fase 3 (T3, S3) completada. codeType en contrato, dominio y use-case (fd06a14). Select de tipo en ventana de captura y modal principal (001cf3f, a4e8e3d). Resaltado de sintaxis con preview en ambas ventanas (e5df99f, be80a18). Modulos: src/renderer/code-highlight.js.
+
+Pendiente: T4 (S4) nueva modal independiente para nuevo arreglo con info de tarea padre. T5 verificación cruzada.
