@@ -1969,10 +1969,9 @@ input[readonly] {
   line-height: 1;
 }
 
-.btn-icon svg {
-  width: 18px;
-  height: 18px;
-  fill: currentColor;
+.btn-icon i {
+  font-size: 14px;
+  line-height: 1;
 }
 
 .btn-icon .icon {
@@ -2734,6 +2733,20 @@ input[readonly] {
   position: relative;
   display: inline-block;
   width: 100%;
+}
+
+.ds-select2-wrapper .ds-select-native {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  width: 0;
+  height: 0;
+  border: none;
+  padding: 0;
+  margin: 0;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .ds-select2 {
