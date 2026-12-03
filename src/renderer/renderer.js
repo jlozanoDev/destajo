@@ -21,6 +21,9 @@ const els = {
   bugsEmpty: document.getElementById('bugsEmpty'),
   dashboardCreateBugBtn: document.getElementById('dashboardCreateBugBtn'),
   dashboardCreateTaskBtn: document.getElementById('dashboardCreateTaskBtn'),
+  dashboardRefreshBugsBtn: document.getElementById('dashboardRefreshBugsBtn'),
+  dashboardRefreshTasksBtn: document.getElementById('dashboardRefreshTasksBtn'),
+  topNewTaskBtn: document.getElementById('topNewTaskBtn'),
 
   modal: document.getElementById('modal'),
   configForm: document.getElementById('configForm'),
@@ -632,6 +635,19 @@ function renderMentions() {
       key.className = 'issue-key';
       key.textContent = issueKey;
       footer.appendChild(key);
+
+      const createTaskBtn = document.createElement('button');
+      createTaskBtn.type = 'button';
+      createTaskBtn.className = 'mention-action-btn';
+      createTaskBtn.title = 'Crear tarea desde esta incidencia de Jira';
+      createTaskBtn.setAttribute('aria-label', 'Crear tarea desde esta incidencia de Jira');
+      createTaskBtn.innerHTML = '<i class="fa-solid fa-plus" aria-hidden="true"></i>';
+      createTaskBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        event.preventDefault();
+        createTaskFromJira(issueKey, subject);
+      });
+      footer.appendChild(createTaskBtn);
     }
     item.appendChild(footer);
 
@@ -2892,6 +2908,41 @@ els.dashboardCreateBugBtn.addEventListener('click', openBugsModal);
 els.dashboardCreateTaskBtn.addEventListener('click', () => {
   openTaskModal();
 });
+els.dashboardRefreshTasksBtn.addEventListener('click', async () => {
+  const btn = els.dashboardRefreshTasksBtn;
+  btn.classList.add('loading');
+  btn.disabled = true;
+  try {
+    await Promise.all([
+      loadTasks(),
+      new Promise((resolve) => setTimeout(resolve, 800)),
+    ]);
+    renderDashboard();
+    setTaskMessage('Tareas actualizadas.', 'list');
+  } finally {
+    btn.classList.remove('loading');
+    btn.disabled = false;
+  }
+});
+els.dashboardRefreshBugsBtn.addEventListener('click', async () => {
+  const btn = els.dashboardRefreshBugsBtn;
+  btn.classList.add('loading');
+  btn.disabled = true;
+  try {
+    await Promise.all([
+      loadBugs(),
+      new Promise((resolve) => setTimeout(resolve, 800)),
+    ]);
+    renderDashboard();
+    setBugMessage('Bugs actualizados.', 'ok');
+  } finally {
+    btn.classList.remove('loading');
+    btn.disabled = false;
+  }
+});
+els.topNewTaskBtn.addEventListener('click', () => {
+  openTaskModal();
+});
 
 els.mentionsList.parentElement.addEventListener('click', (event) => {
   const tab = event.target.closest('.filter-tab[data-mention-filter]');
@@ -3637,6 +3688,34 @@ async function createNewTask() {
   renderTaskList();
   await selectTask(result.item.id);
   setTaskMessage('Tarea creada.', 'list');
+}
+
+async function createTaskFromJira(issueKey, subject) {
+  const title = issueKey
+    ? `${issueKey} — ${subject || ''}`
+    : subject || 'Tarea de Jira';
+  const existing = state.tasks.find(
+    (task) => task.title && task.title.includes(issueKey)
+  );
+  if (existing) {
+    state.taskSelectedId = existing.id;
+    openTaskModal();
+    await selectTask(existing.id);
+    setTaskMessage('Tarea ya existente. Abierta para agregar arreglos.', 'list');
+    return;
+  }
+  const result = await window.api.createTask({ title });
+  if (!result || !result.ok) {
+    setTaskMessage('No se pudo crear la tarea desde Jira.', 'list');
+    return;
+  }
+  hideNewTaskForm();
+  state.tasks.unshift(result.item);
+  state.taskFilter = 'active';
+  state.taskSelectedId = result.item.id;
+  renderTaskList();
+  await selectTask(result.item.id);
+  setTaskMessage('Tarea creada desde Jira.', 'list');
 }
 
 async function createNewTaskIncidence() {

@@ -42,6 +42,14 @@
           <span id="tasksCount" class="btn-badge hidden">0</span>
         </button>
         <button
+          id="topNewTaskBtn"
+          class="btn btn-primary btn-sm btn-icon"
+          title="Nueva tarea"
+          aria-label="Nueva tarea"
+        >
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        </button>
+        <button
           id="searchBtn"
           class="btn btn-secondary btn-icon"
           disabled
@@ -108,13 +116,26 @@
           <section id="panel-tasks" class="dashboard-panel">
             <header class="dashboard-panel-header">
               <h2>Tareas con arreglos pendientes</h2>
-              <button
-                type="button"
-                id="dashboardCreateTaskBtn"
-                class="btn btn-primary btn-sm"
-              >
-                Nueva tarea
-              </button>
+              <div class="dashboard-panel-actions">
+                <button
+                  type="button"
+                  id="dashboardRefreshTasksBtn"
+                  class="btn btn-secondary btn-icon"
+                  title="Actualizar tareas"
+                  aria-label="Actualizar tareas"
+                >
+                  <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+                </button>
+                <button
+                  type="button"
+                  id="dashboardCreateTaskBtn"
+                  class="btn btn-primary btn-sm btn-icon"
+                  title="Nueva tarea"
+                  aria-label="Nueva tarea"
+                >
+                  <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                </button>
+              </div>
             </header>
             <div id="tasksEmpty" class="empty-state hidden">
               <p>Sin tareas activas con arreglos pendientes.</p>
@@ -125,13 +146,26 @@
           <section id="panel-bugs" class="dashboard-panel">
             <header class="dashboard-panel-header">
               <h2>Bugs pendientes</h2>
-              <button
-                type="button"
-                id="dashboardCreateBugBtn"
-                class="btn btn-primary btn-sm"
-              >
-                Crear incidencia
-              </button>
+              <div class="dashboard-panel-actions">
+                <button
+                  type="button"
+                  id="dashboardRefreshBugsBtn"
+                  class="btn btn-secondary btn-icon"
+                  title="Actualizar bugs"
+                  aria-label="Actualizar bugs"
+                >
+                  <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+                </button>
+                <button
+                  type="button"
+                  id="dashboardCreateBugBtn"
+                  class="btn btn-primary btn-sm btn-icon"
+                  title="Crear incidencia"
+                  aria-label="Crear incidencia"
+                >
+                  <i class="fa-solid fa-bug" aria-hidden="true"></i>
+                </button>
+              </div>
             </header>
             <div id="bugsEmpty" class="empty-state hidden">
               <p>
@@ -877,57 +911,63 @@
     >
       <div class="modal modal-task-detail">
         <div class="task-detail-header">
-          <div class="task-detail-heading">
+          <!-- Fila 1: título + cerrar -->
+          <div class="task-detail-header-row task-detail-header-row-top">
             <h2 id="taskDetailTitle" class="task-detail-title">Tarea</h2>
+            <button
+              type="button"
+              id="taskDetailCloseBtn"
+              class="btn btn-icon btn-ghost task-detail-close"
+              title="Cerrar"
+              aria-label="Cerrar detalle de la tarea"
+            >
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+          </div>
+          <!-- Fila 2: badges + acciones -->
+          <div class="task-detail-header-row task-detail-header-row-bottom">
             <div id="taskDetailBadges" class="task-detail-badges"></div>
+            <div class="task-detail-actions-bar">
+              <div class="spacer"></div>
+              <button
+                type="button"
+                id="taskCopyIncidencesBtn"
+                class="btn btn-icon btn-secundary"
+                title="Copiar arreglos"
+                aria-label="Copiar arreglos"
+              >
+                <i class="fa-solid fa-copy" aria-hidden="true"></i>
+              </button>
+              
+              <button
+                type="button"
+                id="taskArchiveBtn"
+                class="btn btn-icon btn-secundary"
+                title="Archivar"
+                aria-label="Archivar"
+              >
+                <i class="fa-solid fa-archive" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                id="taskSaveBtn"
+                class="btn btn-icon btn-primary"
+                title="Guardar cambios"
+                aria-label="Guardar cambios"
+              >
+                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                id="taskDeleteBtn"
+                class="btn btn-icon btn-secundary btn-danger"
+                title="Eliminar tarea"
+                aria-label="Eliminar tarea"
+              >
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+              </button>
+            </div>
           </div>
-          <div class="task-detail-actions-icon">
-            <button
-              type="button"
-              id="taskCopyIncidencesBtn"
-              class="btn btn-icon"
-              title="Copiar arreglos"
-              aria-label="Copiar arreglos"
-            >
-              <i class="fa-solid fa-copy" aria-hidden="true"></i>
-            </button>
-            <button
-              type="button"
-              id="taskSaveBtn"
-              class="btn btn-icon btn-primary"
-              title="Guardar cambios"
-              aria-label="Guardar cambios"
-            >
-              <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
-            </button>
-            <button
-              type="button"
-              id="taskArchiveBtn"
-              class="btn btn-icon btn-ghost"
-              title="Archivar"
-              aria-label="Archivar"
-            >
-              <i class="fa-solid fa-archive" aria-hidden="true"></i>
-            </button>
-            <button
-              type="button"
-              id="taskDeleteBtn"
-              class="btn btn-icon btn-ghost btn-danger"
-              title="Eliminar tarea"
-              aria-label="Eliminar tarea"
-            >
-              <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
-            </button>
-          </div>
-          <button
-            type="button"
-            id="taskDetailCloseBtn"
-            class="btn btn-icon btn-ghost task-detail-close"
-            title="Cerrar"
-            aria-label="Cerrar detalle de la tarea"
-          >
-            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-          </button>
         </div>
 
         <section class="task-info-section" aria-labelledby="taskInfoHeading">
