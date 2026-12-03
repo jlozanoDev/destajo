@@ -4171,16 +4171,14 @@ function renderTaskIncidenceActions(fullId, incidence) {
 
   const copyBtn = document.createElement('button');
   copyBtn.type = 'button';
-  copyBtn.className = 'btn btn-ghost';
-  copyBtn.textContent = 'Copiar';
-  copyBtn.title = 'Copiar este arreglo al portapapeles';
+  copyBtn.className = 'btn-icon btn-secondary';
+  setIconButton(copyBtn, 'fa-copy', 'Copiar este arreglo al portapapeles');
   copyBtn.addEventListener('click', () => copySingleTaskIncidence(fullId, incidence));
 
   const imageBtn = document.createElement('button');
   imageBtn.type = 'button';
-  imageBtn.className = 'btn btn-ghost';
-  imageBtn.textContent = 'Añadir imagen';
-  imageBtn.title = 'Añadir imagen al arreglo';
+  imageBtn.className = 'btn-icon btn-secondary';
+  setIconButton(imageBtn, 'fa-image', 'Añadir imagen al arreglo');
   imageBtn.addEventListener('click', () => {
     state.currentIncidenceForImage = fullId;
     els.taskIncidenceImageInput.click();
@@ -4188,9 +4186,8 @@ function renderTaskIncidenceActions(fullId, incidence) {
 
   const deleteBtn = document.createElement('button');
   deleteBtn.type = 'button';
-  deleteBtn.className = 'btn btn-ghost btn-danger';
-  deleteBtn.textContent = 'Eliminar';
-  deleteBtn.title = 'Eliminar arreglo';
+  deleteBtn.className = 'btn-icon btn-secondary btn-danger';
+  setIconButton(deleteBtn, 'fa-trash-can', 'Eliminar arreglo');
   deleteBtn.addEventListener('click', () => {
     deleteSelectedTaskIncidence(fullId);
   });
@@ -4296,6 +4293,19 @@ async function loadTaskIncidences(taskId) {
     title.textContent = incidence.title;
     header.appendChild(title);
 
+    const badge = document.createElement('span');
+    badge.className = 'task-status' + (incidence.done ? ' task-status-done' : ' task-status-pending');
+    badge.textContent = incidence.done ? 'Realizada' : 'Pendiente';
+    header.appendChild(badge);
+
+    const meta = document.createElement('div');
+    meta.className = 'task-incidence-meta';
+    meta.textContent = incidence.done
+      ? (formatDate(incidence.updatedAt) || '')
+      : (formatDate(incidence.createdAt) || '');
+    meta.style.marginLeft = 'auto';
+    header.appendChild(meta);
+
     body.appendChild(header);
 
     if (incidence.details) {
@@ -4365,13 +4375,6 @@ async function loadTaskIncidences(taskId) {
       }
       body.appendChild(imageStrip);
     }
-
-    const meta = document.createElement('div');
-    meta.className = 'task-incidence-meta';
-    meta.textContent = incidence.done
-      ? 'Realizada · ' + (formatDate(incidence.updatedAt) || '')
-      : 'Pendiente · ' + (formatDate(incidence.createdAt) || '');
-    body.appendChild(meta);
 
     card.appendChild(checkbox);
     card.appendChild(body);
