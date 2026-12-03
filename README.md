@@ -6,7 +6,7 @@ desTajo (antes **NotiJira**) es una aplicación de escritorio para Windows con h
 
 Hasta la versión 1.2.0 la aplicación se llamó **NotiJira**. A partir de la versión 2.0.0, la aplicación pasa a ser **desTajo** y los instaladores se publican como `desTajo-Setup-<versión>.exe` y `desTajo-<versión>.exe`.
 
-[Descargar desTajo v2.3.3 en GitHub](https://github.com/jlozanoDev/destajo/releases/tag/v2.3.3). En **Assets**, elige `desTajo-Setup-2.3.3.exe` para instalar o `desTajo-2.3.3.exe` para usar la versión portable. La página de la [última versión](https://github.com/jlozanoDev/destajo/releases/latest) siempre apunta a la release más reciente.
+[Descargar desTajo v2.4.1 en GitHub](https://github.com/jlozanoDev/destajo/releases/tag/v2.4.1). En **Assets**, elige `desTajo-Setup-2.4.1.exe` para instalar o `desTajo-2.4.1.exe` para usar la versión portable. La página de la [última versión](https://github.com/jlozanoDev/destajo/releases/latest) siempre apunta a la release más reciente.
 
 ## Ruta rápida
 
